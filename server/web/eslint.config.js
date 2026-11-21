@@ -58,6 +58,15 @@ export default defineConfig([
     rules: {
       "@eslint-react/dom-no-dangerously-set-innerhtml": "error",
       "@eslint-react/dom-no-dangerously-set-innerhtml-with-children": "error",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+        },
+      ],
       "local/explicit-boolean-prop": "error",
     },
   },

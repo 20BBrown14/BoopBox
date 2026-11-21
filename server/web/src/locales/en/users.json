@@ -1,0 +1,30 @@
+{
+  "title": "Users",
+  "columns": {
+    "name": "Name",
+    "login": "Login",
+    "status": "Status",
+    "locked": "Locked",
+    "lastLogin": "Last login"
+  },
+  "owner": "Owner",
+  "status": {
+    "active": "Active",
+    "pending": "Pending",
+    "disabled": "Disabled"
+  },
+  "locked": "Locked",
+  "noLogin": "No login",
+  "empty": "No users yet.",
+  "pages": "Pages",
+  "add": {
+    "open": "Add user",
+    "title": "Add user",
+    "displayName": "Display name",
+    "email": "Email",
+    "emailHint": "Optional.",
+    "displayNameLength": "Use {{min}} to {{max}} characters.",
+    "emailInvalid": "Enter an email address, like name@example.com.",
+    "submit": "Add user"
+  }
+}

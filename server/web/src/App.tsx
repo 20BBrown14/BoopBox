@@ -9,6 +9,7 @@ import { ChangePasswordPage } from "./features/auth/ChangePasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
 import { RequirePermission } from "./features/auth/RequirePermission";
+import { UsersPage } from "./features/users/UsersPage";
 
 export function App() {
   const { t } = useTranslation();
@@ -39,7 +40,7 @@ export function App() {
             path="users"
             element={
               <RequirePermission permission="users.manage">
-                <PagePlaceholder title={t("nav.users")} />
+                <UsersPage />
               </RequirePermission>
             }
           />

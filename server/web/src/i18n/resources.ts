@@ -2,9 +2,10 @@ import account from "../locales/en/account.json";
 import auth from "../locales/en/auth.json";
 import common from "../locales/en/common.json";
 import errors from "../locales/en/errors.json";
+import users from "../locales/en/users.json";
 
 /** English is bundled and is the source of truth for keys. */
-export const resources = { common, auth, account, errors } as const;
+export const resources = { common, auth, account, errors, users } as const;
 
 export type Namespace = keyof typeof resources;
 

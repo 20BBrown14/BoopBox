@@ -1,7 +1,8 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { App } from "./App";
 import { meErrorHandler } from "./test/handlers/me";
+import { usersHandlers } from "./test/handlers/users";
 import { renderWithProviders } from "./test/render";
 import { server } from "./test/server";
 
@@ -20,6 +21,10 @@ test("/ redirects to the devices page", async () => {
 });
 
 describe("routes inside the layout", () => {
+  beforeEach(() => {
+    server.use(...usersHandlers());
+  });
+
   test.each([
     ["/devices", "Devices"],
     ["/devices/boop-1", "Device"],

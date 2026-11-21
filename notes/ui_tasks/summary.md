@@ -66,8 +66,8 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 38 | `ResponsiveList` component | 6 | 15 | S |
 | [x] | 39 | `Timestamp` and formatting helpers | 6 | 15 | S |
 | [x] | 40 | `ConfirmDanger` and `SecretReveal` | 6 | 15 | M |
-| [ ] | 41 | Users query hooks and MSW handlers | 6 | 18, 37 | S |
-| [ ] | 42 | Users list screen | 6 | 38, 39, 41, 19 | S |
+| [x] | 41 | Users query hooks and MSW handlers | 6 | 18, 37 | S |
+| [x] | 42 | Users list screen | 6 | 38, 39, 41, 19 | S |
 | [ ] | 43 | User detail: layout and profile | 6 | 42 | S |
 | [ ] | 44 | User detail: login and invite | 6 | 43, 40 | M |
 | [ ] | 45 | User detail: danger zone | 6 | 43, 40 | S |
