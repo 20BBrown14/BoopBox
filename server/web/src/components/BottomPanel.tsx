@@ -88,7 +88,12 @@ export function BottomPanel({
         mounted={opened}
         transition="slide-up"
         duration={200}
-        onEntered={() => panel.current?.focus()}
+        onEntered={() => {
+          // Someone may have clicked into the panel while it slid up.
+          if (!panel.current?.contains(document.activeElement)) {
+            panel.current?.focus();
+          }
+        }}
       >
         {(styles) => (
           <Paper

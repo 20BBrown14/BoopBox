@@ -67,5 +67,17 @@
     "loggedOut": "Logged out everywhere.",
     "logOutSelf": "Logging yourself out everywhere from here would end this session too. Your account page can do it while keeping this one.",
     "accountPage": "Go to your account page"
+  },
+  "danger": {
+    "title": "Danger zone",
+    "enabled": "Enabled",
+    "enabledHint": "A disabled user can't log in.",
+    "disable": "Disable user",
+    "confirmDisable": "They'll be logged out everywhere and can't log in until they're enabled again.",
+    "delete": "Delete user",
+    "confirmDelete": "They'll be logged out everywhere and removed from the list. This can't be undone.",
+    "deleted": "User deleted.",
+    "ownerNote": "The owner can't be disabled or deleted.",
+    "selfNote": "You can't disable or delete yourself, so you can't lock yourself out by accident."
   }
 }

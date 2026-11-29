@@ -111,7 +111,9 @@ export function ResponsiveList<Row>({
       {rows.map((row) => {
         const body = (
           <>
-            <Text fw={500}>{primary.render(row)}</Text>
+            <Text fw={500} component="div">
+              {primary.render(row)}
+            </Text>
             <Stack gap={4} mt="xs">
               {rest.map((column) => (
                 <Group key={column.id} justify="space-between" wrap="nowrap">

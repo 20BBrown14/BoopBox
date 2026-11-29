@@ -5,6 +5,7 @@ import { ApiError } from "../../api/ApiError";
 import { errorText } from "../../api/errorText";
 import { BottomPanel } from "../../components/BottomPanel";
 import { useUser } from "./api";
+import { DangerZoneSection } from "./DangerZoneSection";
 import { LoginSection } from "./LoginSection";
 import { ProfileSection } from "./ProfileSection";
 import { OwnerBadge, StatusBadge } from "./UserBadges";
@@ -70,6 +71,7 @@ function LoadedUserPanel({
           user={user.data}
         />
         <LoginSection user={user.data} />
+        <DangerZoneSection user={user.data} onDeleted={onClose} />
       </Stack>
     );
   } else if (user.isError) {

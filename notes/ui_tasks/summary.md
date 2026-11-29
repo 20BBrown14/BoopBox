@@ -70,7 +70,7 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 42 | Users list screen | 6 | 38, 39, 41, 19 | S |
 | [x] | 43 | User detail: panel and profile | 6 | 42 | S |
 | [x] | 44 | User detail: login and invite | 6 | 43, 40 | M |
-| [ ] | 45 | User detail: danger zone | 6 | 43, 40 | S |
+| [x] | 45 | User detail: danger zone | 6 | 43, 40 | S |
 | [ ] | 46 | Public invite page | 6 | 41, 20 | M |
 | [ ] | 47 | Replace a user's grants (repository) | 7 Permissions | 11 | S |
 | [ ] | 48 | `GET /api/permissions` | 7 | 05 | S |

@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { renderWithProviders } from "../render";
 import { BottomPanel } from "../../components/BottomPanel";
@@ -47,6 +48,42 @@ test("dragging the grabber up makes it taller", async () => {
   // Released, so moving no longer resizes.
   await user.pointer({ target: grabber, coords: { clientY: 0 } });
   expect(heightOf(grabber)).toBe(70);
+});
+
+test("opening doesn't take focus from a field clicked while it slid up", async () => {
+  function Harness() {
+    const [opened, setOpened] = useState(false);
+    useEffect(() => setOpened(true), []);
+    return (
+      <BottomPanel opened={opened} onClose={vi.fn()} title="Panel">
+        <input aria-label="Field" />
+      </BottomPanel>
+    );
+  }
+  renderWithProviders(<Harness />);
+  const field = await screen.findByLabelText("Field");
+  field.focus();
+
+  // Past the 200ms slide, when the panel would otherwise focus itself.
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  expect(field).toHaveFocus();
+});
+
+test("an opened panel takes focus", async () => {
+  function Harness() {
+    const [opened, setOpened] = useState(false);
+    useEffect(() => setOpened(true), []);
+    return (
+      <BottomPanel opened={opened} onClose={vi.fn()} title="Panel">
+        <p>Body</p>
+      </BottomPanel>
+    );
+  }
+  renderWithProviders(<Harness />);
+
+  const panel = await screen.findByRole("region", { name: "Panel" });
+  await waitFor(() => expect(panel).toHaveFocus());
 });
 
 test("the height applies to the panel and the page's spacer", async () => {
