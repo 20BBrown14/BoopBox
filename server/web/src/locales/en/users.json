@@ -17,14 +17,24 @@
   "noLogin": "No login",
   "empty": "No users yet.",
   "pages": "Pages",
-  "add": {
-    "open": "Add user",
-    "title": "Add user",
+  "form": {
     "displayName": "Display name",
     "email": "Email",
     "emailHint": "Optional.",
     "displayNameLength": "Use {{min}} to {{max}} characters.",
-    "emailInvalid": "Enter an email address, like name@example.com.",
+    "emailInvalid": "Enter an email address, like name@example.com."
+  },
+  "add": {
+    "open": "Add user",
+    "title": "Add user",
     "submit": "Add user"
+  },
+  "detail": {
+    "title": "User"
+  },
+  "profile": {
+    "title": "Profile",
+    "save": "Save",
+    "saved": "Saved."
   }
 }

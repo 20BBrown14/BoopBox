@@ -4,7 +4,8 @@ Step 6 (Users and invites) · Depends on: 43, 40 · Size: M
 
 ## Goal
 
-Everything about how a user gets in.
+Everything about how a user gets in, as a section of the user panel (task 43).
+Its modals open above the panel.
 
 ## Changes
 

@@ -2,7 +2,6 @@ import {
   Button,
   Group,
   NativeSelect,
-  Paper,
   SegmentedControl,
   Stack,
   Text,
@@ -12,9 +11,10 @@ import {
 } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { Section } from "../../components/Section";
 import { LANGUAGES } from "../../i18n/languages";
 import { type Me, useLogout, useLogoutAll, useMe } from "../auth/api";
 import { CHANGE_PASSWORD_PATH } from "../auth/RequireAuth";
@@ -23,25 +23,6 @@ const COLOR_SCHEMES = ["light", "dark", "auto"] as const;
 
 function isColorScheme(value: string): value is MantineColorScheme {
   return (COLOR_SCHEMES as readonly string[]).includes(value);
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const headingId = useId();
-  return (
-    <Paper
-      p="md"
-      withBorder={true}
-      component="section"
-      aria-labelledby={headingId}
-    >
-      <Stack>
-        <Title order={2} size="h4" id={headingId}>
-          {title}
-        </Title>
-        {children}
-      </Stack>
-    </Paper>
-  );
 }
 
 function Field({ label, value }: { label: string; value: string }) {

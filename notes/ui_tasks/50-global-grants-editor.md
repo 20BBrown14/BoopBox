@@ -4,7 +4,7 @@ Step 7 (Permissions) · Depends on: 49, 43 · Size: M
 
 ## Goal
 
-Edit a user's global grants on the user detail page.
+Edit a user's global grants in a section of the user panel (task 43).
 
 ## Changes
 

@@ -9,12 +9,12 @@ Disable, enable and delete, with the server's rules mirrored.
 ## Changes
 
 - Disable / enable switch, with a confirm step when disabling.
-- Delete through `confirmDanger`, naming the user. On success it navigates to
-  `/users`.
+- Delete through `confirmDanger`, naming the user. On success it closes the
+  user panel.
 - The whole section is hidden for the owner and for yourself, with a short note
   explaining why.
 
 ## Tests
 
-Hidden for the owner and for self; delete confirms first and navigates; disable
+Hidden for the owner and for self; delete confirms first and closes the panel; disable
 updates the status badge.

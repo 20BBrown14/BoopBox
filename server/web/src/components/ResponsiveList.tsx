@@ -7,7 +7,7 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import type { Key, ReactNode } from "react";
+import type { Key, MouseEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import classes from "./ResponsiveList.module.css";
 
@@ -28,7 +28,22 @@ interface ResponsiveListProps<Row> {
    * links or buttons, which would sit under the row link.
    */
   rowHref?: (row: Row) => string;
+  /**
+   * With `rowHref`, a plain click calls this instead of following the link.
+   * Modified and middle clicks still follow it, so a row opens in a new tab.
+   */
+  onRowClick?: (row: Row) => void;
   empty: ReactNode;
+}
+
+function isPlainClick(event: MouseEvent) {
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
 }
 
 /** A table from the `sm` breakpoint up, a stack of cards below it. */
@@ -37,8 +52,16 @@ export function ResponsiveList<Row>({
   rowKey,
   columns,
   rowHref,
+  onRowClick,
   empty,
 }: ResponsiveListProps<Row>) {
+  const rowClick = (row: Row) =>
+    onRowClick &&
+    ((event: MouseEvent) => {
+      if (!isPlainClick(event)) return;
+      event.preventDefault();
+      onRowClick(row);
+    });
   const theme = useMantineTheme();
   const wide = useMediaQuery(`(min-width: ${theme.breakpoints.sm})`, false, {
     getInitialValueInEffect: false,
@@ -63,7 +86,11 @@ export function ResponsiveList<Row>({
               {columns.map((column) => (
                 <Table.Td key={column.id}>
                   {rowHref && column === primary ? (
-                    <Link to={rowHref(row)} className={classes.rowLink}>
+                    <Link
+                      to={rowHref(row)}
+                      onClick={rowClick(row)}
+                      className={classes.rowLink}
+                    >
                       {column.render(row)}
                     </Link>
                   ) : (
@@ -103,6 +130,7 @@ export function ResponsiveList<Row>({
             withBorder={true}
             component={Link}
             to={rowHref(row)}
+            onClick={rowClick(row)}
             className={classes.card}
           >
             {body}

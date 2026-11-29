@@ -68,7 +68,7 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 40 | `ConfirmDanger` and `SecretReveal` | 6 | 15 | M |
 | [x] | 41 | Users query hooks and MSW handlers | 6 | 18, 37 | S |
 | [x] | 42 | Users list screen | 6 | 38, 39, 41, 19 | S |
-| [ ] | 43 | User detail: layout and profile | 6 | 42 | S |
+| [x] | 43 | User detail: panel and profile | 6 | 42 | S |
 | [ ] | 44 | User detail: login and invite | 6 | 43, 40 | M |
 | [ ] | 45 | User detail: danger zone | 6 | 43, 40 | S |
 | [ ] | 46 | Public invite page | 6 | 41, 20 | M |
@@ -155,8 +155,16 @@ These go beyond ui_design.md, or change it. Each is flagged again in its task.
 - **Redeem checks the code before hashing the password** (task 37), so an
   unauthenticated request with a bad code costs no Argon2 work. The write
   transaction checks it again.
+- **User details open in a panel over the users list, not on their own page**
+  (task 43). The open user is router state on `/users`, so opening, switching
+  and closing add no history entries. `/users/:id` links still work: they are
+  replaced by `/users` with that user open. Tasks 44, 45 and 50 add sections
+  to the panel.
 
 ## Doc issues found
+
+- ui_design.md's screen map and endpoint notes describe `/users/:id` as a page.
+  Task 64 updates them for the user panel.
 
 - ui_design.md's table of contents still lists "Open questions", but that section
   is gone. Task 64 fixes it.

@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Center,
   Group,
@@ -12,21 +11,24 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { IconLock, IconPlus } from "@tabler/icons-react";
 import type { TFunction } from "i18next";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useSearchParams } from "react-router";
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 import { errorText } from "../../api/errorText";
 import { type Column, ResponsiveList } from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
 import { AddUserModal } from "./AddUserModal";
 import { type User, useUsers } from "./api";
+import { openUserFrom, openUserState } from "./openUser";
+import { OwnerBadge, StatusBadge } from "./UserBadges";
+import { UserPanel } from "./UserPanel";
 
 export const USERS_PAGE_SIZE = 50;
-
-const STATUS_COLOR: Record<User["status"], string> = {
-  active: "green",
-  pending: "yellow",
-  disabled: "gray",
-};
 
 /** Anything but a whole number from 1 up is page 1. */
 function pageFrom(raw: string | null): number {
@@ -50,11 +52,7 @@ function columns(t: TFunction<"users">): Column<User>[] {
       render: (user) => (
         <Group gap="xs" wrap="nowrap" component="span">
           <span>{user.display_name}</span>
-          {user.is_owner && (
-            <Badge variant="light" size="sm">
-              {t("owner")}
-            </Badge>
-          )}
+          {user.is_owner && <OwnerBadge />}
         </Group>
       ),
     },
@@ -75,11 +73,7 @@ function columns(t: TFunction<"users">): Column<User>[] {
     {
       id: "status",
       header: t("columns.status"),
-      render: (user) => (
-        <Badge color={STATUS_COLOR[user.status]} variant="light">
-          {t(`status.${user.status}`)}
-        </Badge>
-      ),
+      render: (user) => <StatusBadge status={user.status} />,
     },
     {
       id: "locked",
@@ -102,6 +96,8 @@ export function UsersPage() {
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [adding, { open: openAdd, close: closeAdd }] = useDisclosure(false);
   const page = pageFrom(params.get("page"));
   const users = useUsers({
@@ -109,11 +105,25 @@ export function UsersPage() {
     offset: (page - 1) * USERS_PAGE_SIZE,
   });
 
+  const { search } = location;
+  const state: unknown = location.state;
+  const openId = openUserFrom(state);
+  const openUser = (id: number) =>
+    void navigate({ search }, { replace: true, state: openUserState(id) });
+  const closeUser = useCallback(
+    () => void navigate({ search }, { replace: true, state: null }),
+    [navigate, search],
+  );
+
   const data = users.isPlaceholderData ? undefined : users.data;
   if (data && data.items.length === 0 && data.total > 0 && page > 1) {
     const last = Math.ceil(data.total / data.limit);
     return (
-      <Navigate to={{ search: `?${withPage(params, last)}` }} replace={true} />
+      <Navigate
+        to={{ search: `?${withPage(params, last)}` }}
+        replace={true}
+        state={state}
+      />
     );
   }
 
@@ -139,6 +149,7 @@ export function UsersPage() {
           rows={items}
           rowKey={(user) => user.id}
           rowHref={(user) => `/users/${user.id}`}
+          onRowClick={(user) => openUser(user.id)}
           columns={columns(t)}
           empty={<Text c="dimmed">{t("empty")}</Text>}
         />
@@ -147,7 +158,7 @@ export function UsersPage() {
             <Pagination
               total={Math.ceil(total / limit)}
               value={page}
-              onChange={(next) => setParams(withPage(params, next))}
+              onChange={(next) => setParams(withPage(params, next), { state })}
             />
           </Group>
         )}
@@ -164,7 +175,8 @@ export function UsersPage() {
         </Button>
       </Group>
       {body}
-      <AddUserModal opened={adding} onClose={closeAdd} />
+      <AddUserModal opened={adding} onClose={closeAdd} onCreated={openUser} />
+      <UserPanel userId={openId} onClose={closeUser} />
     </Stack>
   );
 }
