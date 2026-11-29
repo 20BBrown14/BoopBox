@@ -36,5 +36,36 @@
     "title": "Profile",
     "save": "Save",
     "saved": "Saved."
+  },
+  "access": {
+    "title": "Login & invite",
+    "login": "Login",
+    "noLogin": "Pending, no login yet",
+    "locked": "Locked after too many failed logins.",
+    "unlock": "Unlock",
+    "unlocked": "Unlocked.",
+    "inviteExpires": "Open invite expires",
+    "revoke": "Revoke invite",
+    "confirmRevoke": "The invite link will stop working.",
+    "revoked": "Invite revoked.",
+    "invite": "Invite",
+    "reinvite": "Re-invite",
+    "confirmReinvite": "Their current login keeps working until they accept. Then the login they choose replaces it, and every session they have ends.",
+    "confirmReplace": "The open invite's link will stop working.",
+    "enableToInvite": "Enable this user to invite them.",
+    "revealTitle": "Invite for {{name}}",
+    "link": "Invite link",
+    "code": "Invite code",
+    "loopback": {
+      "title": "This link only works on the server",
+      "message": "The server's public base URL points at the server itself, so this link won't open on anyone else's device.",
+      "fix": "Change it in server settings (opens a new tab)",
+      "askAdmin": "Ask someone who can change server settings to set the public base URL."
+    },
+    "logOut": "Log out everywhere",
+    "confirmLogOut": "Every browser and app using this account will have to log in again.",
+    "loggedOut": "Logged out everywhere.",
+    "logOutSelf": "Logging yourself out everywhere from here would end this session too. Your account page can do it while keeping this one.",
+    "accountPage": "Go to your account page"
   }
 }

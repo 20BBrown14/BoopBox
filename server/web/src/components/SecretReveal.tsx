@@ -65,10 +65,10 @@ function RevealBody({
   return (
     <Stack>
       {warning}
+      {link && <CopyField {...link} />}
       {secrets.map((secret) => (
         <CopyField key={secret.label} {...secret} />
       ))}
-      {link && <CopyField {...link} />}
       <Checkbox
         label={t("secretReveal.saved")}
         checked={saved}
