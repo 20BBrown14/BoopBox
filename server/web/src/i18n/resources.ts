@@ -3,6 +3,7 @@ import auth from "../locales/en/auth.json";
 import common from "../locales/en/common.json";
 import errors from "../locales/en/errors.json";
 import invite from "../locales/en/invite.json";
+import permissions from "../locales/en/permissions.json";
 import users from "../locales/en/users.json";
 
 /** English is bundled and is the source of truth for keys. */
@@ -12,6 +13,7 @@ export const resources = {
   account,
   errors,
   invite,
+  permissions,
   users,
 } as const;
 

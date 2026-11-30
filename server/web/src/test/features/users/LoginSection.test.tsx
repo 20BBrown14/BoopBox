@@ -12,6 +12,10 @@ import {
   usersHandlers,
   type UsersStore,
 } from "../../handlers/users";
+import {
+  createPermissionsStore,
+  permissionsHandlers,
+} from "../../handlers/permissions";
 import { meHandler, userFixture } from "../../handlers/me";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
@@ -48,11 +52,13 @@ beforeEach(() => {
   server.use(
     // Returns nothing, so MSW falls through to the store's handlers.
     http.all("*/api/users/:id/:action", ({ request, params }) => {
+      if (request.method === "GET") return;
       requests.push(
         `${request.method} ${String(params.id)} ${String(params.action)}`,
       );
     }),
     ...usersHandlers(store),
+    ...permissionsHandlers(createPermissionsStore()),
   );
 });
 

@@ -10,6 +10,10 @@ import {
   usersHandlers,
   type UsersStore,
 } from "../../handlers/users";
+import {
+  createPermissionsStore,
+  permissionsHandlers,
+} from "../../handlers/permissions";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
 
@@ -42,6 +46,7 @@ beforeEach(() => {
       writes.push(`${request.method} ${String(params.id)} ${body}`.trim());
     }),
     ...usersHandlers(store),
+    ...permissionsHandlers(createPermissionsStore()),
   );
 });
 

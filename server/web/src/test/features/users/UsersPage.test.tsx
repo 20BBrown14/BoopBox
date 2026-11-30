@@ -9,6 +9,10 @@ import {
   usersHandlers,
   type UsersStore,
 } from "../../handlers/users";
+import {
+  createPermissionsStore,
+  permissionsHandlers,
+} from "../../handlers/permissions";
 import { LocationDisplay } from "../../LocationDisplay";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
@@ -51,6 +55,7 @@ function serveUsers(store: UsersStore) {
       queries.push(new URL(request.url).searchParams);
     }),
     ...usersHandlers(store),
+    ...permissionsHandlers(createPermissionsStore()),
   );
   return queries;
 }
