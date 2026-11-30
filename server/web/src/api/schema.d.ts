@@ -265,6 +265,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{user_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Permissions */
+        get: operations["get_user_permissions_api_users__user_id__permissions_get"];
+        /**
+         * Put User Permissions
+         * @description Takes effect on the target's next request: grants are read per request,
+         *     so no token bump is needed.
+         */
+        put: operations["put_user_permissions_api_users__user_id__permissions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{user_id}/unlock": {
         parameters: {
             query?: never;
@@ -362,6 +384,15 @@ export interface components {
             id: string;
             /** Revoked */
             revoked: boolean;
+        };
+        /** GrantsIn */
+        GrantsIn: {
+            /** Devices */
+            devices: {
+                [key: string]: string[];
+            };
+            /** Global */
+            global: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -499,6 +530,17 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "pending" | "disabled";
+        };
+        /** UserGrantsOut */
+        UserGrantsOut: {
+            /** Devices */
+            devices: {
+                [key: string]: string[];
+            };
+            /** Global */
+            global: string[];
+            /** Is Owner */
+            is_owner: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -1080,6 +1122,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_permissions_api_users__user_id__permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserGrantsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_user_permissions_api_users__user_id__permissions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserGrantsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

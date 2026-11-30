@@ -74,7 +74,7 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 46 | Public invite page | 6 | 41, 20 | M |
 | [x] | 47 | Replace a user's grants (repository) | 7 Permissions | 11 | S |
 | [x] | 48 | `GET /api/permissions` | 7 | 05 | S |
-| [ ] | 49 | `GET` / `PUT /api/users/{id}/permissions` | 7 | 47, 48, 28 | M |
+| [x] | 49 | `GET` / `PUT /api/users/{id}/permissions` | 7 | 47, 48, 28 | M |
 | [ ] | 50 | Permissions section: global grants | 7 | 49, 43 | M |
 | [ ] | 51 | Permissions section: per-device grants | 7 | 50 | M |
 | [ ] | 52 | Devices read repository | 8 Devices | 11 | S |
