@@ -24,7 +24,9 @@ export function renderWithProviders(
 ) {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <Providers queryClient={queryClient}>
+      // Mantine's test env skips transitions and the hidden-anchor check, which
+      // jsdom's zero-size layout would otherwise trip at random.
+      <Providers queryClient={queryClient} mantineEnv="test">
         <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
       </Providers>
     );

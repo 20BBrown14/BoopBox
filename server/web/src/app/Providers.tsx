@@ -18,9 +18,11 @@ function TranslatedModals({ children }: { children: ReactNode }) {
 
 export function Providers({
   queryClient,
+  mantineEnv = "default",
   children,
 }: {
   queryClient: QueryClient;
+  mantineEnv?: "default" | "test";
   children: ReactNode;
 }) {
   // No <ColorSchemeScript />: tools/colorSchemePlugin.ts serves its script as
@@ -28,7 +30,11 @@ export function Providers({
   return (
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <MantineProvider theme={theme} defaultColorScheme="auto">
+        <MantineProvider
+          theme={theme}
+          defaultColorScheme="auto"
+          env={mantineEnv}
+        >
           <Notifications />
           <TranslatedModals>{children}</TranslatedModals>
         </MantineProvider>
