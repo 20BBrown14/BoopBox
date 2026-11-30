@@ -62,6 +62,16 @@ test("a 401 on the login page is left to the form", async () => {
   expect(client.getQueryData(["devices"])).toEqual([1, 2]);
 });
 
+test("a 401 on the invite page stays there", async () => {
+  registerNavigation({
+    navigate,
+    location: { pathname: "/invite", search: "" },
+  });
+  await run(fail(401, "unauthorized"));
+
+  expect(navigate).not.toHaveBeenCalled();
+});
+
 test("a mutation's 401 redirects too", async () => {
   await client
     .getMutationCache()

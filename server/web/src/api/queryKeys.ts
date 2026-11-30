@@ -5,6 +5,7 @@ export interface PageParams {
 
 export const queryKeys = {
   me: ["me"],
+  inviteCheck: ["invite check"],
   users: {
     all: ["users"],
     list: (page: PageParams) => ["users", "list", page] as const,

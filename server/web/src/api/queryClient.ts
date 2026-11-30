@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import i18n from "../i18n";
 import { ApiError, NETWORK_CODE } from "./ApiError";
-import { getNavigation, LOGIN_PATH, loginPath } from "./navigation";
+import { getNavigation, loginPath, PUBLIC_PATHS } from "./navigation";
 import { queryKeys } from "./queryKeys";
 
 const MAX_RETRIES = 2;
@@ -22,8 +22,9 @@ function retry(failureCount: number, error: Error): boolean {
 function signOut(client: QueryClient) {
   const navigation = getNavigation();
   const here = navigation?.location ?? globalThis.location;
-  // A failed login is a 401 too, and the form deals with it.
-  if (here.pathname === LOGIN_PATH) return;
+  // A failed login is a 401 too, and the form deals with it. A logged-out
+  // visitor on the invite page is expected.
+  if (PUBLIC_PATHS.has(here.pathname)) return;
 
   client.clear();
   const to = loginPath(here);

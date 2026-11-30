@@ -71,8 +71,8 @@ test("a server failure offers a retry instead of a redirect", async () => {
   expect(await heading("Account")).toBeInTheDocument();
 });
 
-test("public pages don't ask who you are", async () => {
+test("a public page lets a logged-out visitor stay", async () => {
   server.use(meErrorHandler(401, "unauthorized"));
   renderWithProviders(<App />, { route: "/invite" });
-  expect(await heading("Invitation")).toBeInTheDocument();
+  expect(await heading("Invite not valid")).toBeInTheDocument();
 });

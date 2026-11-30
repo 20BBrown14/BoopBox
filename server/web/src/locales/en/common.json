@@ -18,8 +18,7 @@
     "close": "Close navigation"
   },
   "pages": {
-    "device": "Device",
-    "invite": "Invitation"
+    "device": "Device"
   },
   "notFound": {
     "title": "Page not found",

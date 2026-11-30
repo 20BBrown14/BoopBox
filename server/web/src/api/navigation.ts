@@ -15,6 +15,13 @@ export function getNavigation(): Navigation | null {
 }
 
 export const LOGIN_PATH = "/login";
+export const INVITE_PATH = "/invite";
+
+/** Pages for people who may not be logged in, where a 401 is expected. */
+export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  LOGIN_PATH,
+  INVITE_PATH,
+]);
 
 /** The login page, sending the person back to `from` afterwards. */
 export function loginPath(from: { pathname: string; search: string }): string {

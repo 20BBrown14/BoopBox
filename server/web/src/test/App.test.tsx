@@ -43,7 +43,7 @@ describe("routes inside the layout", () => {
 describe("routes outside the layout", () => {
   test.each([
     ["/login", "Log in"],
-    ["/invite", "Invitation"],
+    ["/invite", "Invite not valid"],
   ])("%s", async (route, title) => {
     server.use(meErrorHandler(401, "unauthorized"));
     renderWithProviders(<App />, { route });

@@ -9,6 +9,7 @@ import { ChangePasswordPage } from "./features/auth/ChangePasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
 import { RequirePermission } from "./features/auth/RequirePermission";
+import { InvitePage } from "./features/invite/InvitePage";
 import { UserLinkRedirect } from "./features/users/openUser";
 import { UsersPage } from "./features/users/UsersPage";
 
@@ -72,10 +73,7 @@ export function App() {
             </RequireAuth>
           }
         />
-        <Route
-          path="invite"
-          element={<PagePlaceholder title={t("pages.invite")} />}
-        />
+        <Route path="invite" element={<InvitePage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>
