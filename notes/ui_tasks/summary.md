@@ -71,8 +71,8 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 43 | User detail: panel and profile | 6 | 42 | S |
 | [x] | 44 | User detail: login and invite | 6 | 43, 40 | M |
 | [x] | 45 | User detail: danger zone | 6 | 43, 40 | S |
-| [ ] | 46 | Public invite page | 6 | 41, 20 | M |
-| [ ] | 47 | Replace a user's grants (repository) | 7 Permissions | 11 | S |
+| [x] | 46 | Public invite page | 6 | 41, 20 | M |
+| [x] | 47 | Replace a user's grants (repository) | 7 Permissions | 11 | S |
 | [ ] | 48 | `GET /api/permissions` | 7 | 05 | S |
 | [ ] | 49 | `GET` / `PUT /api/users/{id}/permissions` | 7 | 47, 48, 28 | M |
 | [ ] | 50 | Permissions section: global grants | 7 | 49, 43 | M |

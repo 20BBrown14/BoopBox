@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from sqlalchemy import exists, select
+from sqlalchemy import delete, exists, select, tuple_
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -35,6 +35,74 @@ async def list_grants(conn: AsyncConnection, user_id: int) -> Grants:
     for device_id, permission_id in rows:
         grants.devices.setdefault(device_id, set()).add(permission_id)
     return grants
+
+
+async def replace_grants(
+    conn: AsyncConnection,
+    user_id: int,
+    global_ids: set[str],
+    devices: dict[str, set[str]],
+    actor: int,
+    now: str,
+) -> None:
+    """Make the user's grants exactly these, in the caller's write transaction.
+    Unchanged grants keep their original granted_at and granted_by. Callers
+    validate the ids first."""
+    current = await list_grants(conn, user_id)
+
+    g = user_permissions.c
+    removed = current.global_ids - global_ids
+    if removed:
+        await conn.execute(
+            delete(user_permissions).where(
+                g.user_id == user_id, g.permission_id.in_(removed)
+            )
+        )
+    added = global_ids - current.global_ids
+    if added:
+        await conn.execute(
+            insert(user_permissions),
+            [
+                {
+                    "user_id": user_id,
+                    "permission_id": perm_id,
+                    "granted_at": now,
+                    "granted_by": actor,
+                }
+                for perm_id in sorted(added)
+            ],
+        )
+
+    old = _pairs(current.devices)
+    new = _pairs(devices)
+    d = user_device_permissions.c
+    removed_pairs = old - new
+    if removed_pairs:
+        await conn.execute(
+            delete(user_device_permissions).where(
+                d.user_id == user_id,
+                tuple_(d.device_id, d.permission_id).in_(sorted(removed_pairs)),
+            )
+        )
+    added_pairs = new - old
+    if added_pairs:
+        await conn.execute(
+            insert(user_device_permissions),
+            [
+                {
+                    "user_id": user_id,
+                    "device_id": device_id,
+                    "permission_id": perm_id,
+                    "granted_at": now,
+                    "granted_by": actor,
+                }
+                for device_id, perm_id in sorted(added_pairs)
+            ],
+        )
+
+
+def _pairs(devices: dict[str, set[str]]) -> set[tuple[str, str]]:
+    return {(device_id, perm) for device_id, perms in devices.items() for perm in perms}
 
 
 async def upsert_catalog(
