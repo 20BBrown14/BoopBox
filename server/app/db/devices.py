@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -24,6 +26,23 @@ async def get(conn: AsyncConnection, device_id: str) -> Device | None:
     if row is None:
         return None
     return Device(**{**row._mapping, "revoked": bool(row.revoked)})
+
+
+@dataclass(frozen=True)
+class DeviceName:
+    id: str
+    friendly_name: str | None
+    revoked: bool
+
+
+async def list_names(conn: AsyncConnection) -> list[DeviceName]:
+    """Every live device, revoked or not, by id."""
+    rows = await conn.execute(
+        select(t.c.id, t.c.friendly_name, t.c.revoked)
+        .where(t.c.deleted_at.is_(None))
+        .order_by(t.c.id)
+    )
+    return [DeviceName(row.id, row.friendly_name, bool(row.revoked)) for row in rows]
 
 
 async def touch(

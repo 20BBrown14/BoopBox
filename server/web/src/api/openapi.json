@@ -1,6 +1,36 @@
 {
   "components": {
     "schemas": {
+      "GrantableDeviceOut": {
+        "properties": {
+          "friendly_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friendly Name"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "friendly_name",
+          "revoked"
+        ],
+        "title": "GrantableDeviceOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -199,6 +229,53 @@
           "new_password"
         ],
         "title": "PasswordChangeRequest",
+        "type": "object"
+      },
+      "PermissionCatalogOut": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/GrantableDeviceOut"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionOut"
+            },
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "permissions",
+          "devices"
+        ],
+        "title": "PermissionCatalogOut",
+        "type": "object"
+      },
+      "PermissionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "global",
+              "device",
+              "both"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scope"
+        ],
+        "title": "PermissionOut",
         "type": "object"
       },
       "PermissionsOut": {
@@ -833,6 +910,25 @@
           }
         },
         "summary": "Ota Update"
+      }
+    },
+    "/api/permissions": {
+      "get": {
+        "description": "Every live device is listed, not only those the caller can view, so a\n`users.manage` holder can grant on any of them.",
+        "operationId": "permission_catalog_api_permissions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Permission Catalog"
       }
     },
     "/api/users": {
