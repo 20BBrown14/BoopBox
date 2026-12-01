@@ -79,8 +79,8 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 51 | Permissions section: per-device grants | 7 | 50 | M |
 | [x] | 52 | Devices read repository | 8 Devices | 11 | S |
 | [x] | 53 | `GET /api/devices` and `/api/devices/{id}` | 8 | 52 | S |
-| [ ] | 54 | Devices write repository | 8 | 52, 26 | M |
-| [ ] | 55 | Device write routes | 8 | 53, 54 | M |
+| [x] | 54 | Devices write repository | 8 | 52, 26 | M |
+| [x] | 55 | Device write routes | 8 | 53, 54 | M |
 | [ ] | 56 | Devices list and add device | 8 | 55, 38, 39, 40 | M |
 | [ ] | 57 | Device detail screen | 8 | 56 | M |
 | [ ] | 58 | `server_settings.manage` permission | 9 Server settings | — | S |

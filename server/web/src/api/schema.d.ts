@@ -102,7 +102,11 @@ export interface paths {
         /** List Devices */
         get: operations["list_devices_api_devices_get"];
         put?: never;
-        post?: never;
+        /**
+         * Create Device
+         * @description The secrets are only ever in this response.
+         */
+        post: operations["create_device_api_devices_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -120,6 +124,48 @@ export interface paths {
         get: operations["get_device_api_devices__device_id__get"];
         put?: never;
         post?: never;
+        /** Delete Device */
+        delete: operations["delete_device_api_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Device */
+        patch: operations["update_device_api_devices__device_id__patch"];
+        trace?: never;
+    };
+    "/api/devices/{device_id}/device-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Device Token
+         * @description Replaces the old token, which stops working at once.
+         */
+        post: operations["regenerate_device_token_api_devices__device_id__device_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/ota-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Ota Secret
+         * @description Replaces the old secret, which stops working at once.
+         */
+        post: operations["regenerate_ota_secret_api_devices__device_id__ota_secret_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -410,6 +456,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** DeviceCreate */
+        DeviceCreate: {
+            /** Friendly Name */
+            friendly_name?: string | null;
+            /** Id */
+            id: string;
+            /** Mqtt Account */
+            mqtt_account?: string | null;
+        };
+        /** DeviceCreated */
+        DeviceCreated: {
+            device: components["schemas"]["DeviceOut"];
+            /** Device Token */
+            device_token: string;
+            /** Ota Secret */
+            ota_secret: string;
+        };
         /** DeviceOut */
         DeviceOut: {
             /** Created At */
@@ -443,6 +506,15 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** DeviceUpdate */
+        DeviceUpdate: {
+            /** Friendly Name */
+            friendly_name?: string | null;
+            /** Mqtt Account */
+            mqtt_account?: string | null;
+            /** Revoked */
+            revoked?: boolean;
         };
         /** GrantableDeviceOut */
         GrantableDeviceOut: {
@@ -554,6 +626,11 @@ export interface components {
             };
             /** Global */
             global: string[];
+        };
+        /** SecretOut */
+        SecretOut: {
+            /** Secret */
+            secret: string;
         };
         /** SessionOut */
         SessionOut: {
@@ -844,6 +921,39 @@ export interface operations {
             };
         };
     };
+    create_device_api_devices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_device_api_devices__device_id__get: {
         parameters: {
             query?: never;
@@ -862,6 +972,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_device_api_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_device_api_devices__device_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_device_token_api_devices__device_id__device_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecretOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_ota_secret_api_devices__device_id__ota_secret_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecretOut"];
                 };
             };
             /** @description Validation Error */
