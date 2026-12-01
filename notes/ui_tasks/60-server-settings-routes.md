@@ -15,7 +15,9 @@ HTTP access to task 59.
 - `PUT /api/server-settings/{key}` `{value}` → the updated entry. Unknown key →
   404; `SettingError` → 422 on `value` (the message names the environment
   variable when a key is overridden).
-- `DELETE /api/server-settings/{key}` → the updated entry.
+- `DELETE /api/server-settings/{key}` → the updated entry. A key you can't edit
+  → 422 with no field.
+- The list is ordered by key. All three set `Cache-Control: no-store`.
 
 ## Tests
 

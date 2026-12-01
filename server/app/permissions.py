@@ -16,6 +16,7 @@ CATALOG: dict[str, tuple[str, str]] = {
     ),
     "mappings.edit": ("global", "create, edit and delete slug mappings"),
     "ota.manage": ("global", "manage firmware and OTA"),
+    "server_settings.manage": ("global", "edit server settings"),
     "device.view": ("both", "see a box"),
     "device.control": ("both", "send commands to a box"),
 }

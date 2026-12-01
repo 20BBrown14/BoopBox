@@ -65,6 +65,8 @@ class Setting:
             return value
         if not isinstance(value, str):
             raise SettingError("expected a string")
+        if self.kind == "string":
+            value = value.strip()
         if self.kind == "enum" and value not in self.choices:
             raise SettingError(f"must be one of {', '.join(self.choices)}")
         if self.max_length is not None and len(value) > self.max_length:
@@ -126,7 +128,7 @@ REGISTRY: dict[str, Setting] = {
         _bool("backup.enabled", True),
         _int("backup.interval_hours", 24, 1, 720),
         _int("backup.keep_count", 7, 0, 1000),
-        _str("backup.directory", "backups", 1024),
+        Setting("backup.directory", "string", "backups", max_length=1024, min_length=1),
         # HS256 needs a key at least as long as its 32-byte output.
         Setting(
             "secrets.stream",

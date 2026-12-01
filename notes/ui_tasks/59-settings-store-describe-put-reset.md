@@ -28,7 +28,16 @@ same table but isn't in `REGISTRY`, so it is never exposed.
     `setting_aad(key)`; written through `rows.put` with `actor`
   - `backup.directory`: create the directory, then write and delete a probe file;
     a failure is a `SettingError`
-- `reset(key, actor)`: new `rows.delete(conn, key)`. Same editability rule.
+- `reset(key, actor)`: new `rows.delete_row(conn, key)`. Same editability rule.
+- Plain strings are trimmed in `Setting.validate`, so environment values are too.
+  Secrets are not.
+- `backup.directory` needs at least one character. No absolute-path rule.
+- A value whose stored text would break the 16384-character column CHECK is a
+  `SettingError`.
+- Every entry also carries `min_length`. A secret's `is_set` is true only when
+  its effective value isn't empty.
+- Errors for keys you can't edit: the environment one names the variable and
+  says it can be removed to manage the setting in the UI.
 
 ## Tests
 

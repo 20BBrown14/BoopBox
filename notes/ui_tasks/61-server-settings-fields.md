@@ -18,7 +18,7 @@ One field component per setting kind, labelled from translations.
   - boolean → `Switch`
   - enum → `Select`
   - string → `TextInput`, or `Textarea` when `max_length` exceeds 1024
-    (`mqtt.tls_ca`)
+    (`mqtt.tls_ca`); `min_length` and `max_length` from the entry
   - secret → shows "set" / "not set" with a Replace action opening a
     `PasswordInput`
 - Read-only when not `editable`.

@@ -265,6 +265,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/server-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Server Settings */
+        get: operations["list_server_settings_api_server_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/server-settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Server Setting */
+        put: operations["put_server_setting_api_server_settings__key__put"];
+        post?: never;
+        /**
+         * Reset Server Setting
+         * @description Back to the default. Deletes the stored value.
+         */
+        delete: operations["reset_server_setting_api_server_settings__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -636,6 +674,46 @@ export interface components {
         SessionOut: {
             /** Must Change Password */
             must_change_password: boolean;
+        };
+        /** SettingInfoOut */
+        SettingInfoOut: {
+            /** Choices */
+            choices: string[];
+            /** Default */
+            default: unknown;
+            /** Editable */
+            editable: boolean;
+            /** Env Name */
+            env_name: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Set */
+            is_set: boolean;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Max Length */
+            max_length: number | null;
+            /** Maximum */
+            maximum: number | null;
+            /** Min Length */
+            min_length: number;
+            /** Minimum */
+            minimum: number | null;
+            /** Overridden By Env */
+            overridden_by_env: boolean;
+            /** Restart Required */
+            restart_required: boolean;
+            /** Secret */
+            secret: boolean;
+            /** Value */
+            value: unknown;
+        };
+        /** SettingValue */
+        SettingValue: {
+            /** Value */
+            value: unknown;
         };
         /** TokenRequest */
         TokenRequest: {
@@ -1248,6 +1326,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionCatalogOut"];
+                };
+            };
+        };
+    };
+    list_server_settings_api_server_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingInfoOut"][];
+                };
+            };
+        };
+    };
+    put_server_setting_api_server_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingValue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_server_setting_api_server_settings__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

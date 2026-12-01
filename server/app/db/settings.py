@@ -1,4 +1,4 @@
-from sqlalchemy import Row, select, union_all
+from sqlalchemy import Row, delete, select, union_all
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -41,6 +41,10 @@ async def put(
             },
         )
     )
+
+
+async def delete_row(conn: AsyncConnection, key: str) -> None:
+    await conn.execute(delete(t).where(t.c.key == key))
 
 
 async def encrypted_values(conn: AsyncConnection) -> list[str]:

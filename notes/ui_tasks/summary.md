@@ -82,10 +82,10 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 54 | Devices write repository | 8 | 52, 26 | M |
 | [x] | 55 | Device write routes | 8 | 53, 54 | M |
 | [x] | 56 | Devices list and add device | 8 | 55, 38, 39, 40 | M |
-| [ ] | 57 | Device detail panel | 8 | 56 | M |
-| [ ] | 58 | `server_settings.manage` permission | 9 Server settings | — | S |
-| [ ] | 59 | `SettingsStore.describe`, `put`, `reset` | 9 | 58 | M |
-| [ ] | 60 | `/api/server-settings` routes | 9 | 59, 05 | S |
+| [x] | 57 | Device detail panel | 8 | 56 | M |
+| [x] | 58 | `server_settings.manage` permission | 9 Server settings | — | S |
+| [x] | 59 | `SettingsStore.describe`, `put`, `reset` | 9 | 58 | M |
+| [x] | 60 | `/api/server-settings` routes | 9 | 59, 05 | S |
 | [ ] | 61 | Server settings hooks, fields and labels | 9 | 60, 18 | M |
 | [ ] | 62 | Server settings screen | 9 | 61, 40 | M |
 | [ ] | 63 | README: web UI and development workflow | 10 Docs | 62 | S |
