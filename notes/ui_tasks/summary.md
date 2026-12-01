@@ -86,8 +86,8 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 58 | `server_settings.manage` permission | 9 Server settings | — | S |
 | [x] | 59 | `SettingsStore.describe`, `put`, `reset` | 9 | 58 | M |
 | [x] | 60 | `/api/server-settings` routes | 9 | 59, 05 | S |
-| [ ] | 61 | Server settings hooks, fields and labels | 9 | 60, 18 | M |
-| [ ] | 62 | Server settings screen | 9 | 61, 40 | M |
+| [x] | 61 | Server settings hooks, fields and labels | 9 | 60, 18 | M |
+| [x] | 62 | Server settings screen | 9 | 61, 40 | M |
 | [ ] | 63 | README: web UI and development workflow | 10 Docs | 62 | S |
 | [ ] | 64 | Reconcile the design notes | 10 | 63 | S |
 
@@ -132,7 +132,10 @@ These go beyond ui_design.md, or change it. Each is flagged again in its task.
   5 minutes.
 - **A successful invite redemption counts as a login** (task 37). It writes a
   `success` row to `auth_history` and sets `last_login_at`.
-- **Server settings save one row at a time** (task 62), not as a page-wide form.
+- **Server settings save one section at a time** (task 62), not per setting
+  and not as a page-wide form. A section's Save sends one request per change,
+  in order. A rejected value keeps its edit and error while the rest save.
+  Reset only marks a setting; the section's Save applies it.
 - **The invite page strips the code from the URL** after reading it (task 46).
 - **The OpenAPI dump must not create a stray `firmware-bins/`** (task 17).
   `create_app()` made that directory as a side effect, so the `mkdir` moved
@@ -164,6 +167,17 @@ These go beyond ui_design.md, or change it. Each is flagged again in its task.
   same way: router state on `/devices`, with `/devices/:id` links redirected.
   Adding a device opens it in the panel once its secrets have been shown.
   Task 57 fills the panel.
+- **Server settings are grouped by a map in the UI, not strictly by key
+  prefix** (task 62). One-key prefixes would each get a section, so
+  `public_base_url` and `streaming.*` go under General, and every
+  `*retention_days` key joins `retention.*`. `streaming.mode` isn't shown,
+  since the server doesn't read it yet.
+- **Every server-setting reset confirms** (task 62), in the section save's
+  single confirm. A save that keeps less history or fewer backups confirms in
+  red.
+- **No unsaved-change guard on navigation** (task 62). `useBlocker` needs a data
+  router; the app uses the declarative `BrowserRouter`. Recorded as deferred in
+  task 64.
 
 ## Doc issues found
 

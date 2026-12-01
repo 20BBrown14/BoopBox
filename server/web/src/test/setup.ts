@@ -33,7 +33,7 @@ afterAll(() => {
   server.close();
 });
 
-// jsdom has neither; Mantine needs both.
+// jsdom lacks these; Mantine needs them.
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   configurable: true,
@@ -55,3 +55,5 @@ class ResizeObserverStub implements ResizeObserver {
   disconnect() {}
 }
 window.ResizeObserver = ResizeObserverStub;
+
+Element.prototype.scrollIntoView = () => {};

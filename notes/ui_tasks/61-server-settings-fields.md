@@ -10,20 +10,21 @@ One field component per setting kind, labelled from translations.
 
 - Regenerate the API types. Hooks with key `['server settings']`: list, update,
   reset.
-- `src/locales/en/serverSettings.json`, nested by key path (`mqtt.host` →
-  `{mqtt: {host: {label, help}}}`), plus `groups.<prefix>` titles and
-  `choices.<key path>.<choice>` labels for enum values.
+- `src/locales/en/serverSettings.json`, nested by key path under `keys`
+  (`mqtt.host` → `{keys: {mqtt: {host: {label, help}}}}`), plus `groups.<id>`
+  titles. Every shown key has a label and help. An unknown key is labelled with
+  the key itself.
 - `SettingField` picks a control from `kind`:
   - integer → `NumberInput` with min and max
   - boolean → `Switch`
-  - enum → `Select`
+  - enum → `Select` with the raw choices (no enum key is shown yet)
   - string → `TextInput`, or `Textarea` when `max_length` exceeds 1024
     (`mqtt.tls_ca`); `min_length` and `max_length` from the entry
   - secret → shows "set" / "not set" with a Replace action opening a
     `PasswordInput`
 - Read-only when not `editable`.
-- Test against `server-setting-keys.json` (task 17): every key has a `label` in
-  English.
+- Test against `server-setting-keys.json` (task 17): every shown key has a
+  `label` and `help` in English.
 
 ## Tests
 

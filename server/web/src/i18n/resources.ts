@@ -5,6 +5,7 @@ import devices from "../locales/en/devices.json";
 import errors from "../locales/en/errors.json";
 import invite from "../locales/en/invite.json";
 import permissions from "../locales/en/permissions.json";
+import serverSettings from "../locales/en/serverSettings.json";
 import users from "../locales/en/users.json";
 
 /** English is bundled and is the source of truth for keys. */
@@ -16,6 +17,7 @@ export const resources = {
   errors,
   invite,
   permissions,
+  serverSettings,
   users,
 } as const;
 
