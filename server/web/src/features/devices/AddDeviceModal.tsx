@@ -1,19 +1,12 @@
-import {
-  Button,
-  Code,
-  Group,
-  Modal,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
+import { Button, Group, Modal, Stack, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/ApiError";
 import { applyApiError } from "../../api/formErrors";
 import { SecretReveal } from "../../components/SecretReveal";
 import { cleanText } from "../users/validation";
 import { useCreateDevice } from "./api";
+import { FirmwareHint } from "./FirmwareHint";
 import {
   DEVICE_ID_MAX,
   deviceIdProblem,
@@ -27,20 +20,6 @@ interface AddDeviceValues {
 }
 
 const EMPTY: AddDeviceValues = { id: "", friendly_name: "", mqtt_account: "" };
-
-function FirmwareHint({ id }: { id: string }) {
-  const { t } = useTranslation("devices");
-  return (
-    <Text size="sm">
-      <Trans
-        t={t}
-        i18nKey="add.firmwareHint"
-        values={{ id }}
-        components={{ code: <Code /> }}
-      />
-    </Text>
-  );
-}
 
 export function AddDeviceModal({
   opened,
@@ -165,7 +144,9 @@ export function AddDeviceModal({
               ]
             : []
         }
-        warning={created && <FirmwareHint id={created.device.id} />}
+        warning={
+          created && <FirmwareHint secrets="both" id={created.device.id} />
+        }
         onDone={done}
       />
     </>

@@ -1,10 +1,10 @@
 import { Alert, Anchor, Button, Group, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { errorText } from "../../api/errorText";
 import { confirmDanger } from "../../components/confirmDanger";
+import { Field } from "../../components/Field";
 import { SecretReveal } from "../../components/SecretReveal";
 import { Section } from "../../components/Section";
 import { Timestamp } from "../../components/Timestamp";
@@ -18,17 +18,6 @@ import {
   useRevokeInvites,
   useUnlockUser,
 } from "./api";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <Text size="sm" c="dimmed">
-        {label}
-      </Text>
-      <Text component="div">{children}</Text>
-    </div>
-  );
-}
 
 function LoopbackWarning() {
   const { t } = useTranslation("users");

@@ -1,18 +1,15 @@
-import {
-  Button,
-  Center,
-  Code,
-  Group,
-  Loader,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Button, Center, Loader, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/ApiError";
 import { errorText } from "../../api/errorText";
 import { BottomPanel } from "../../components/BottomPanel";
+import { useCan } from "../auth/can";
 import { useDevice } from "./api";
+import { CredentialsSection } from "./CredentialsSection";
+import { DetailsSection } from "./DetailsSection";
+import { DeviceDangerZone } from "./DeviceDangerZone";
+import { EditSection } from "./EditSection";
 import { RevokedBadge } from "./RevokedBadge";
 
 /**
@@ -55,8 +52,10 @@ function LoadedDevicePanel({
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
   const device = useDevice(deviceId);
-  const missing =
-    device.error instanceof ApiError && device.error.status === 404;
+  const manage = useCan()("devices.manage");
+  const status = device.error instanceof ApiError ? device.error.status : null;
+  const missing = status === 404;
+  const forbidden = status === 403;
   const ready = device.data !== undefined || (device.isError && !missing);
 
   const [opened, setOpened] = useState(false);
@@ -69,14 +68,24 @@ function LoadedDevicePanel({
 
   let body;
   if (device.data) {
+    const { id, friendly_name, mqtt_account } = device.data;
     body = (
-      <Group gap="xs">
-        <Text size="sm" c="dimmed">
-          {t("detail.id")}
-        </Text>
-        <Code>{device.data.id}</Code>
-      </Group>
+      <Stack>
+        <DetailsSection device={device.data} manage={manage} />
+        {manage && (
+          <EditSection
+            key={JSON.stringify([id, friendly_name, mqtt_account])}
+            device={device.data}
+          />
+        )}
+        <CredentialsSection device={device.data} manage={manage} />
+        {manage && (
+          <DeviceDangerZone device={device.data} onDeleted={onClose} />
+        )}
+      </Stack>
     );
+  } else if (forbidden) {
+    body = <Text p="xl">{t("detail.noPermission")}</Text>;
   } else if (device.isError) {
     body = (
       <Stack align="center" p="xl">

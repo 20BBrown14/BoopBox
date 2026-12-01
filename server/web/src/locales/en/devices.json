@@ -30,8 +30,12 @@
     "open": "Add device",
     "title": "Add device",
     "submit": "Add device",
-    "revealTitle": "Secrets for {{name}}",
-    "firmwareHint": "Put these in the box's firmware <code>secrets.yaml</code>: the OTA secret as <code>boopbox_ota_secret</code> and the device token as <code>boopbox_device_token</code>. Set the firmware's <code>device_id</code> substitution to <code>{{id}}</code>. They're shown only this once; you can regenerate them later, but the box then needs reflashing."
+    "revealTitle": "Secrets for {{name}}"
+  },
+  "firmwareHint": {
+    "both": "Put these in the box's firmware <code>secrets.yaml</code>: the OTA secret as <code>boopbox_ota_secret</code> and the device token as <code>boopbox_device_token</code>. Set the firmware's <code>device_id</code> substitution to <code>{{id}}</code>. They're shown only this once; you can regenerate them later, but the box then needs reflashing.",
+    "otaSecret": "Put it in the firmware <code>secrets.yaml</code> for <code>{{id}}</code> as <code>boopbox_ota_secret</code>, then reflash the box. It's shown only this once.",
+    "deviceToken": "Put it in the firmware <code>secrets.yaml</code> for <code>{{id}}</code> as <code>boopbox_device_token</code>, then reflash the box. It's shown only this once."
   },
   "secrets": {
     "otaSecret": "OTA secret",
@@ -39,6 +43,40 @@
   },
   "detail": {
     "title": "Device",
-    "id": "Device id"
+    "id": "Device id",
+    "noPermission": "You don't have permission to see this device."
+  },
+  "details": {
+    "title": "Details",
+    "lastSeen": "Last seen",
+    "firmware": "Firmware",
+    "added": "Added",
+    "none": "None"
+  },
+  "edit": {
+    "title": "Name and MQTT",
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "credentials": {
+    "title": "Credentials",
+    "set": "Set",
+    "notSet": "Not set",
+    "regenerate": "Regenerate",
+    "regenerateOtaSecret": "Regenerate OTA secret",
+    "regenerateDeviceToken": "Regenerate device token",
+    "confirmRegenerate": "The box stops working until it's reflashed with the new secret.",
+    "revealOtaSecret": "New OTA secret for {{name}}",
+    "revealDeviceToken": "New device token for {{name}}"
+  },
+  "danger": {
+    "title": "Danger zone",
+    "allowed": "Allowed to connect",
+    "allowedHint": "A revoked box can't download firmware or call the API, and its MQTT messages are ignored.",
+    "revoke": "Revoke device",
+    "confirmRevoke": "Its firmware downloads and API calls will fail and its MQTT messages will be ignored until it's allowed again. The MQTT broker still accepts its login, so revoke its broker account too.",
+    "delete": "Delete device",
+    "confirmDelete": "The box is hidden and its id can't be reused. This can't be undone.",
+    "deleted": "Device deleted."
   }
 }

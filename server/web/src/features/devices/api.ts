@@ -1,5 +1,7 @@
 import {
+  hashKey,
   keepPreviousData,
+  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -12,6 +14,7 @@ export type Device = components["schemas"]["DeviceOut"];
 export type DevicePage = components["schemas"]["DevicePage"];
 export type DeviceCreate = components["schemas"]["DeviceCreate"];
 export type DeviceCreated = components["schemas"]["DeviceCreated"];
+export type DeviceUpdate = components["schemas"]["DeviceUpdate"];
 
 const devicePath = (id: string) => ({ params: { path: { device_id: id } } });
 
@@ -71,5 +74,43 @@ export function useRegenerateDeviceToken(id: string) {
         await api.POST("/api/devices/{device_id}/device-token", devicePath(id)),
       ),
     onSuccess: invalidate,
+  });
+}
+
+export function useUpdateDevice(id: string) {
+  const invalidate = useInvalidateDevices();
+  return useMutation({
+    mutationFn: async (body: DeviceUpdate) =>
+      bodyOf(
+        await api.PATCH("/api/devices/{device_id}", {
+          ...devicePath(id),
+          body,
+        }),
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteDevice(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await api.DELETE("/api/devices/{device_id}", devicePath(id));
+    },
+    onSuccess: () => {
+      // Refetching the deleted device would only 404 under the panel that is
+      // closing. Unobserved, it's dropped now; observed, it's left to be
+      // garbage-collected once the panel unmounts.
+      const detail = queryKeys.devices.detail(id);
+      queryClient.removeQueries({
+        queryKey: detail,
+        exact: true,
+        type: "inactive",
+      });
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.devices.all,
+        predicate: (query) => query.queryHash !== hashKey(detail),
+      });
+    },
   });
 }

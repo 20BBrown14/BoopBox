@@ -5,6 +5,8 @@ type Device = components["schemas"]["DeviceOut"];
 type DevicePage = components["schemas"]["DevicePage"];
 type DeviceCreate = components["schemas"]["DeviceCreate"];
 type DeviceCreated = components["schemas"]["DeviceCreated"];
+type DeviceUpdate = components["schemas"]["DeviceUpdate"];
+type SecretOut = components["schemas"]["SecretOut"];
 
 interface ErrorBody {
   code: string;
@@ -57,6 +59,8 @@ function error(status: number, code: string, message: string, field?: string) {
 /** Install with `server.use(...devicesHandlers(store))`. */
 export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
   const secret = (kind: string) => `${kind}-secret-${++store.secretsIssued}`;
+  const find = (id: string) => store.devices.find((device) => device.id === id);
+  const notFound = () => error(404, "not_found", "not found");
 
   return [
     http.get<never, never, DevicePage>("*/api/devices", ({ request }) => {
@@ -111,11 +115,54 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
     http.get<IdParams, never, Device | ErrorBody>(
       "*/api/devices/:id",
       ({ params }) => {
-        const device = store.devices.find((other) => other.id === params.id);
-        return device
-          ? HttpResponse.json(device)
-          : error(404, "not_found", "not found");
+        const device = find(params.id);
+        return device ? HttpResponse.json(device) : notFound();
       },
+    ),
+
+    http.patch<IdParams, DeviceUpdate, Device | ErrorBody>(
+      "*/api/devices/:id",
+      async ({ params, request }) => {
+        const device = find(params.id);
+        if (!device) return notFound();
+        const body = await request.json();
+        if ("friendly_name" in body) {
+          device.friendly_name = body.friendly_name?.trim() || null;
+        }
+        if ("mqtt_account" in body) {
+          device.mqtt_account = body.mqtt_account?.trim() || null;
+        }
+        if (body.revoked !== undefined) device.revoked = body.revoked;
+        device.updated_at = new Date().toISOString();
+        return HttpResponse.json(device);
+      },
+    ),
+
+    http.delete<IdParams, never, ErrorBody>(
+      "*/api/devices/:id",
+      ({ params }) => {
+        const device = find(params.id);
+        if (!device) return notFound();
+        store.devices = store.devices.filter((other) => other !== device);
+        store.deletedIds.push(device.id);
+        return new HttpResponse(null, { status: 204 });
+      },
+    ),
+
+    ...(["ota-secret", "device-token"] as const).map((path) =>
+      http.post<IdParams, never, SecretOut | ErrorBody>(
+        `*/api/devices/:id/${path}`,
+        ({ params }) => {
+          const device = find(params.id);
+          if (!device) return notFound();
+          if (path === "ota-secret") device.ota_secret_set = true;
+          else device.device_token_set = true;
+          return HttpResponse.json(
+            { secret: secret(path === "ota-secret" ? "ota" : "token") },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        },
+      ),
     ),
   ];
 }
