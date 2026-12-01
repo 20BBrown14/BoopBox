@@ -78,7 +78,7 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 50 | Permissions section: global grants | 7 | 49, 43 | M |
 | [x] | 51 | Permissions section: per-device grants | 7 | 50 | M |
 | [x] | 52 | Devices read repository | 8 Devices | 11 | S |
-| [ ] | 53 | `GET /api/devices` and `/api/devices/{id}` | 8 | 52 | S |
+| [x] | 53 | `GET /api/devices` and `/api/devices/{id}` | 8 | 52 | S |
 | [ ] | 54 | Devices write repository | 8 | 52, 26 | M |
 | [ ] | 55 | Device write routes | 8 | 53, 54 | M |
 | [ ] | 56 | Devices list and add device | 8 | 55, 38, 39, 40 | M |

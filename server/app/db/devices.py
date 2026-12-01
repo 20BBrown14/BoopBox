@@ -1,11 +1,17 @@
 from dataclasses import dataclass
 
-from sqlalchemy import Select, exists, func, select, update
+from sqlalchemy import Select, delete, exists, func, insert, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.db.tables import devices as t
+from app.db.tables import playback_progress
 from app.db.tables import user_device_permissions as grants
 from app.types.device import Device
+
+
+class DeviceIdTaken(Exception):
+    """The id belongs to another device, live or deleted."""
 
 
 async def get(conn: AsyncConnection, device_id: str) -> Device | None:
@@ -153,4 +159,108 @@ async def touch(
         update(t)
         .where(t.c.id == device_id, t.c.revoked == 0, t.c.deleted_at.is_(None))
         .values(**values)
+    )
+
+
+async def create(
+    conn: AsyncConnection,
+    device_id: str,
+    friendly_name: str | None,
+    mqtt_account: str | None,
+    ota_hash: str | None,
+    token_hash: str | None,
+    actor: int,
+    now: str,
+) -> None:
+    try:
+        await conn.execute(
+            insert(t).values(
+                id=device_id,
+                friendly_name=friendly_name,
+                mqtt_account=mqtt_account,
+                ota_secret_hash=ota_hash,
+                device_token_hash=token_hash,
+                created_at=now,
+                created_by=actor,
+                updated_at=now,
+                updated_by=actor,
+            )
+        )
+    except IntegrityError as err:
+        # CHECK failures are IntegrityErrors too; only the primary key is a clash.
+        if "UNIQUE constraint failed: devices.id" in str(err.orig):
+            raise DeviceIdTaken from err
+        raise
+
+
+@dataclass(frozen=True)
+class DeviceChanges:
+    """Fields to set on a device; None leaves that field alone. Clearing a text
+    field is `""`, stored as NULL."""
+
+    friendly_name: str | None = None
+    mqtt_account: str | None = None
+    revoked: bool | None = None
+
+
+async def update_device(
+    conn: AsyncConnection, device_id: str, changes: DeviceChanges, actor: int, now: str
+) -> None:
+    """Apply what differs from the stored values on a live device, stamping
+    `updated_*` only if something does."""
+    current = (
+        await conn.execute(
+            select(t.c.friendly_name, t.c.mqtt_account, t.c.revoked).where(
+                t.c.id == device_id, t.c.deleted_at.is_(None)
+            )
+        )
+    ).first()
+    if current is None:
+        return
+    values: dict = {}
+    for name in ("friendly_name", "mqtt_account"):
+        wanted = getattr(changes, name)
+        if wanted is not None and (wanted or None) != getattr(current, name):
+            values[name] = wanted or None
+    if changes.revoked is not None and changes.revoked != bool(current.revoked):
+        values["revoked"] = int(changes.revoked)
+    if values:
+        await _stamp(conn, device_id, values, actor, now)
+
+
+async def soft_delete(
+    conn: AsyncConnection, device_id: str, actor: int, now: str
+) -> None:
+    """Soft delete by hand, since ON DELETE CASCADE only fires on a real delete.
+    Grants stay; nothing reads a deleted device's grants."""
+    result = await conn.execute(
+        update(t)
+        .where(t.c.id == device_id, t.c.deleted_at.is_(None))
+        .values(deleted_at=now, deleted_by=actor)
+    )
+    if result.rowcount:
+        await conn.execute(
+            delete(playback_progress).where(playback_progress.c.device_id == device_id)
+        )
+
+
+async def set_ota_secret_hash(
+    conn: AsyncConnection, device_id: str, ota_hash: str, actor: int, now: str
+) -> None:
+    await _stamp(conn, device_id, {"ota_secret_hash": ota_hash}, actor, now)
+
+
+async def set_device_token_hash(
+    conn: AsyncConnection, device_id: str, token_hash: str, actor: int, now: str
+) -> None:
+    await _stamp(conn, device_id, {"device_token_hash": token_hash}, actor, now)
+
+
+async def _stamp(
+    conn: AsyncConnection, device_id: str, values: dict, actor: int, now: str
+) -> None:
+    await conn.execute(
+        update(t)
+        .where(t.c.id == device_id, t.c.deleted_at.is_(None))
+        .values(**values, updated_at=now, updated_by=actor)
     )
