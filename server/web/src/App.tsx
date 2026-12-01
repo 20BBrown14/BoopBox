@@ -9,6 +9,8 @@ import { ChangePasswordPage } from "./features/auth/ChangePasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
 import { RequirePermission } from "./features/auth/RequirePermission";
+import { DeviceLinkRedirect } from "./features/devices/openDevice";
+import { DevicesPage } from "./features/devices/DevicesPage";
 import { InvitePage } from "./features/invite/InvitePage";
 import { UserLinkRedirect } from "./features/users/openUser";
 import { UsersPage } from "./features/users/UsersPage";
@@ -30,14 +32,8 @@ export function App() {
             index={true}
             element={<Navigate to="/devices" replace={true} />}
           />
-          <Route
-            path="devices"
-            element={<PagePlaceholder title={t("nav.devices")} />}
-          />
-          <Route
-            path="devices/:id"
-            element={<PagePlaceholder title={t("pages.device")} />}
-          />
+          <Route path="devices" element={<DevicesPage />} />
+          <Route path="devices/:id" element={<DeviceLinkRedirect />} />
           <Route
             path="users"
             element={

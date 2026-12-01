@@ -72,14 +72,14 @@ function location() {
 
 test("a successful login goes to next", async () => {
   const { posted } = loginServer();
-  const { user } = renderLogin("/login?next=%2Fdevices%2Fboop-1");
+  const { user } = renderLogin("/login?next=%2Faccount");
 
   await submit(user, "owner", PASSWORD);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Device" }),
+    await screen.findByRole("heading", { level: 1, name: "Account" }),
   ).toBeInTheDocument();
-  expect(location()).toHaveTextContent("/devices/boop-1");
+  expect(location()).toHaveTextContent("/account");
   expect(posted).toEqual([{ username: "owner", password: PASSWORD }]);
 });
 

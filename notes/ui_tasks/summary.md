@@ -81,8 +81,8 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 53 | `GET /api/devices` and `/api/devices/{id}` | 8 | 52 | S |
 | [x] | 54 | Devices write repository | 8 | 52, 26 | M |
 | [x] | 55 | Device write routes | 8 | 53, 54 | M |
-| [ ] | 56 | Devices list and add device | 8 | 55, 38, 39, 40 | M |
-| [ ] | 57 | Device detail screen | 8 | 56 | M |
+| [x] | 56 | Devices list and add device | 8 | 55, 38, 39, 40 | M |
+| [ ] | 57 | Device detail panel | 8 | 56 | M |
 | [ ] | 58 | `server_settings.manage` permission | 9 Server settings | — | S |
 | [ ] | 59 | `SettingsStore.describe`, `put`, `reset` | 9 | 58 | M |
 | [ ] | 60 | `/api/server-settings` routes | 9 | 59, 05 | S |
@@ -160,11 +160,15 @@ These go beyond ui_design.md, or change it. Each is flagged again in its task.
   and closing add no history entries. `/users/:id` links still work: they are
   replaced by `/users` with that user open. Tasks 44, 45 and 50 add sections
   to the panel.
+- **Device details open in a panel over the devices list too** (task 56), the
+  same way: router state on `/devices`, with `/devices/:id` links redirected.
+  Adding a device opens it in the panel once its secrets have been shown.
+  Task 57 fills the panel.
 
 ## Doc issues found
 
-- ui_design.md's screen map and endpoint notes describe `/users/:id` as a page.
-  Task 64 updates them for the user panel.
+- ui_design.md's screen map and endpoint notes describe `/users/:id` and
+  `/devices/:id` as pages. Task 64 updates them for the panels.
 
 - ui_design.md's table of contents still lists "Open questions", but that section
   is gone. Task 64 fixes it.

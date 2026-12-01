@@ -27,7 +27,7 @@ describe("routes inside the layout", () => {
 
   test.each([
     ["/devices", "Devices"],
-    ["/devices/boop-1", "Device"],
+    ["/devices/boop-1", "Devices"],
     ["/users", "Users"],
     ["/server-settings", "Server settings"],
     ["/account", "Account"],

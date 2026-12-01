@@ -1,0 +1,44 @@
+{
+  "title": "Devices",
+  "columns": {
+    "name": "Name",
+    "status": "Status",
+    "lastSeen": "Last seen",
+    "firmware": "Firmware"
+  },
+  "revoked": "Revoked",
+  "unknown": "Unknown",
+  "empty": {
+    "manage": "No boxes yet. Add one to get started.",
+    "view": "You can't see any boxes yet. Ask an admin for access."
+  },
+  "pages": "Pages",
+  "form": {
+    "id": "Device id",
+    "idHint": "Lowercase letters, numbers, _ and -, up to {{max}} characters. It can't be changed later.",
+    "idRequired": "Enter a device id.",
+    "idCharacters": "Use only lowercase letters, numbers, _ and -.",
+    "idLength": "Use at most {{max}} characters.",
+    "idTaken": "That id is taken. Ids of deleted devices stay taken.",
+    "friendlyName": "Friendly name",
+    "mqttAccount": "MQTT account",
+    "mqttAccountHint": "Optional. The box's login on the MQTT broker, if it has its own.",
+    "optional": "Optional.",
+    "textLength": "Use at most {{max}} characters."
+  },
+  "add": {
+    "open": "Add device",
+    "title": "Add device",
+    "submit": "Add device",
+    "revealTitle": "Secrets for {{name}}",
+    "firmwareHint": "Put these in the box's firmware <code>secrets.yaml</code>: the OTA secret as <code>boopbox_ota_secret</code> and the device token as <code>boopbox_device_token</code>. Set the firmware's <code>device_id</code> substitution to <code>{{id}}</code>. They're shown only this once; you can regenerate them later, but the box then needs reflashing."
+  },
+  "secrets": {
+    "otaSecret": "OTA secret",
+    "deviceToken": "Device token"
+  },
+  "detail": {
+    "title": "Device",
+    "id": "Device id"
+  }
+}

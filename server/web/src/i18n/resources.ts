@@ -1,6 +1,7 @@
 import account from "../locales/en/account.json";
 import auth from "../locales/en/auth.json";
 import common from "../locales/en/common.json";
+import devices from "../locales/en/devices.json";
 import errors from "../locales/en/errors.json";
 import invite from "../locales/en/invite.json";
 import permissions from "../locales/en/permissions.json";
@@ -11,6 +12,7 @@ export const resources = {
   common,
   auth,
   account,
+  devices,
   errors,
   invite,
   permissions,

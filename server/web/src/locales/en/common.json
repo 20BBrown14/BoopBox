@@ -17,9 +17,6 @@
     "open": "Open navigation",
     "close": "Close navigation"
   },
-  "pages": {
-    "device": "Device"
-  },
   "notFound": {
     "title": "Page not found",
     "message": "There is nothing at this address.",

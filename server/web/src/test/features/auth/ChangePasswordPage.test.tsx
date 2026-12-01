@@ -166,14 +166,12 @@ test("a wrong current password shows on that field", async () => {
 
 test("success refreshes me and goes to next", async () => {
   const { posted } = passwordServer({ mustChange: true });
-  const { user, queryClient } = renderPage(
-    "/change-password?next=%2Fdevices%2Fboop-1",
-  );
+  const { user, queryClient } = renderPage("/change-password?next=%2Faccount");
   await fill(user, CURRENT, NEW);
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Device" }),
+    await screen.findByRole("heading", { level: 1, name: "Account" }),
   ).toBeInTheDocument();
-  expect(location()).toHaveTextContent("/devices/boop-1");
+  expect(location()).toHaveTextContent("/account");
   expect(screen.getByText("Password changed.")).toBeInTheDocument();
   expect(posted).toEqual([{ current_password: CURRENT, new_password: NEW }]);
   expect(queryClient.getQueryData(["me"])).toMatchObject({

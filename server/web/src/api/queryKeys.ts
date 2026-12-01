@@ -7,6 +7,11 @@ export const queryKeys = {
   me: ["me"],
   inviteCheck: ["invite check"],
   permissions: ["permissions"],
+  devices: {
+    all: ["devices"],
+    list: (page: PageParams) => ["devices", "list", page] as const,
+    detail: (id: string) => ["devices", id] as const,
+  },
   users: {
     all: ["users"],
     list: (page: PageParams) => ["users", "list", page] as const,

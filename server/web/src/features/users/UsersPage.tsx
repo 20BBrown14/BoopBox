@@ -22,6 +22,7 @@ import {
 import { errorText } from "../../api/errorText";
 import { type Column, ResponsiveList } from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
+import { pageFrom, withPage } from "../../lib/pageParam";
 import { AddUserModal } from "./AddUserModal";
 import { type User, useUsers } from "./api";
 import { openUserFrom, openUserState } from "./openUser";
@@ -29,19 +30,6 @@ import { OwnerBadge, StatusBadge } from "./UserBadges";
 import { UserPanel } from "./UserPanel";
 
 export const USERS_PAGE_SIZE = 50;
-
-/** Anything but a whole number from 1 up is page 1. */
-function pageFrom(raw: string | null): number {
-  const page = Number(raw);
-  return Number.isInteger(page) && page >= 1 ? page : 1;
-}
-
-function withPage(params: URLSearchParams, page: number): URLSearchParams {
-  const next = new URLSearchParams(params);
-  if (page === 1) next.delete("page");
-  else next.set("page", String(page));
-  return next;
-}
 
 function columns(t: TFunction<"users">): Column<User>[] {
   return [
