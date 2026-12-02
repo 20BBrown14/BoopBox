@@ -1,0 +1,56 @@
+# Media milestone — task list
+
+The media milestone from [ui_design.md](../ui_design.md), broken into
+review-sized tasks. Each task has its own file in this folder (`NN-name.md`)
+with its goal, changes, tests and the points worth checking in review.
+
+## How the tasks are shaped
+
+- **One concern per task**, sized to review in one sitting. S is roughly under
+  200 changed lines, M under 500.
+- **Complete for code review, not necessarily runnable.** A server task comes
+  with its pytest tests; a frontend task comes with its Vitest tests against MSW
+  mocks. A screen can land before the server route it calls is deployed.
+- **Server tasks** go through the repository layer (`app/db/*`), raise
+  `ApiError`, validate with `app/validation.py`, and test with `TestClient` and
+  the `tests/conftest.py` helpers.
+- **Frontend tasks** put every string in a translation file, use the generated
+  API types (rerun `npm run gen:api` when a route changes), name multi-word
+  query keys in plain English, and add typed MSW handlers under `src/test/handlers`.
+- **Comments** only where a decision is unusual, never about planning sessions.
+- **Order.** Numbers give a valid order. Within a step, frontend tasks can start
+  once their server dependencies have been reviewed.
+
+## Tasks
+
+| Done | # | Task | Step | Depends on | Size |
+|------|---|------|------|------------|------|
+| [ ] | 01 | Sort helper and repository ordering | 1 Sorting | — | S |
+| [ ] | 02 | Sorting on the users and devices lists | 1 | 01 | S |
+| [ ] | 03 | `useListParams` hook | 1 | — | S |
+| [ ] | 04 | Sortable `ResponsiveList`; users and devices pages | 1 | 02, 03 | M |
+| [ ] | 05 | Source type metadata and `GET /api/source-types` | 2 Sources | — | S |
+| [ ] | 06 | Sources repository | 2 | 01 | M |
+| [ ] | 07 | Sources routes | 2 | 05, 06 | M |
+| [ ] | 08 | Sources list and Add modal | 2 | 04, 07 | M |
+| [ ] | 09 | Source drawer | 2 | 08 | M |
+| [ ] | 10 | Spike: Jellyfin browse queries | 3 Browsing | — | S |
+| [ ] | 11 | `Browser` protocol and the fake adapter | 3 | 05 | S |
+| [ ] | 12 | Jellyfin browser | 3 | 10, 11 | M |
+| [ ] | 13 | `GET /api/sources/{id}/items` | 3 | 07, 11 | S |
+| [ ] | 14 | Mappings read repository | 4 Mappings | 01 | M |
+| [ ] | 15 | Mappings read routes | 4 | 14 | S |
+| [ ] | 16 | `POST /api/mappings` | 4 | 15 | M |
+| [ ] | 17 | Mapping save repository (the diff) | 4 | 14 | M |
+| [ ] | 18 | `PUT /api/mappings/{id}` | 4 | 16, 17 | S |
+| [ ] | 19 | `DELETE /api/mappings/{id}` | 4 | 15 | S |
+| [ ] | 20 | `POST /api/mappings/{id}/check` | 4 | 11, 15 | S |
+| [ ] | 21 | `POST /api/mappings/{id}/write-tag` | 4 | 15 | S |
+| [ ] | 22 | Mappings list and Add modal | 4 | 04, 16 | M |
+| [ ] | 23 | Mapping editor drawer | 4 | 22, 18, 19 | M |
+| [ ] | 24 | Entries section | 4 | 23, 20 | M |
+| [ ] | 25 | Item picker | 4 | 24, 13 | M |
+| [ ] | 26 | Write to tag in the editor | 4 | 23, 21 | S |
+| [ ] | 27 | Tags repository and routes | 5 Tags | 01 | M |
+| [ ] | 28 | Tags screen and Set up | 5 | 27, 22 | M |
+| [ ] | 29 | README, deferred.md and data_design.md | 6 Docs | all | S |

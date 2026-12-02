@@ -913,6 +913,10 @@ CREATE INDEX playback_progress_last_played ON playback_progress (last_played_at)
 - **Editing the list** is add, remove (soft delete) and reorder, each stamped
   with the acting user. A change of `item` or `kind` on an existing entry is an
   edit: it sets `updated_*` and resets the entry's health (see Entry health).
+  The UI saves a whole mapping at once, and the server applies it as these
+  per-entry changes in one transaction. Any change to a mapping's entries or
+  boxes also bumps the mapping's own `updated_*`, which the save uses to
+  detect a concurrent edit.
 - **Dangling references are allowed.** `source_id` has no cascade because
   sources are soft-deleted. An entry whose source is deleted or disabled can't
   play and is skipped at resolve time. If no playable entry remains, the box

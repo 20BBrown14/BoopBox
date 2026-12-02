@@ -1,0 +1,29 @@
+# 22 — Mappings list and Add modal
+
+Step 4 (Mappings) · Depends on: 04, 16 · Size: M
+
+## Goal
+
+The `/mappings` list and Add modal from ui_design.md "Mappings screen".
+
+## Changes
+
+- `features/mappings/api.ts`: `useMappings`, `useMapping`,
+  `useCreateMapping`.
+- `MappingsPage`: columns name (slug under it), entries, boxes, playback,
+  health badge. Search box (debounced) and "Needs attention" switch through
+  `useListParams`. Default sort by name.
+- `AddMappingModal`: name and optional slug, with help text. Takes an
+  optional initial slug (used by task 28). On create, opens the new mapping's
+  drawer.
+- Route, nav item and `/mappings/:id` redirect behind `mappings.edit`.
+- `locales/en/mappings.json`.
+
+## Tests
+
+List, search, filter and sort params; health badges; create opens the drawer;
+taken slug lands on the slug field.
+
+## Review focus
+
+Slugs render as text only.
