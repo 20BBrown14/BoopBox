@@ -25,7 +25,7 @@ with its goal, changes, tests and the points worth checking in review.
 
 | Done | # | Task | Step | Depends on | Size |
 |------|---|------|------|------------|------|
-| [ ] | 01 | Sort helper and repository ordering | 1 Sorting | — | S |
+| [x] | 01 | Sort helper and repository ordering | 1 Sorting | — | S |
 | [ ] | 02 | Sorting on the users and devices lists | 1 | 01 | S |
 | [ ] | 03 | `useListParams` hook | 1 | — | S |
 | [ ] | 04 | Sortable `ResponsiveList`; users and devices pages | 1 | 02, 03 | M |
