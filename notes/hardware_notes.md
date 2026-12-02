@@ -11,18 +11,10 @@
   - [Datasheet/Details](https://www.elechouse.com/elechouse/images/product/PN532_module_V3/PN532_%20Manual_V3.pdf)
 
 ## Audio (MAX98357A)
-Schematic: `hardware/boopbox-proto` (KiCad). Firmware pins are substitutions in `firmware/BoopBox_v0.3.3.yaml`.
+Wiring: [wiring.md](wiring.md#amp-max98357a). Schematic: `hardware/boopbox-proto` (KiCad).
 
-| MAX98357A | Feather | Notes |
-|---|---|---|
-| BCLK | RX / GPIO38 | Was D9; moved away from the touch pins (see "Touch rework") |
-| LRC | TX / GPIO39 | Was D10 |
-| DIN | MI / GPIO37 | Was D11 |
-| VIN | BAT (3.7–4.2V) | 1000uF across VIN/GND right at the amp. Was USB 5V; moved to BAT 2026-11-10 for battery operation |
-| GND | GND | |
-| GAIN | GND | GND = 12 dB (floating = 9 dB was too quiet) |
-| SD | — | floating = (L+R)/2 mono; GPIO12 reserved for mute/sleep later |
-
+- I2S was on D9/D10/D11; it moved to RX/TX/MI to get away from the touch pins (see "Touch rework").
+- VIN was USB 5V; it moved to BAT on 2026-11-10 for battery operation. GAIN is tied to GND: floating (9 dB) was too quiet.
 - Power: 5V gives ~2.5W clean into 4Ω (speaker is rated 3W); 3.3V is only ~1.3W. USB pin is dead on battery, so the battery build moves VIN to BAT (3.7–4.2V is in range).
 - Speaker outputs are bridge-tied: never connect SPK+ or SPK- to GND (including a scope ground clip).
 - Don't drive SD high from a GPIO: a solid 3.3V selects LEFT only. Mute = pull low, play = release (open-drain).
@@ -38,14 +30,8 @@ to daisy-chain a second ring/strip).
 > on battery, so a ring on USB goes dark as soon as USB-C is unplugged. See
 > "Battery build" below for why BAT direct was chosen over a boost converter.
 
-| Ring | Feather | Notes |
-|---|---|---|
-| VCC | **BAT** (3.7–4.2V) | Not USB. Same rail as the amp. ~1000µF across VCC/GND at the ring. A P-channel MOSFET high-side switch is planned (see "Battery build"). |
-| GND | GND | Common ground with the Feather. |
-| DIN | A0 / GPIO18 | ~330–470Ω in series on the data line. No level shifter needed on BAT. |
-| DOUT | — | Unused for one ring; chains to the next ring's DIN if expanded. |
+Wiring: [wiring.md](wiring.md#led-ring-neopixel-ring-12). VCC on BAT, DIN from A0/GPIO18 (`led_ring_pin`) through 330–470Ω, ~1000µF at the ring. A P-channel MOSFET high-side switch is planned (see "Battery build").
 
-- A0 (GPIO18) drives DIN. Pin is a firmware substitution (`led_ring_pin`).
 - With VCC at 3.7–4.2V, the 3.3V data line meets the WS2812B logic-high level
   (0.7 × VDD ≤ 2.94V), so no level shifter is needed. A level shifter (74AHCT125)
   is only needed if the ring is ever moved to a 5V rail.
@@ -156,14 +142,7 @@ Direction: capacitive touch buttons (no moving parts, less 3D modelling), an LED
 - The amp's I2S is on RX/TX/MI (GPIO38/39/37). Every box must be rewired to match.
 
 ### Pin plan
-| Function | Feather | GPIO | Notes |
-|---|---|---|---|
-| Vol + (touch) | D5 | 5 | T5 |
-| Vol − (touch) | D6 | 6 | T6 |
-| Play/Pause (touch) | A4 | 14 | T14 |
-| Spare touch | A5 | 8 | T8. Clean during playback (amp still on D9–D11). |
-| LED ring data | A0 | 18 | not a touch pin. Ring VCC is on BAT, so no level shifter is needed. |
-| Amp BCLK / LRC / DIN | RX / TX / MI | 38 / 39 / 37 | not touch pins. Moved off D9–D11 for touch. |
+Current pins: [wiring.md](wiring.md). Touch pads on D5 (T5), D6 (T6) and A4 (T14); A5 (T8) is the spare touch pin. The amp's I2S moved off D9–D11 to RX/TX/MI, which aren't touch pins. The ring's A0 isn't a touch pin either.
 
 - Touch-capable pins on the S3 are GPIO1–14. 3/4 (I2C), 7 (I2C power) and 12 (amp SD) are already taken. 9–11 are free since the I2S move. 13 is the red LED, so avoid it. 1 and 2 aren't broken out on this Feather.
 - Three buttons fit on native touch, so no MPR121 is needed. If more controls are added later, the MPR121 (STEMMA QT) is the fallback.
@@ -329,7 +308,7 @@ Bare metal jumper tips, USB power, Wi-Fi up, `setup_mode` differences:
 - **Re-firing on hold:** while a pad is held, it dips briefly about every 500 ms (from the PN532 poll or the ring tick). With a 30 ms `delayed_off`, Play/Pause re-fired on each dip. `delayed_off: 150ms` rides out the dips.
 - Touch strength varies by up to 80% with finger pressure, so set thresholds from the weakest held touch.
 
-### Touch tuning run (2026-11-19), current thresholds
+### Touch tuning run (2026-11-19)
 Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AWG lead soldered on, on D6 (Vol Down), D5 (Vol Up) and A4 (Play/Pause); firmware 0.3.3 with the amp on RX/TX/MI. Followed [touch_tuning.md](touch_tuning.md). Board, panel thickness, resistor and power: TODO.
 
 | Pad (GPIO) | Weakest held touch | Threshold |
@@ -343,6 +322,23 @@ Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AW
 - Playback shifts readings by up to −2.3k (Play/Pause), and touching one pad raises a neighbour by up to +1.4k.
 - The earlier breadboard thresholds (Vol Down 4000, Vol Up 2000, Play/Pause 2000) false-fired on amp start/stop and on crosstalk in the shell.
 
+### Touch tuning run (2026-11-28), new proto board, current thresholds
+Setup: board D0:CF:13:0A:A3:4C (Feather ESP32-S3), no breadboard; 20 mm copper-tape circles, each with a stranded 24 AWG silicone-insulated lead soldered on, on D6 (Vol Down), D5 (Vol Up) and A4 (Play/Pause); no series resistors; firmware 0.3.3. Panel material/thickness and shell: not recorded. Followed [touch_tuning.md](touch_tuning.md); battery runs captured over Wi-Fi (`esphome logs --device <ip>`).
+
+| Pad (GPIO) | Raw (USB / batt) | Held touch: USB A / B | Batt A / B | Batt + denoise A / B | Threshold |
+|---|---|---|---|---|---|
+| Vol Down (6) | 187.6k / 190.5k | 6.1k / 7.2k | 5.7k / 7.2k | 4.4k / 7.1k | 3000 |
+| Vol Up (5) | 172.7k / 185.7k | 6.4k / 7.4k | 5.9k / 7.4k | 5.2k / 6.4k | 3000 |
+| Play/Pause (14) | 205.8k / 216.3k | 7.3k / 8.4k | 5.5k / 2.9k | 5.1k / 2.6k | 1500 |
+
+- **USB:** clean. Idle `difference` within ±~250, playback shift ~0, crosstalk under 300, no false presses. 3.3–3.7% of raw.
+- **Battery raises raw** by +3k to +13k per pad; the benchmark tracks it, nothing latched.
+- **Battery, playing, no denoise:** amp start swung all pads −3.7k to −8.8k, then Vol Down/Up sat at +2k to +4.3k untouched for the rest of playback. Two false Vol Down presses; the Play/Pause touch while playing reached only ~3k and missed.
+- **Denoise (`denoise_grade: BIT12`, `denoise_cap_level: L4`):** after the amp-start swing, Vol Down/Up settled to about ±500 within ~2–10 s (one +2.3k blip on Vol Down). No false presses in Run B. Raw readings barely changed. One run each, so not yet confirmed.
+- **Play/Pause loses about half its touch while playing on battery** (2.6–3.3k vs 5–5.5k idle; 8.4k on USB). Denoise didn't change it. Untouched level stays ~0, so it looks physical (lead or pad coupling to the amp/speaker when ungrounded), not common-mode noise.
+- **Amp stop false-fires all three pads.** With the thresholds above, about 1.2 s after a pause (when the I2S speaker stops and the MAX98357A shuts down) all three pads fired within ~30 ms, and the phantom Play/Pause un-paused playback. Firmware now ignores presses for 2 s after `on_pause` and `on_idle` (`touch_lockout_until`), logging `touch: <pad> ignored (amp-stop lockout)`. Not yet verified on the box. Alternative root-cause fix: keep the I2S speaker running (`timeout: never`) at some idle current cost.
+- The old Play/Pause threshold (6000) sat above its held touch on battery and re-fired on hold dips; 1500 fixes that.
+
 ### LED ring
 - NeoPixel ring with VCC on **BAT** (not USB 5V), a 1000 µF cap across its power and a 330–470 Ω resistor on the data line.
 - Cap brightness in firmware. Full white draws about 0.72 A from the 12-LED ring, and the ring shares BAT with the amp. NeoPixels draw about 1 mA per LED even when dark.
@@ -352,7 +348,7 @@ Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AW
 - A short WAV embedded in flash (no network latency), played through the media player's announcement pipeline so it ducks over the music instead of stopping it. Keep it tiny: flash is 4 MB.
 
 ### Power switch
-- **EN only kills the 3.3V regulator.** The amp (VIN from USB/BAT) and the LED ring stay powered. That's fine for the prototype. The battery build needs the switch to cut the battery, or to drive a load switch that also cuts the amp and ring.
+- **EN only kills the 3.3V regulator.** The amp (VIN on BAT) and the LED ring stay powered. That's fine for the prototype. The battery build needs the switch to cut the battery, or to drive a load switch that also cuts the amp and ring.
 
 ### Parts ordered (2026-11-07)
 - Digi-Key:
@@ -365,7 +361,7 @@ Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AW
 - Touch pad resistors: none in the current build. 470 Ω was tried, but on the breadboard the resistors had to sit next to the amp, so they were removed.
 
 ### Open items
-- Touch: confirm the 2026-11-19 thresholds on battery as well as USB. Try denoise if the margins get thin.
+- Touch (2026-11-28 build): verify the 2 s amp-stop lockout; repeat battery Run B to confirm denoise; fix Play/Pause losing ~half its touch while playing on battery (reroute its lead away from the amp/speaker, then re-test); Vol Down's margin over the amp-start blip is thin.
 - Rewire Branden's box: amp I2S to RX/TX/MI.
 - PN532 sometimes fails at boot with `SCL is held LOW` (seen after reconnecting the touch coils).
 - Touch UX: auto-repeat while vol± is held.
@@ -373,7 +369,7 @@ Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AW
 - LED ring size (12 vs 16) and placement. If it goes around the NFC tap zone, check read range with the ring mounted.
 - Touch pad placement: away from the tap zone. The pads go behind 1 mm sections of the wall (decided 2026-11-10). Check NFC read range with pads mounted.
 - Click sound clip.
-- Other tests: USB current budget (KWS meter: LED cap + amp peaks), reliability of the level-shifted LED data, whether the KWS meter passes USB data, battery fit.
+- Other tests: USB current budget (KWS meter: LED cap + amp peaks), whether the KWS meter passes USB data, battery fit.
 
 ### References
 - [Espressif touch sensor design guide](https://github.com/espressif/esp-iot-solution/blob/release/v1.0/documents/touch_pad_solution/touch_sensor_design_en.md)

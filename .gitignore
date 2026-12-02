@@ -5,6 +5,7 @@
 *-backups/
 fp-info-cache
 _autosave-*
+.history/
 
 # Audio test files: the generated clips are committed; anything else dropped in
 # here (personal music) stays local. Use `git add -f` to deliberately add one.
