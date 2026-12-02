@@ -1,0 +1,67 @@
+{
+  "users": {
+    "manage": {
+      "label": "Manage users",
+      "description": "Add, edit, disable and delete users, send invites and grant permissions. Anyone with this can give themselves everything else."
+    }
+  },
+  "devices": {
+    "manage": {
+      "label": "Manage boxes",
+      "description": "Add, rename, revoke and delete boxes."
+    }
+  },
+  "sources": {
+    "manage": {
+      "label": "Manage media sources",
+      "description": "Add, edit, delete, enable and disable media sources."
+    }
+  },
+  "mappings": {
+    "edit": {
+      "label": "Edit tag mappings",
+      "description": "Create, edit and delete what each tag plays."
+    }
+  },
+  "ota": {
+    "manage": {
+      "label": "Manage firmware",
+      "description": "Upload firmware and update boxes."
+    }
+  },
+  "server_settings": {
+    "manage": {
+      "label": "Manage server settings",
+      "description": "Change the server's settings."
+    }
+  },
+  "device": {
+    "view": {
+      "label": "See boxes",
+      "description": "See every box and what it's doing."
+    },
+    "control": {
+      "label": "Control boxes",
+      "description": "Send commands to every box."
+    }
+  },
+  "section": {
+    "title": "Permissions",
+    "global": "Everywhere",
+    "perBox": "Per box",
+    "box": "Box",
+    "view": "View",
+    "control": "Control",
+    "viewOn": "View {{box}}",
+    "controlOn": "Control {{box}}",
+    "allBoxes": "All boxes",
+    "revoked": "Revoked",
+    "noBoxes": "No boxes yet. They show up here once they're added.",
+    "owner": "All permissions",
+    "ownerNote": "The owner has every permission, and that can't be changed.",
+    "self": "You can't change your own permissions.",
+    "save": "Save permissions",
+    "reset": "Reset",
+    "saved": "Permissions saved."
+  }
+}

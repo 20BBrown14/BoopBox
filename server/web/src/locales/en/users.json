@@ -1,0 +1,83 @@
+{
+  "title": "Users",
+  "columns": {
+    "name": "Name",
+    "login": "Login",
+    "status": "Status",
+    "locked": "Locked",
+    "lastLogin": "Last login"
+  },
+  "owner": "Owner",
+  "status": {
+    "active": "Active",
+    "pending": "Pending",
+    "disabled": "Disabled"
+  },
+  "locked": "Locked",
+  "noLogin": "No login",
+  "empty": "No users yet.",
+  "pages": "Pages",
+  "form": {
+    "displayName": "Display name",
+    "email": "Email",
+    "emailHint": "Optional.",
+    "displayNameLength": "Use {{min}} to {{max}} characters.",
+    "emailInvalid": "Enter an email address, like name@example.com."
+  },
+  "add": {
+    "open": "Add user",
+    "title": "Add user",
+    "submit": "Add user"
+  },
+  "detail": {
+    "title": "User"
+  },
+  "profile": {
+    "title": "Profile",
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "access": {
+    "title": "Login & invite",
+    "login": "Login",
+    "noLogin": "Pending, no login yet",
+    "locked": "Locked after too many failed logins.",
+    "unlock": "Unlock",
+    "unlocked": "Unlocked.",
+    "inviteExpires": "Open invite expires",
+    "revoke": "Revoke invite",
+    "confirmRevoke": "The invite link will stop working.",
+    "revoked": "Invite revoked.",
+    "invite": "Invite",
+    "reinvite": "Re-invite",
+    "confirmReinvite": "Their current login keeps working until they accept. Then the login they choose replaces it, and every session they have ends.",
+    "confirmReplace": "The open invite's link will stop working.",
+    "enableToInvite": "Enable this user to invite them.",
+    "revealTitle": "Invite for {{name}}",
+    "link": "Invite link",
+    "code": "Invite code",
+    "loopback": {
+      "title": "This link only works on the server",
+      "message": "The server's public base URL points at the server itself, so this link won't open on anyone else's device.",
+      "fix": "Change it in server settings (opens a new tab)",
+      "askAdmin": "Ask someone who can change server settings to set the public base URL."
+    },
+    "logOut": "Log out everywhere",
+    "confirmLogOut": "Every browser and app using this account will have to log in again.",
+    "loggedOut": "Logged out everywhere.",
+    "logOutSelf": "Logging yourself out everywhere from here would end this session too. Your account page can do it while keeping this one.",
+    "accountPage": "Go to your account page"
+  },
+  "danger": {
+    "title": "Danger zone",
+    "enabled": "Enabled",
+    "enabledHint": "A disabled user can't log in.",
+    "disable": "Disable user",
+    "confirmDisable": "They'll be logged out everywhere and can't log in until they're enabled again.",
+    "delete": "Delete user",
+    "confirmDelete": "They'll be logged out everywhere and removed from the list. This can't be undone.",
+    "deleted": "User deleted.",
+    "ownerNote": "The owner can't be disabled or deleted.",
+    "selfNote": "You can't disable or delete yourself, so you can't lock yourself out by accident."
+  }
+}

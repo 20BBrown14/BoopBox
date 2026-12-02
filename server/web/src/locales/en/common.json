@@ -1,0 +1,40 @@
+{
+  "appName": "BoopBox",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "close": "Close",
+  "resizePanel": "Resize panel",
+  "loading": "Loading",
+  "retry": "Try again",
+  "nav": {
+    "devices": "Devices",
+    "users": "Users",
+    "serverSettings": "Server settings",
+    "account": "Account"
+  },
+  "navigation": {
+    "main": "Main",
+    "open": "Open navigation",
+    "close": "Close navigation"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "There is nothing at this address.",
+    "home": "Back to devices"
+  },
+  "noPermission": {
+    "title": "No permission",
+    "message": "You don't have permission to view this page."
+  },
+  "timestamp": {
+    "never": "Never",
+    "local": "Local: {{time}}",
+    "utc": "UTC: {{time}}"
+  },
+  "secretReveal": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "saved": "I've saved it somewhere safe",
+    "done": "Done"
+  }
+}
