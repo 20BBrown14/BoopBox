@@ -308,7 +308,7 @@ Bare metal jumper tips, USB power, Wi-Fi up, `setup_mode` differences:
 - **Re-firing on hold:** while a pad is held, it dips briefly about every 500 ms (from the PN532 poll or the ring tick). With a 30 ms `delayed_off`, Play/Pause re-fired on each dip. `delayed_off: 150ms` rides out the dips.
 - Touch strength varies by up to 80% with finger pressure, so set thresholds from the weakest held touch.
 
-### Touch tuning run (2026-11-19), current thresholds
+### Touch tuning run (2026-11-19)
 Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AWG lead soldered on, on D6 (Vol Down), D5 (Vol Up) and A4 (Play/Pause); firmware 0.3.3 with the amp on RX/TX/MI. Followed [touch_tuning.md](touch_tuning.md). Board, panel thickness, resistor and power: TODO.
 
 | Pad (GPIO) | Weakest held touch | Threshold |
@@ -321,6 +321,23 @@ Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AW
 - Idle `difference` stays under about ±250 on all three pads.
 - Playback shifts readings by up to −2.3k (Play/Pause), and touching one pad raises a neighbour by up to +1.4k.
 - The earlier breadboard thresholds (Vol Down 4000, Vol Up 2000, Play/Pause 2000) false-fired on amp start/stop and on crosstalk in the shell.
+
+### Touch tuning run (2026-11-28), new proto board, current thresholds
+Setup: board D0:CF:13:0A:A3:4C (Feather ESP32-S3), no breadboard; 20 mm copper-tape circles, each with a stranded 24 AWG silicone-insulated lead soldered on, on D6 (Vol Down), D5 (Vol Up) and A4 (Play/Pause); no series resistors; firmware 0.3.3. Panel material/thickness and shell: not recorded. Followed [touch_tuning.md](touch_tuning.md); battery runs captured over Wi-Fi (`esphome logs --device <ip>`).
+
+| Pad (GPIO) | Raw (USB / batt) | Held touch: USB A / B | Batt A / B | Batt + denoise A / B | Threshold |
+|---|---|---|---|---|---|
+| Vol Down (6) | 187.6k / 190.5k | 6.1k / 7.2k | 5.7k / 7.2k | 4.4k / 7.1k | 3000 |
+| Vol Up (5) | 172.7k / 185.7k | 6.4k / 7.4k | 5.9k / 7.4k | 5.2k / 6.4k | 3000 |
+| Play/Pause (14) | 205.8k / 216.3k | 7.3k / 8.4k | 5.5k / 2.9k | 5.1k / 2.6k | 1500 |
+
+- **USB:** clean. Idle `difference` within ±~250, playback shift ~0, crosstalk under 300, no false presses. 3.3–3.7% of raw.
+- **Battery raises raw** by +3k to +13k per pad; the benchmark tracks it, nothing latched.
+- **Battery, playing, no denoise:** amp start swung all pads −3.7k to −8.8k, then Vol Down/Up sat at +2k to +4.3k untouched for the rest of playback. Two false Vol Down presses; the Play/Pause touch while playing reached only ~3k and missed.
+- **Denoise (`denoise_grade: BIT12`, `denoise_cap_level: L4`):** after the amp-start swing, Vol Down/Up settled to about ±500 within ~2–10 s (one +2.3k blip on Vol Down). No false presses in Run B. Raw readings barely changed. One run each, so not yet confirmed.
+- **Play/Pause loses about half its touch while playing on battery** (2.6–3.3k vs 5–5.5k idle; 8.4k on USB). Denoise didn't change it. Untouched level stays ~0, so it looks physical (lead or pad coupling to the amp/speaker when ungrounded), not common-mode noise.
+- **Amp stop false-fires all three pads.** With the thresholds above, about 1.2 s after a pause (when the I2S speaker stops and the MAX98357A shuts down) all three pads fired within ~30 ms, and the phantom Play/Pause un-paused playback. Firmware now ignores presses for 2 s after `on_pause` and `on_idle` (`touch_lockout_until`), logging `touch: <pad> ignored (amp-stop lockout)`. Not yet verified on the box. Alternative root-cause fix: keep the I2S speaker running (`timeout: never`) at some idle current cost.
+- The old Play/Pause threshold (6000) sat above its held touch on battery and re-fired on hold dips; 1500 fixes that.
 
 ### LED ring
 - NeoPixel ring with VCC on **BAT** (not USB 5V), a 1000 µF cap across its power and a 330–470 Ω resistor on the data line.
@@ -344,7 +361,7 @@ Setup: pads in the closer-to-final shell; copper-tape pads with a stranded 24 AW
 - Touch pad resistors: none in the current build. 470 Ω was tried, but on the breadboard the resistors had to sit next to the amp, so they were removed.
 
 ### Open items
-- Touch: confirm the 2026-11-19 thresholds on battery as well as USB. Try denoise if the margins get thin.
+- Touch (2026-11-28 build): verify the 2 s amp-stop lockout; repeat battery Run B to confirm denoise; fix Play/Pause losing ~half its touch while playing on battery (reroute its lead away from the amp/speaker, then re-test); Vol Down's margin over the amp-start blip is thin.
 - Rewire Branden's box: amp I2S to RX/TX/MI.
 - PN532 sometimes fails at boot with `SCL is held LOW` (seen after reconnecting the touch coils).
 - Touch UX: auto-repeat while vol± is held.
