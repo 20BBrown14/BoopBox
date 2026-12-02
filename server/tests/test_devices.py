@@ -121,6 +121,32 @@ def test_total_counts_visible_devices_not_the_page(client):
     assert (response.json()["limit"], response.json()["offset"]) == (1, 1)
 
 
+def test_list_sorts(client):
+    run_sql(
+        client.db_path, "UPDATE devices SET friendly_name = 'Zebra' WHERE id = 'attic'"
+    )
+    by_name = {"sort": "name", "order": "desc"}
+
+    owner = client.get("/api/devices", params=by_name, headers=owner_headers(client))
+    assert _ids(owner) == ["attic", "kitchen", "bedroom"]
+
+    _grant(client, "device.view", "kitchen")
+    _grant(client, "device.view", "attic")
+    kid = client.get("/api/devices", params=by_name, headers=_kid_headers(client))
+    assert _ids(kid) == ["attic", "kitchen"]
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [("sort=friendly_name", "sort"), ("order=down", "order")],
+)
+def test_bad_sort_params(client, query, field):
+    r = client.get(f"/api/devices?{query}", headers=owner_headers(client))
+    assert r.status_code == 422
+    assert r.json()["code"] == "invalid_request"
+    assert r.json()["field"] == field
+
+
 def test_responses_carry_flags_not_hashes(client):
     headers = owner_headers(client)
     listed = client.get("/api/devices", headers=headers).json()["items"]

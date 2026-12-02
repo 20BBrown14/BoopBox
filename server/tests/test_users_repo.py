@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import event
 
 from app.db import users
+from app.db.sorting import Sort
 from tests.conftest import OWNER, T, add_identity, add_invite, add_user
 
 EARLIER = "2026-11-13T09:00:00.000Z"
@@ -14,9 +15,11 @@ def db_path(env, services):
     return env.db_path
 
 
-async def _list(services, now=T, *, limit=100, offset=0):
+async def _list(services, now=T, *, limit=100, offset=0, sort=None):
     async with services.db.read() as conn:
-        return await users.list_users(conn, now, limit=limit, offset=offset)
+        return await users.list_users(
+            conn, now, limit=limit, offset=offset, sort=sort or Sort()
+        )
 
 
 async def _get(services, user_id, now=T):
@@ -130,24 +133,50 @@ async def test_unknown_user_is_none(services):
     assert await _get(services, 999) is None
 
 
-async def test_list_is_ordered_by_display_name(services, db_path):
+async def test_list_defaults_to_id(services, db_path):
+    add_user(db_path, 2, "zed")
+    add_user(db_path, 3, "Alice")
+
+    assert [user.id for user in await _list(services)] == [1, 2, 3]
+    by_id_desc = await _list(services, sort=Sort("id", descending=True))
+    assert [user.id for user in by_id_desc] == [3, 2, 1]
+
+
+async def test_sort_by_display_name_ignores_case(services, db_path):
     add_user(db_path, 2, "zed")
     add_user(db_path, 3, "Alice")
     add_user(db_path, 4, "bob")
     add_user(db_path, 5, "Bob")
 
-    names = [user.display_name for user in await _list(services)]
-    assert names == ["Alice", "bob", "Bob", OWNER, "zed"]
+    async def names(descending):
+        sort = Sort("display_name", descending=descending)
+        return [user.display_name for user in await _list(services, sort=sort)]
+
+    assert await names(False) == ["Alice", "bob", "Bob", OWNER, "zed"]
+    assert await names(True) == ["zed", OWNER, "Bob", "bob", "Alice"]
+
+
+async def test_sort_by_last_login_puts_never_last(services, db_path):
+    add_user(db_path, 2, "Early", last_login_at=EARLIER)
+    add_user(db_path, 3, "Late", last_login_at=LATER)
+    add_user(db_path, 4, "Never")
+
+    async def ids(descending):
+        sort = Sort("last_login_at", descending=descending)
+        return [user.id for user in await _list(services, sort=sort)]
+
+    assert await ids(False) == [2, 3, 1, 4]
+    assert await ids(True) == [3, 2, 4, 1]
 
 
 async def test_pages_follow_the_order(services, db_path):
-    for user_id, name in enumerate(["Alice", "Bob", "Cat", "Dan"], start=2):
+    for user_id, name in enumerate(["Dan", "Cat", "Bob", "Alice"], start=2):
         add_user(db_path, user_id, name)
+    by_name = Sort("display_name")
 
     async def names(limit, offset):
-        return [
-            u.display_name for u in await _list(services, limit=limit, offset=offset)
-        ]
+        page = await _list(services, limit=limit, offset=offset, sort=by_name)
+        return [u.display_name for u in page]
 
     assert await names(2, 0) == ["Alice", "Bob"]
     assert await names(2, 2) == ["Cat", "Dan"]
@@ -225,7 +254,8 @@ async def test_list_is_one_query(services, db_path):
 
         event.listen(sync_engine, "before_cursor_execute", record)
         try:
-            assert len(await users.list_users(conn, T, limit=100, offset=0)) == 6
+            listed = await users.list_users(conn, T, limit=100, offset=0, sort=Sort())
+            assert len(listed) == 6
         finally:
             event.remove(sync_engine, "before_cursor_execute", record)
     assert len(selects) == 1, selects

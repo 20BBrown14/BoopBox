@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.db import devices
+from app.db.sorting import Sort
 from app.devices import device_id_problem, new_device_secret
 from app.security import hash_secret
 from tests.conftest import T, add_device, add_mapping, add_user, query, run_sql
@@ -29,17 +30,29 @@ def _grant(db_path, user_id, device_id, permission="device.view"):
     )
 
 
-async def _all(services, *, limit=100, offset=0):
+async def _all(services, *, limit=100, offset=0, sort=None):
     async with services.db.read() as conn:
-        page = await devices.list_all(conn, limit=limit, offset=offset)
+        page = await devices.list_all(
+            conn, limit=limit, offset=offset, sort=sort or Sort()
+        )
         return [device.id for device in page], await devices.count_all(conn)
 
 
-async def _for(services, user_id, *, limit=100, offset=0):
+async def _for(services, user_id, *, limit=100, offset=0, sort=None):
     async with services.db.read() as conn:
-        page = await devices.list_for_user(conn, user_id, limit=limit, offset=offset)
+        page = await devices.list_for_user(
+            conn, user_id, limit=limit, offset=offset, sort=sort or Sort()
+        )
         total = await devices.count_for_user(conn, user_id)
         return [device.id for device in page], total
+
+
+def _set(db_path, device_id, *, name=None, seen=None):
+    run_sql(
+        db_path,
+        "UPDATE devices SET friendly_name = ?, last_seen_at = ? WHERE id = ?",
+        (name, seen, device_id),
+    )
 
 
 async def _get(services, device_id):
@@ -130,6 +143,63 @@ async def test_deleted_devices_are_excluded(services, db_path):
     assert await _for(services, KID) == ([], 0)
     assert await _get(services, "gone") is None
     assert await _get(services, "missing") is None
+
+
+async def test_sort_by_name_falls_back_to_id_and_ignores_case(services, db_path):
+    for device_id, name in [
+        ("a-zed", None),
+        ("b-kitchen", "kitchen"),
+        ("c-hall", "Hall"),
+        ("d-attic", "Attic"),
+        ("e-hall", "HALL"),
+    ]:
+        add_device(db_path, device_id)
+        _set(db_path, device_id, name=name)
+
+    by_name = await _all(services, sort=Sort("name"))
+    assert by_name == (["a-zed", "d-attic", "c-hall", "e-hall", "b-kitchen"], 5)
+    by_name_desc = await _all(services, sort=Sort("name", descending=True))
+    assert by_name_desc == (["b-kitchen", "e-hall", "c-hall", "d-attic", "a-zed"], 5)
+
+
+async def test_sort_by_id_descending(services, db_path):
+    for device_id in ("b", "a", "c"):
+        add_device(db_path, device_id)
+
+    assert await _all(services, sort=Sort("id", descending=True)) == (
+        ["c", "b", "a"],
+        3,
+    )
+
+
+async def test_sort_by_last_seen_puts_never_last(services, db_path):
+    for device_id, seen in [("a", NOW), ("b", None), ("c", SEEN), ("d", None)]:
+        add_device(db_path, device_id)
+        _set(db_path, device_id, seen=seen)
+
+    assert await _all(services, sort=Sort("last_seen_at")) == (["c", "a", "b", "d"], 4)
+    assert await _all(services, sort=Sort("last_seen_at", descending=True)) == (
+        ["a", "c", "d", "b"],
+        4,
+    )
+
+
+async def test_visible_list_sorts_within_the_grants(services, db_path):
+    for device_id, seen in [("a", NOW), ("b", NOW), ("c", SEEN), ("d", None)]:
+        add_device(db_path, device_id)
+        _set(db_path, device_id, seen=seen)
+    for device_id in ("a", "c", "d"):
+        _grant(db_path, KID, device_id)
+    _grant(db_path, OTHER, "b")
+    _grant(db_path, KID, "b", "device.control")
+    recent_first = Sort("last_seen_at", descending=True)
+
+    assert await _for(services, KID, sort=recent_first) == (["a", "c", "d"], 3)
+    assert await _for(services, KID, limit=1, offset=1, sort=recent_first) == (
+        ["c"],
+        3,
+    )
+    assert await _for(services, OTHER, sort=recent_first) == (["b"], 1)
 
 
 # Column order of _row.

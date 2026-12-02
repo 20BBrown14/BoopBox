@@ -8,18 +8,21 @@ from pydantic import BaseModel, Field
 
 from app.auth import require_permission, require_user
 from app.db import devices
+from app.db.sorting import Sort
 from app.db.timestamps import timestamp
 from app.db.users import AuthUser
 from app.devices import device_id_problem, new_device_secret
 from app.errors import ApiError, ErrorCode
 from app.permissions import can
 from app.routes.api.pagination import Page, PageParams, page_params
+from app.routes.api.sorting import sort_params
 from app.security import hash_secret
 from app.validation import clean, length_problem, require, single_line_problem
 
 TEXT_MAX = 64
 
 _require_manage = require_permission("devices.manage")
+_sort = sort_params("DeviceSort", ["id", "name", "last_seen_at"])
 
 router = APIRouter()
 
@@ -87,15 +90,18 @@ async def list_devices(
     request: Request,
     user: AuthUser = Depends(require_user),  # noqa: B008
     page: PageParams = Depends(page_params),  # noqa: B008
+    sort: Sort = Depends(_sort),  # noqa: B008
 ) -> DevicePage:
     async with request.app.state.db.read() as conn:
         if await can(conn, user, "device.view"):
             total = await devices.count_all(conn)
-            rows = await devices.list_all(conn, limit=page.limit, offset=page.offset)
+            rows = await devices.list_all(
+                conn, limit=page.limit, offset=page.offset, sort=sort
+            )
         else:
             total = await devices.count_for_user(conn, user.id)
             rows = await devices.list_for_user(
-                conn, user.id, limit=page.limit, offset=page.offset
+                conn, user.id, limit=page.limit, offset=page.offset, sort=sort
             )
     return DevicePage(
         items=[_out(row) for row in rows],
