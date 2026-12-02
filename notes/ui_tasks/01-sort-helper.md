@@ -13,8 +13,9 @@ ui_design.md "List sorting".
   - `Sort(field: str, descending: bool)`.
   - `sort_params(name, fields)` builds a `StrEnum` called `name` from `fields`
     and returns a FastAPI dependency taking `sort: <enum> = "id"` and
-    `order: Literal["asc", "desc"] = "asc"`. The enum name is what OpenAPI and
-    the generated types show (`TagSort`).
+    `order: SortOrder = "asc"`. The enum names are what OpenAPI and the
+    generated types show (`TagSort`, and one shared `SortOrder`). `fields`
+    must include `id`.
 - `app/db/sorting.py`: `apply_sort(stmt, sort, columns, id_column)`. Orders by
   `columns[sort.field]` with `nulls_last()`, then `id_column` in the same
   direction.
