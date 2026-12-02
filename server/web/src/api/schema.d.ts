@@ -545,6 +545,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * DeviceSort
+         * @enum {string}
+         */
+        DeviceSort: "id" | "name" | "last_seen_at";
         /** DeviceUpdate */
         DeviceUpdate: {
             /** Friendly Name */
@@ -715,6 +720,11 @@ export interface components {
             /** Value */
             value: unknown;
         };
+        /**
+         * SortOrder
+         * @enum {string}
+         */
+        SortOrder: "asc" | "desc";
         /** TokenRequest */
         TokenRequest: {
             /** Password */
@@ -799,6 +809,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * UserSort
+         * @enum {string}
+         */
+        UserSort: "id" | "display_name" | "last_login_at";
         /** UserUpdate */
         UserUpdate: {
             /** Disabled */
@@ -972,6 +987,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: components["schemas"]["DeviceSort"];
+                order?: components["schemas"]["SortOrder"];
             };
             header?: never;
             path?: never;
@@ -1421,6 +1438,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: components["schemas"]["UserSort"];
+                order?: components["schemas"]["SortOrder"];
             };
             header?: never;
             path?: never;

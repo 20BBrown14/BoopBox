@@ -175,6 +175,15 @@
         "title": "DevicePage",
         "type": "object"
       },
+      "DeviceSort": {
+        "enum": [
+          "id",
+          "name",
+          "last_seen_at"
+        ],
+        "title": "DeviceSort",
+        "type": "string"
+      },
       "DeviceUpdate": {
         "properties": {
           "friendly_name": {
@@ -686,6 +695,14 @@
         "title": "SettingValue",
         "type": "object"
       },
+      "SortOrder": {
+        "enum": [
+          "asc",
+          "desc"
+        ],
+        "title": "SortOrder",
+        "type": "string"
+      },
       "TokenRequest": {
         "properties": {
           "password": {
@@ -959,6 +976,15 @@
         "title": "UserPage",
         "type": "object"
       },
+      "UserSort": {
+        "enum": [
+          "id",
+          "display_name",
+          "last_login_at"
+        ],
+        "title": "UserSort",
+        "type": "string"
+      },
       "UserUpdate": {
         "properties": {
           "disabled": {
@@ -1195,6 +1221,24 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DeviceSort",
+              "default": "id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "asc"
             }
           }
         ],
@@ -1751,6 +1795,24 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/UserSort",
+              "default": "id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "asc"
             }
           }
         ],

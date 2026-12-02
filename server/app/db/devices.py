@@ -1,9 +1,19 @@
 from dataclasses import dataclass
 
-from sqlalchemy import Select, delete, exists, func, insert, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    delete,
+    exists,
+    func,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.db.sorting import Sort, apply_sort
 from app.db.tables import devices as t
 from app.db.tables import playback_progress
 from app.db.tables import user_device_permissions as grants
@@ -100,13 +110,22 @@ def _viewable_by(user_id: int):
     )
 
 
+def _sort_columns() -> dict[str, ColumnElement]:
+    return {
+        "name": func.lower(func.coalesce(t.c.friendly_name, t.c.id)),
+        "last_seen_at": t.c.last_seen_at,
+    }
+
+
+def _page(stmt: Select, sort: Sort, limit: int, offset: int) -> Select:
+    return apply_sort(stmt, sort, _sort_columns(), t.c.id).limit(limit).offset(offset)
+
+
 async def list_all(
-    conn: AsyncConnection, *, limit: int, offset: int
+    conn: AsyncConnection, *, limit: int, offset: int, sort: Sort
 ) -> list[DeviceSummary]:
-    """A page of live devices, revoked or not, by id."""
-    rows = await conn.execute(
-        _summary_select().order_by(t.c.id).limit(limit).offset(offset)
-    )
+    """A page of live devices, revoked or not."""
+    rows = await conn.execute(_page(_summary_select(), sort, limit, offset))
     return [_summary(row) for row in rows]
 
 
@@ -117,16 +136,12 @@ async def count_all(conn: AsyncConnection) -> int:
 
 
 async def list_for_user(
-    conn: AsyncConnection, user_id: int, *, limit: int, offset: int
+    conn: AsyncConnection, user_id: int, *, limit: int, offset: int, sort: Sort
 ) -> list[DeviceSummary]:
     """Like `list_all`, limited to devices with a per-device `device.view` grant.
     Global grants and the owner aren't considered; callers pick `list_all` then."""
     rows = await conn.execute(
-        _summary_select()
-        .where(_viewable_by(user_id))
-        .order_by(t.c.id)
-        .limit(limit)
-        .offset(offset)
+        _page(_summary_select().where(_viewable_by(user_id)), sort, limit, offset)
     )
     return [_summary(row) for row in rows]
 

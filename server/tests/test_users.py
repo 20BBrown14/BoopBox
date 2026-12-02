@@ -75,7 +75,32 @@ def test_owner_lists_everyone(client):
     body = client.get("/api/users", headers=owner_headers(client)).json()
     assert body["total"] == 2
     assert (body["limit"], body["offset"]) == (50, 0)
-    assert [user["display_name"] for user in body["items"]] == ["Kid", OWNER]
+    assert [user["display_name"] for user in body["items"]] == [OWNER, "Kid"]
+
+
+def test_list_sorts(client):
+    add_user(client.db_path, 3, "Alice")
+    headers = owner_headers(client)
+
+    r = client.get(
+        "/api/users", params={"sort": "display_name", "order": "desc"}, headers=headers
+    )
+    assert [user["display_name"] for user in r.json()["items"]] == [
+        OWNER,
+        "Kid",
+        "Alice",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [("sort=email", "sort"), ("sort=name", "sort"), ("order=up", "order")],
+)
+def test_bad_sort_params(client, query, field):
+    r = client.get(f"/api/users?{query}", headers=owner_headers(client))
+    assert r.status_code == 422
+    assert r.json()["code"] == "invalid_request"
+    assert r.json()["field"] == field
 
 
 def test_list_item_shape(client):
