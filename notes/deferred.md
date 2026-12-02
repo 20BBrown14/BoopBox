@@ -10,7 +10,8 @@ Left out of the admin-foundation milestone ([ui_design.md](ui_design.md)).
 ### Features
 
 - **Media sources UI** (`sources.manage`): add, edit, enable/disable, delete,
-  replace the credential.
+  replace the credential. Until then sources and mappings are added with SQL
+  (see the README).
 - **Mappings UI** (`mappings.edit`): create and edit slug mappings, reorder
   entries, box scope, play order and type.
 - **Jellyfin browse proxy** for picking items and collections in the mapping
@@ -43,14 +44,16 @@ Left out of the admin-foundation milestone ([ui_design.md](ui_design.md)).
   progress.
 - **Live MQTT reconnect** when `mqtt.*` settings change. Until then the UI says a
   restart is needed.
+- **`streaming.mode` on the Server settings page.** Hidden until the server
+  implements `redirect`.
 
 ### Engineering
 
 - **Playwright end-to-end tests** against a real server.
 - **TanStack Router**, if the history and mapping screens make URL search
   params heavy enough to want typed routes.
-- **Paging** on list endpoints. Needed for history screens; the
-  admin-foundation lists are small enough to return whole.
+- **Unsaved-change guard on navigation.** `useBlocker` needs a data router
+  (`createBrowserRouter`); the app uses the declarative `BrowserRouter`.
 - **Revoking a single token.** Revocation is per user (`token_version`).
 - **Accessibility audit** beyond Mantine's defaults.
 
@@ -62,3 +65,8 @@ Left out of the admin-foundation milestone ([ui_design.md](ui_design.md)).
 - **Language preference stored on the user**, so it follows them across
   browsers. Needs a schema change.
 - **Right-to-left layouts** (Mantine `DirectionProvider`).
+
+## Firmware
+
+- **Device token in the firmware.** The UI hands out `boopbox_device_token` for
+  `secrets.yaml`, but the firmware doesn't read it yet.

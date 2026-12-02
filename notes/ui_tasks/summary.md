@@ -88,8 +88,8 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 60 | `/api/server-settings` routes | 9 | 59, 05 | S |
 | [x] | 61 | Server settings hooks, fields and labels | 9 | 60, 18 | M |
 | [x] | 62 | Server settings screen | 9 | 61, 40 | M |
-| [ ] | 63 | README: web UI and development workflow | 10 Docs | 62 | S |
-| [ ] | 64 | Reconcile the design notes | 10 | 63 | S |
+| [x] | 63 | README: web UI and development workflow | 10 Docs | 62 | S |
+| [x] | 64 | Reconcile the design notes | 10 | 63 | S |
 
 Totals: 41 S and 23 M. Step 6 alone is 21 tasks: 12 server, 9 frontend.
 
@@ -182,8 +182,6 @@ These go beyond ui_design.md, or change it. Each is flagged again in its task.
 ## Doc issues found
 
 - ui_design.md's screen map and endpoint notes describe `/users/:id` and
-  `/devices/:id` as pages. Task 64 updates them for the panels.
-
-- ui_design.md's table of contents still lists "Open questions", but that section
-  is gone. Task 64 fixes it.
+  `/devices/:id` as pages, and its table of contents still lists "Open
+  questions", which is gone. Left as is: task 64 doesn't touch ui_design.md.
 - The README `.env` reference still lists old auth variables. Task 03 fixes it.

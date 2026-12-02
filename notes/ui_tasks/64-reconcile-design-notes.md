@@ -8,17 +8,14 @@ The planning notes match what was built.
 
 ## Changes
 
-- ui_design.md:
-  - `/ota/update` is now `/api/ota/update` (task 02). Keep `/ota` in the
-    reserved-prefix list.
-  - Remove the "Open questions" entry from the table of contents if that
-    section is still gone.
-  - Record decisions made during review (for example tasks 15, 37, 48).
-- deferred.md: drop anything that shipped; add anything that was cut. Add
-  unsaved-change protection on navigation, which needs a data router
-  (`createBrowserRouter`) for `useBlocker`.
-- server_design.md and data_design.md: fix any route or behavior references
-  that changed.
+- deferred.md: drop anything that shipped (list paging); add anything that was
+  cut: the unsaved-change navigation guard, which needs a data router
+  (`createBrowserRouter`) for `useBlocker`; `streaming.mode` on the Server
+  settings page; the firmware reading `boopbox_device_token`.
+- data_design.md: fix any route or behavior references that changed (none
+  found).
+- Out of scope: ui_design.md and server_design.md are left as written. The
+  decisions in summary.md stand as the record of what changed.
 
 ## Tests
 
