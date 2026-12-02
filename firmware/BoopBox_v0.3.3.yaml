@@ -321,6 +321,14 @@ esp32_touch:
   setup_mode: false
   measurement_duration: 0.25ms
   sleep_duration: 0.5ms
+  # Enabled 2026-11-28: S3 hardware denoise channel. It subtracts an internal
+  # padless reference from every pad, cancelling common-mode supply noise. On
+  # battery, amp start shifted Vol Up/Down by +2-4k untouched and false-fired
+  # Vol Down; with denoise the shift settled to ~±500 within ~2-10 s. Re-tune
+  # thresholds if denoise settings change.
+  # BIT12/L4 is Espressif's example starting point.
+  denoise_grade: BIT12
+  denoise_cap_level: L4
 
 # Battery fuel gauge: the Feather ESP32-S3 has a MAX17048 at I2C 0x36 on the
 # STEMMA QT bus (GPIO7-powered). ESPHome's max17043 driver covers the MAX17048.
@@ -376,12 +384,12 @@ binary_sensor:
       sorting_weight: 10
     icon: mdi:nfc-tap
   
-  # Capacitive transport controls. Thresholds are ~50-55% of the weakest held
-  # touch from the 2026-11-19 tuning run (pads in the closer-to-final shell):
-  # idle |diff| < ~250, playback shift up to -2.3k (Play), pad crosstalk up to
-  # +1.4k, held touch Vol Down 8.5k, Vol Up 10.5k, Play 11.4k. The old
-  # 2000-level thresholds false-fired on amp start/stop and on crosstalk.
-  # Re-tune per notes/touch_tuning.md
+  # Capacitive transport controls. PROVISIONAL thresholds from the 2026-11-28
+  # proto board run on battery with denoise on: weakest held touch Vol Down
+  # 4.4k, Vol Up 5.2k, Play 2.6k (Play loses ~half its delta while playing on
+  # battery; open hardware issue). Untouched: idle |diff| < ~500, amp-start
+  # blip up to +2.3k on Vol Down, so Vol Down's margin is thin. Confirm with
+  # repeated battery Run Bs. Re-tune per notes/touch_tuning.md
   # after any pad/wiring change. delayed_off rides out the brief ~500 ms dips
   # seen while a pad is held (a 30 ms filter let Play/Pause re-fire every
   # 0.5 s). They act on boop_player like the web UI buttons do.
@@ -389,7 +397,7 @@ binary_sensor:
     name: "Touch Vol Up"
     id: touch_vol_up
     pin: ${touch_vol_up_pin}
-    threshold: 5500
+    threshold: 3000
     web_server:
       sorting_group_id: grp_controls
       sorting_weight: 10
@@ -398,15 +406,22 @@ binary_sensor:
       - delayed_on: 30ms
       - delayed_off: 150ms
     on_press:
-      - logger.log: "touch: vol up"
-      - media_player.volume_up: boop_player
-      - script.execute: show_volume
+      # Skip presses during the amp-stop lockout (see touch_lockout_until).
+      - if:
+          condition:
+            lambda: 'return (int32_t) (millis() - id(touch_lockout_until)) >= 0;'
+          then:
+            - logger.log: "touch: vol up"
+            - media_player.volume_up: boop_player
+            - script.execute: show_volume
+          else:
+            - logger.log: "touch: vol up ignored (amp-stop lockout)"
 
   - platform: esp32_touch
     name: "Touch Vol Down"
     id: touch_vol_down
     pin: ${touch_vol_down_pin}
-    threshold: 4500
+    threshold: 3000
     web_server:
       sorting_group_id: grp_controls
       sorting_weight: 20
@@ -415,15 +430,22 @@ binary_sensor:
       - delayed_on: 30ms
       - delayed_off: 150ms
     on_press:
-      - logger.log: "touch: vol down"
-      - media_player.volume_down: boop_player
-      - script.execute: show_volume
+      # Skip presses during the amp-stop lockout (see touch_lockout_until).
+      - if:
+          condition:
+            lambda: 'return (int32_t) (millis() - id(touch_lockout_until)) >= 0;'
+          then:
+            - logger.log: "touch: vol down"
+            - media_player.volume_down: boop_player
+            - script.execute: show_volume
+          else:
+            - logger.log: "touch: vol down ignored (amp-stop lockout)"
 
   - platform: esp32_touch
     name: "Touch Play Pause"
     id: touch_play
     pin: ${touch_play_pin}
-    threshold: 6000
+    threshold: 1500
     web_server:
       sorting_group_id: grp_controls
       sorting_weight: 30
@@ -432,22 +454,29 @@ binary_sensor:
       - delayed_on: 30ms
       - delayed_off: 150ms
     on_press:
-      - logger.log: "touch: play/pause"
-      # Toggle play<->pause; ignored when nothing is playing or paused
-      # (idle/announcing), so a stray touch can't start playback from idle.
+      # Skip presses during the amp-stop lockout (see touch_lockout_until).
       - if:
           condition:
-            media_player.is_playing:
+            lambda: 'return (int32_t) (millis() - id(touch_lockout_until)) >= 0;'
           then:
-            - media_player.pause:
-                id: boop_player
-          else:
+            - logger.log: "touch: play/pause"
+            # Toggle play<->pause; ignored when nothing is playing or paused
+            # (idle/announcing), so a stray touch can't start playback from idle.
             - if:
                 condition:
-                  media_player.is_paused:
+                  media_player.is_playing:
                 then:
-                  - media_player.play:
+                  - media_player.pause:
                       id: boop_player
+                else:
+                  - if:
+                      condition:
+                        media_player.is_paused:
+                      then:
+                        - media_player.play:
+                            id: boop_player
+          else:
+            - logger.log: "touch: play/pause ignored (amp-stop lockout)"
 
 # Mute is volume 0 with the previous level remembered: the MAX98357A has no
 # mute pin wired and there's no audio_dac, so there's no hardware mute. State is
@@ -880,6 +909,13 @@ button:
 # Hand-off from the cmd lambda to the flash script: the action's templatable
 # fields can't take the trigger's `x` from a separate script.
 globals:
+  # millis() deadline before which touch presses are ignored. Set on pause and
+  # idle: the I2S speaker stops ~1 s later and the MAX98357A shutting down
+  # steps every pad up together, which false-fired all three pads on battery
+  # (2026-11-28). Compare with signed wrap-safe math.
+  - id: touch_lockout_until
+    type: uint32_t
+    initial_value: '0'
   - id: ota_flash_url
     type: std::string
   - id: ota_flash_md5
@@ -1390,10 +1426,12 @@ media_player:
           id: act_set
           state: "playing"
     on_idle:
+      - lambda: 'id(touch_lockout_until) = millis() + 2000;'
       - script.execute:
           id: act_set
           state: ""
     on_pause:
+      - lambda: 'id(touch_lockout_until) = millis() + 2000;'
       - script.execute:
           id: act_set
           state: "paused"
