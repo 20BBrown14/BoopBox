@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Audio: MAX98357A")
-		(date "2026-11-24")
-		(rev "C")
+		(date "2026-12-03")
+		(rev "D")
 		(company "BoopBox")
 		(comment 1 "Single board: I2S in, speaker out")
 	)
@@ -1241,10 +1241,6 @@
 		)
 		(uuid "768294bf-51a0-4f4c-ade2-145d9e30db86")
 	)
-	(no_connect
-		(at 91.44 91.44)
-		(uuid "f5df0988-730e-4362-8848-909c821d933e")
-	)
 	(wire
 		(pts
 			(xy 111.76 83.82) (xy 121.92 83.82)
@@ -1453,6 +1449,10 @@
 				)
 			)
 		)
+	)
+	(wire (pts (xy 91.44 91.44) (xy 86.36 91.44)) (stroke (width 0) (type default)) (uuid "fe4f74d4-1f5d-4199-b862-6775e48661eb"))
+	(global_label "AMP_SD" (shape input) (at 86.36 91.44 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "8693ac83-92ed-47a1-99ea-4ee6fb704a58")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}" (at 86.36 91.44 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -1943,8 +1943,8 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
+		(in_bom no)
+		(on_board no)
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "e5884e75-6220-4512-8c7f-6eb87d12a26f")

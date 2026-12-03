@@ -5,13 +5,752 @@
 	(uuid "cf3ae905-5af5-44db-b9d8-9bea9527c364")
 	(paper "USLetter")
 	(title_block
-		(title "BoopBox breadboard prototype")
-		(date "2026-11-24")
-		(rev "C")
+		(title "BoopBox carrier board")
+		(date "2026-12-03")
+		(rev "D")
 		(company "BoopBox")
-		(comment 1 "Feather S3, PN532, MAX98357A, NeoPixel ring, touch pads (battery)")
+		(comment 1 "Carrier: Feather on sockets, MAX98357A soldered, JST-XH to NFC, ring, buttons, switch")
 	)
 	(lib_symbols
+	(symbol "Connector_Generic:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	(symbol "Connector_Generic:Conn_01x03"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x03"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x03_1_1"
+				(rectangle
+					(start -1.27 3.81)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	(symbol "Connector_Generic:Conn_01x04"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x04"
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x04_1_1"
+				(rectangle
+					(start -1.27 3.81)
+					(end 1.27 -6.35)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -4.953)
+					(end 0 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -5.08 0)
+					(length 3.81)
+					(name "Pin_4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	(symbol "Jumper:SolderJumper_2_Open"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "JP"
+				(at 0 2.032 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SolderJumper_2_Open"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Solder Jumper, 2-pole, open"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "solder jumper SPST"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SolderJumper*Open*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Open_0_1"
+				(polyline
+					(pts
+						(xy -0.254 1.016) (xy -0.254 -1.016)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 1.016) (xy 0.254 -1.016)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Open_1_1"
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:C_Polarized"
 			(pin_numbers
 				(hide yes)
@@ -1960,7 +2699,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.3.3.yaml. If this sheet disagrees, the YAML wins.\n- Planned, not drawn: AO3401 high-side switch on ring VCC (GPIO TBD); GPIO12 -> amp SD (mute)."
+	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.3.3.yaml. If this sheet disagrees, the YAML wins.\n- Planned, not drawn: AO3401 high-side switch on ring VCC (GPIO TBD).\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
 		(exclude_from_sim no)
 		(at 152.4 99.06 0)
 		(effects
@@ -2014,16 +2753,8 @@
 		(uuid "63e3822c-379a-4025-a763-f746c07e7cd6")
 	)
 	(no_connect
-		(at 124.46 80.01)
-		(uuid "744f78e5-b73e-4be5-a316-ae4282f01253")
-	)
-	(no_connect
 		(at 78.74 102.87)
 		(uuid "7b61dcbc-ac60-47e6-9be5-b6d4f184e87c")
-	)
-	(no_connect
-		(at 124.46 87.63)
-		(uuid "8bca4c69-8f32-4044-81db-9b61c310fb63")
 	)
 	(no_connect
 		(at 124.46 90.17)
@@ -2203,16 +2934,6 @@
 	)
 	(wire
 		(pts
-			(xy 45.72 48.26) (xy 40.64 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9a34b409-44cf-403d-be36-e86295efb6ad")
-	)
-	(wire
-		(pts
 			(xy 124.46 102.87) (xy 129.54 102.87)
 		)
 		(stroke
@@ -2220,16 +2941,6 @@
 			(type default)
 		)
 		(uuid "a0163e4d-2e64-4afc-be98-44112465e2cf")
-	)
-	(wire
-		(pts
-			(xy 45.72 40.64) (xy 40.64 40.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a74a7032-fee9-4c29-8092-8d110a08ebbf")
 	)
 	(wire
 		(pts
@@ -2260,16 +2971,6 @@
 			(type default)
 		)
 		(uuid "bfd1e76b-df3c-404b-b8c0-e30f2bd1ffbf")
-	)
-	(wire
-		(pts
-			(xy 45.72 55.88) (xy 40.64 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c2f93aa8-f3a0-4156-aef0-4f0c991d164c")
 	)
 	(wire
 		(pts
@@ -2311,17 +3012,7 @@
 		)
 		(uuid "ee9721af-a4fe-4ab1-bc5d-7eda3af53205")
 	)
-	(label "TOUCH_VOL_UP"
-		(at 40.64 40.64 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "09be1f06-e5bd-4856-966b-036caff689df")
-	)
-	(label "TOUCH_PLAY"
+	(label "BTN_PLAY"
 		(at 73.66 97.79 180)
 		(effects
 			(font
@@ -2331,27 +3022,7 @@
 		)
 		(uuid "135d2318-060d-41bf-bde3-6695f63540dc")
 	)
-	(label "TOUCH_PLAY"
-		(at 40.64 55.88 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "2a7f79d0-8454-4396-a80d-f503620a89c2")
-	)
-	(label "TOUCH_VOL_DN"
-		(at 40.64 48.26 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "4c00436f-8f58-409f-b61a-bd5e233ca2fb")
-	)
-	(label "TOUCH_VOL_UP"
+	(label "BTN_VOL_UP"
 		(at 129.54 100.33 0)
 		(effects
 			(font
@@ -2361,7 +3032,7 @@
 		)
 		(uuid "77e80168-7572-4b99-acdd-444d2b4e6888")
 	)
-	(label "TOUCH_VOL_DN"
+	(label "BTN_VOL_DN"
 		(at 129.54 97.79 0)
 		(effects
 			(font
@@ -2861,83 +3532,6 @@
 		)
 	)
 	(symbol
-		(lib_id "boopbox-proto:Touch_Pad")
-		(at 50.8 48.26 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "489c61f6-15a6-403f-a85c-572717aac256")
-		(property "Reference" "TP2"
-			(at 54.61 46.99 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "Vol -"
-			(at 54.61 49.53 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 50.8 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 50.8 48.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 50.8 48.26 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e3594612-0e8f-486a-af89-050f49399b8c")
-		)
-		(instances
-			(project "boopbox-proto"
-				(path "/cf3ae905-5af5-44db-b9d8-9bea9527c364"
-					(reference "TP2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "boopbox-proto:Feather_ESP32-S3_N4R2")
 		(at 101.6 96.52 0)
 		(unit 1)
@@ -3405,8 +3999,8 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
+		(in_bom no)
+		(on_board no)
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "78599de5-b3df-418c-bb10-dade360a31f9")
@@ -3489,8 +4083,8 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
+		(in_bom no)
+		(on_board no)
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "86d4401c-5f9a-4530-ad29-fe28066a92a5")
@@ -3640,83 +4234,6 @@
 			(project "boopbox-proto"
 				(path "/cf3ae905-5af5-44db-b9d8-9bea9527c364"
 					(reference "#PWR05")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "boopbox-proto:Touch_Pad")
-		(at 50.8 55.88 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c3550865-896b-48ec-8524-9b22fa656591")
-		(property "Reference" "TP3"
-			(at 54.61 54.61 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "Play"
-			(at 54.61 57.15 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 50.8 55.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 50.8 55.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 50.8 55.88 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "57f1dc4c-8077-4aa4-8fab-bd7c5c7476a3")
-		)
-		(instances
-			(project "boopbox-proto"
-				(path "/cf3ae905-5af5-44db-b9d8-9bea9527c364"
-					(reference "TP3")
 					(unit 1)
 				)
 			)
@@ -3951,83 +4468,6 @@
 		)
 	)
 	(symbol
-		(lib_id "boopbox-proto:Touch_Pad")
-		(at 50.8 40.64 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ff15fec5-859c-4c01-b02f-f806e99bd527")
-		(property "Reference" "TP1"
-			(at 54.61 39.37 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "Vol +"
-			(at 54.61 41.91 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 50.8 40.64 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 50.8 40.64 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 50.8 40.64 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "a36ad0aa-520e-45e4-99ca-e10d62f9548d")
-		)
-		(instances
-			(project "boopbox-proto"
-				(path "/cf3ae905-5af5-44db-b9d8-9bea9527c364"
-					(reference "TP1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:+BATT")
 		(at 129.54 77.47 270)
 		(unit 1)
@@ -4103,6 +4543,149 @@
 			)
 		)
 	)
+	(wire (pts (xy 124.46 80.01) (xy 129.54 80.01)) (stroke (width 0) (type default)) (uuid "e524c233-1178-4028-bc10-fd35f625bd2e"))
+	(label "EN" (at 129.54 80.01 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "19036c19-0959-4163-96d3-a674c0b83020"))
+	(wire (pts (xy 124.46 87.63) (xy 129.54 87.63)) (stroke (width 0) (type default)) (uuid "99c56d02-8a2e-4b80-a2c4-79ea44bdf80b"))
+	(symbol (lib_id "Jumper:SolderJumper_2_Open") (at 134.62 87.63 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "b124e9dd-99b5-4dbc-8827-89dd4cdf19c1")
+		(property "Reference" "JP1" (at 134.62 85.598 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "SD mute (open)" (at 134.62 90.17 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "0b7b8759-c9a3-4ef3-984a-e1b23963e83e"))
+		(pin "2" (uuid "48d868b0-3632-45ae-badf-f1357c444d9c"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "JP1") (unit 1))))
+	)
+	(wire (pts (xy 139.7 87.63) (xy 144.78 87.63)) (stroke (width 0) (type default)) (uuid "689839ab-ac53-4d5a-a0ab-46ddc8f826e1"))
+	(global_label "AMP_SD" (shape output) (at 144.78 87.63 0) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify left)) (uuid "845550a9-0137-488a-b834-36ed1453aa80")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}" (at 144.78 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+	)
+	(symbol (lib_id "Connector_Generic:Conn_01x04") (at 241.3 59.69 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "8cad4364-8c9d-4bd3-8a69-491ddd488bfd")
+		(property "Reference" "J1" (at 241.3 54.61 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "NFC" (at 241.3 67.31 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "379efe3c-fb14-49c5-8d2d-b6a9f717f910"))
+		(pin "2" (uuid "dde1f170-1c62-4978-a7da-9bf52b0a0dbd"))
+		(pin "3" (uuid "89275c17-2b10-4d71-abff-3109af9b8428"))
+		(pin "4" (uuid "efc9b4c3-882c-4c1e-9775-71d215901015"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "J1") (unit 1))))
+	)
+	(wire (pts (xy 236.22 57.15) (xy 231.14 57.15)) (stroke (width 0) (type default)) (uuid "b2fd635b-2e00-4cc1-838c-0cffd3544435"))
+	(wire (pts (xy 236.22 59.69) (xy 231.14 59.69)) (stroke (width 0) (type default)) (uuid "ff16bfa5-f536-4276-b4e5-b62230e04d03"))
+	(wire (pts (xy 236.22 62.23) (xy 231.14 62.23)) (stroke (width 0) (type default)) (uuid "52baf978-029b-4fee-87e4-4a895d0b3f3f"))
+	(wire (pts (xy 236.22 64.77) (xy 231.14 64.77)) (stroke (width 0) (type default)) (uuid "cdbbc6bf-813a-4026-a62f-2aed260a63c4"))
+	(symbol (lib_id "power:GND") (at 231.14 57.15 270) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "16a2d386-b2d7-4266-bc89-23c96079aa62")
+		(property "Reference" "#PWR18" (at 231.14 57.15 270) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "GND" (at 226.06 57.15 270) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 231.14 57.15 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 231.14 57.15 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 231.14 57.15 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "7123bcd1-1dfb-4b91-89a0-9e0eb5447ce5"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR18") (unit 1))))
+	)
+	(symbol (lib_id "power:+3V3") (at 231.14 59.69 90) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "a4674a08-e578-44e4-8923-fb5748d00ca3")
+		(property "Reference" "#PWR19" (at 231.14 59.69 90) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "+3V3" (at 226.06 59.69 90) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 231.14 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 231.14 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 231.14 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "8fca5d90-7f5f-4c27-81d2-e3f37f741e8d"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR19") (unit 1))))
+	)
+	(global_label "I2C_SDA" (shape bidirectional) (at 231.14 62.23 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2369a2e5-c9aa-4ee2-9733-f7be6929e25f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}" (at 231.14 62.23 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+	)
+	(global_label "I2C_SCL" (shape bidirectional) (at 231.14 64.77 180) (fields_autoplaced yes) (effects (font (size 1.27 1.27)) (justify right)) (uuid "a8f9cc80-d39c-4b37-b447-41648aebb2c4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}" (at 231.14 64.77 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+	)
+	(symbol (lib_id "Connector_Generic:Conn_01x04") (at 50.8 45.72 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2f88f624-031b-4c3a-887a-4930a2095b6e")
+		(property "Reference" "J3" (at 50.8 40.64 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "BUTTONS" (at 50.8 53.34 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "9b764ae8-f114-425b-88aa-9c2be325e1ea"))
+		(pin "2" (uuid "fc6ae8aa-430a-4b27-8c07-93f2d6bf92db"))
+		(pin "3" (uuid "929fb3e8-b3ca-40be-8368-74960f48918d"))
+		(pin "4" (uuid "80b8e44e-a4f1-4dcd-8c69-0ba39fd47961"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "J3") (unit 1))))
+	)
+	(wire (pts (xy 45.72 43.18) (xy 40.64 43.18)) (stroke (width 0) (type default)) (uuid "b8ded39f-25df-4207-9186-267db2d5e1c7"))
+	(wire (pts (xy 45.72 45.72) (xy 40.64 45.72)) (stroke (width 0) (type default)) (uuid "cb4ba3ec-9459-418f-9d5e-d411a8597bbf"))
+	(wire (pts (xy 45.72 48.26) (xy 40.64 48.26)) (stroke (width 0) (type default)) (uuid "3900b2d3-d7b3-4f5a-a867-9efca6aa81bd"))
+	(wire (pts (xy 45.72 50.8) (xy 40.64 50.8)) (stroke (width 0) (type default)) (uuid "d7e1739a-3b35-4bdb-82be-54415e07c624"))
+	(symbol (lib_id "power:GND") (at 40.64 43.18 270) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "8edaf177-a5aa-409c-b142-115caa1c44bf")
+		(property "Reference" "#PWR20" (at 40.64 43.18 270) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "GND" (at 35.56 43.18 270) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 40.64 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 40.64 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 40.64 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "ff5f9816-8af2-4a39-bb69-f829850ba532"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR20") (unit 1))))
+	)
+	(label "BTN_VOL_UP" (at 40.64 45.72 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "97a34fe2-b4bd-4cbf-b95b-4669e030b0ba"))
+	(label "BTN_VOL_DN" (at 40.64 48.26 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "ad845c7d-a29c-45be-8a3c-d5dc5f98eb80"))
+	(label "BTN_PLAY" (at 40.64 50.8 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "e2e4c096-2c90-4303-b861-42131b6aadf9"))
+	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 50.8 63.5 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "5097c3a8-4953-4223-b0e0-7aaa49e4e0a5")
+		(property "Reference" "J4" (at 50.8 60.96 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "PWR_SW" (at 50.8 68.58 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "159c38b9-be52-4d19-8530-00a0f0ba92cb"))
+		(pin "2" (uuid "d97a6dc6-29bc-4796-b9e3-1ff4f7e0d21c"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "J4") (unit 1))))
+	)
+	(wire (pts (xy 45.72 63.5) (xy 40.64 63.5)) (stroke (width 0) (type default)) (uuid "5d80c72d-a655-4d14-bd1c-637bd8d36c2f"))
+	(wire (pts (xy 45.72 66.04) (xy 40.64 66.04)) (stroke (width 0) (type default)) (uuid "5e2a7a87-442c-4b7e-9538-8f0b6ade45dd"))
+	(label "EN" (at 40.64 63.5 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "0b763b78-ec48-4b24-bede-354d9902b937"))
+	(symbol (lib_id "power:GND") (at 40.64 66.04 270) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "622d144a-47df-4f3a-b3d8-8125858d4d2d")
+		(property "Reference" "#PWR21" (at 40.64 66.04 270) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "GND" (at 35.56 66.04 270) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 40.64 66.04 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 40.64 66.04 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 40.64 66.04 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "6985ee5f-7e29-4773-bb92-dd484351f0bc"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR21") (unit 1))))
+	)
+	(junction (at 60.96 158.75) (diameter 0) (color 0 0 0 0) (uuid "513141a9-0ca9-48cc-ab25-0f6930eae0cf"))
+	(wire (pts (xy 60.96 158.75) (xy 60.96 166.37)) (stroke (width 0) (type default)) (uuid "df0dbfcd-96f6-436b-a29e-dd218976b801"))
+	(label "LED_DIN_R" (at 60.96 166.37 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "ca06e813-a840-4023-990f-18190344a364"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 134.62 160.02 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "c9c36387-3c22-49df-bae5-509e46ed0087")
+		(property "Reference" "J2" (at 134.62 154.94 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "RING" (at 134.62 165.1 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "a05595ca-98a6-47bf-888b-0b3722c20ac6"))
+		(pin "2" (uuid "7d51473a-04f0-48fc-b011-843bbc119c1c"))
+		(pin "3" (uuid "4e4a29d4-1251-4b04-a626-82c55d6ffe30"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "J2") (unit 1))))
+	)
+	(wire (pts (xy 129.54 157.48) (xy 124.46 157.48)) (stroke (width 0) (type default)) (uuid "ac9f0049-77c2-49b8-901d-a4b2b8e4ab34"))
+	(wire (pts (xy 129.54 160.02) (xy 124.46 160.02)) (stroke (width 0) (type default)) (uuid "b9c6881d-4414-413a-96ad-62dbe02b4476"))
+	(wire (pts (xy 129.54 162.56) (xy 124.46 162.56)) (stroke (width 0) (type default)) (uuid "f6b0e0db-3447-4b5e-a82f-15f2c6ff7a0c"))
+	(symbol (lib_id "power:+BATT") (at 124.46 157.48 90) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "83eacde5-132c-45cb-9468-d116e75df49c")
+		(property "Reference" "#PWR22" (at 124.46 157.48 90) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "+BATT" (at 119.38 157.48 90) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 124.46 157.48 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 124.46 157.48 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 124.46 157.48 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "2fa76c2d-2ca9-40d9-89b9-c43954ced66d"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR22") (unit 1))))
+	)
+	(symbol (lib_id "power:GND") (at 124.46 160.02 270) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "26645a95-3b73-4a80-b802-8b007bcdacaa")
+		(property "Reference" "#PWR23" (at 124.46 160.02 270) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "GND" (at 119.38 160.02 270) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 124.46 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 124.46 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 124.46 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "7eb81f8f-324d-4894-9b44-968551230a88"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR23") (unit 1))))
+	)
+	(label "LED_DIN_R" (at 124.46 162.56 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "25140fee-a8b6-4ca3-904c-c1b84b55572f"))
 	(sheet
 		(at 165.1 134.62)
 		(size 63.5 7.62)
