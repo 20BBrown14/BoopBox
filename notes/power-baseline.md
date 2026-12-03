@@ -1,97 +1,156 @@
-# Battery Life Test
+# Power Baseline Tests
 
-> **DRAFT: not yet run, not yet reviewed.** This is a proposed test design. The
-> open questions at the bottom need answers before the first run, and the
-> scripts it describes don't exist yet.
+> **Not yet run.** Procedure agreed 2026-12-03. It replaces the earlier
+> battery-test draft; that draft's runtime test is test E below.
 
 ## Goal
 
-Measure **hours of continuous playback** on the Adafruit 2011 LiPo (3.7 V, 2 Ah),
-from a full charge down to a cutoff, at fixed volume and ring settings. Log
-battery voltage and fuel-gauge percentage over the whole run.
+Measure how much current the box draws in each state, so the team can decide
+what is good enough for the first version (Christmas 2026). Every number in the
+estimate tables below should be replaced by a measurement.
 
-A rough estimate is about 250–350 mA average while playing, so expect about 6–8
-hours. That's a guess, not a measurement. Measuring it is the point of this test.
+This covers the **current hardware only**:
+- EN slide switch to GND as the off switch.
+- Amp and ring powered straight from BAT, with no MOSFET switch yet.
+- PN532 on 3V.
+- Adafruit 2011 LiPo (3.7 V, 2 Ah).
 
-## Hardware state under test
+Re-run A–D after any power hardware change, such as the switched BAT rail.
 
-The wiring as of 2026-11-11 (see "Battery build" in `hardware_notes.md`):
+## Estimates to check
 
-- Amp (MAX98357A) VIN on **BAT**
-- PN532 VCC on **3V**
-- LED ring VCC on **BAT** (no boost converter, no MOSFET switch yet)
-- Fuel gauge: MAX17048 at I2C 0x36, shown in the web UI as **Battery** (%)
-  and **Battery Voltage**, updated every 60 s (`BoopBox_v0.1.0.yaml`)
+Estimates from 2026-12-02. They come from datasheets, not measurements. About
+1.8 Ah is usable down to a 3.3 V cutoff.
 
-Record anything that differs on the day of the run.
+| State | Estimated draw | Estimated runtime | Test |
+|---|---|---|---|
+| Switched off (EN low), unplugged | 5–15 mA (mostly the ring idling dark, plus the amp) | 5–14 days on the shelf | A |
+| On, idle (Wi-Fi up, NFC polling, ring dark) | 70–145 mA | 12–24 h | B, B2 |
+| Playing, medium volume | 140–290 mA | 6–13 h | C, E |
+| Playing, loud | 210–410 mA | 4.5–8.5 h | C |
+| Charge current | 200 mA assumed (unconfirmed) | 10–12 h from empty | D, F |
+| On USB, playing loud | Net drain if the charger is only 200 mA | Slower drain | D2 |
 
-## Setup
+The least certain line items are the PN532's polling current (estimated 20–60 mA)
+and the amp's draw on real music.
 
-1. Charge fully on USB until the Feather's charge LED goes out.
-2. Fix the test conditions and record them:
-   - Volume (for example 50%)
-   - Ring: off, or a fixed color at the capped brightness
-   - Wi-Fi on, PN532 polling as normal (500 ms)
-   - Firmware version and build
-3. Unplug USB. That's the start of the run.
+## Rig
 
-## Playback load
+- A **DMM in series with the battery**. Cut one lead of a JST-PH extension
+  cable, between the cell and the Feather, so no bare leads are exposed near the cell.
+- Use the **mA range only for test A**. In every other test the amp, Wi-Fi bursts
+  and the ring can spike the current. Use the **10 A range** for those: it has a
+  lower burden voltage, so the box won't brown out.
+- **Never change DMM ranges with the box powered.** Changing range briefly breaks
+  the circuit and can reboot the box or blow the meter's fuse.
+- The DMM averages poorly. For B–D, watch for about 30 s and record the typical
+  reading and the peaks you see.
+- The KWS USB meter isn't useful here. It only reads on USB and is too coarse.
 
-- Play through the real path (MQTT → server → Jellyfin stream), not a local
-  file, so the Wi-Fi load is realistic.
-- Keep it playing: whenever the player is idle, the test script sets **Simulate
-  Slug** to `boop/all-day` (12 tracks, random pick) and presses **Simulate Tag
-  Read**. That's the same publish path as a real tap.
-- The BoopBox server must be running for the whole test (see the README; export
-  `app-data/.env` so the Jellyfin key loads).
+## Short tests (A–D)
 
-## Logging
+Record the conditions for every test:
+- board MAC
+- firmware version
+- volume
+- battery voltage at the start (from the web UI)
 
-The battery sensors are **not** on MQTT (`topic_prefix: null`), so the test
-script polls the box's web API from k2so once a minute:
+| # | Question | Setup | Record |
+|---|---|---|---|
+| A | How long does a switched-off box last on a shelf? | Battery only, slider **off**, DMM on mA | Current. Shelf life ≈ 1800 mAh ÷ current. |
+| B | How long does a box left on and idle last? | Battery only, slider on, booted, idle, ring dark, DMM on 10 A | Typical current and peaks |
+| B2 | How much does the PN532 cost? | As B, then power off, pull the PN532's VCC lead and boot again | Current. B − B2 = the PN532's draw. |
+| C | How much does playing cost? | As B, playing the test file at volume 20%, 40% (default) and 80% | Typical current at each level |
+| D | What does the charger really deliver? | USB plugged in, slider **off**, cell not full | Current *into* the cell (the reading flips sign). Note the cell voltage: charge current drops off near full. |
+| D2 | Does it gain or lose charge while plugged in? | USB plugged in, slider on: idle, then playing at 80% | Net current into or out of the cell |
 
-- `GET http://<box>/sensor/Battery`
-- `GET http://<box>/sensor/Battery%20Voltage`
-- The media player state (playing or idle). Confirm the endpoint before the run.
+## Runtime test (E)
 
-Each sample goes into a CSV:
+**Question:** how many hours of continuous playback does a full charge give?
 
+**Conditions (decided):**
+
+| Setting | Value | Why |
+|---|---|---|
+| Volume | 0.4 (`volume_initial`) | What a kid gets unless they change it. Test C covers the other levels. |
+| Ring | Whatever the firmware does (Comet at 30% while playing) | Measures the real product |
+| Cutoff | **3.3 V** | Spares the cell. It's near the planned ~3.4 V low-battery shutdown. |
+| Wi-Fi and NFC | Normal: Wi-Fi up, PN532 polling every 500 ms | |
+
+**Test file.** One ~12 h stereo MP3. With one long file, playback never goes
+idle, so nothing has to restart it. Use real music, not a tone, so the amp
+load is realistic. It must be **stereo**: mono MP3 doesn't play on the current
+firmware.
+
+```bash
+# Loop one track (or a concat of several) to 12 h, re-encoded as stereo 128k MP3.
+ffmpeg -stream_loop -1 -i track.mp3 -t 43200 -ac 2 -c:a libmp3lame -b:a 128k battery-12h.mp3
 ```
-timestamp,voltage_v,percent,player_state,reboosted
+
+1. Add the file to the Jellyfin library.
+2. Map a slug to its item id in the server config (`mappings`, `kind: item`;
+   see the README).
+3. Write a tag with that slug.
+
+Stream tokens expire at the item duration plus `pause_budget_seconds`, so a
+12 h item won't expire mid-run.
+
+**Run:**
+1. Charge fully on USB, until the Feather's CHG LED goes out.
+2. Start the BoopBox server, and check that Jellyfin is reachable.
+3. On k2so, capture the box's logs over Wi-Fi to a file:
+   ```bash
+   esphome -s mqtt_broker 192.168.68.64 -s mqtt_port 1883 \
+     -s server_base_url http://192.168.68.72:9685 \
+     logs BoopBox_v0.3.3.yaml --device <box-ip> | tee capture_raw.log
+   ```
+4. Start the logger:
+   ```bash
+   python3 tools/battery_log.py <box-ip> run_E.csv --log capture_raw.log
+   ```
+   - It reads the fuel gauge once a minute and writes a CSV row with
+     timestamp, elapsed minutes, voltage, percent, and the last player state from
+     the log.
+   - It beeps and exits at 3.3 V.
+5. Unplug USB, and boop the test tag. **This is the start of the run.**
+6. When the logger stops, switch the box off and record the runtime.
+   - Check the `player_state` column for gaps: any non-PLAYING stretch means
+     the stream dropped.
+   - Note the gaps rather than restarting the run.
+
+**Gotchas:**
+- **Fuel gauge accuracy.** The MAX17048's percentage is unreliable for the
+  first few cycles. Treat **voltage as the primary data**. This run also helps
+  the gauge learn the cell.
+- **Unattended run.** Keep the box away from flammables, and check that the cell
+  doesn't get warm.
+- The battery sensors only update every 60 s. Don't sample faster than that.
+
+## Charge time (F)
+
+Right after E, plug in USB (slider off) and record the time until the CHG LED
+goes out. Run D during this charge, early on, while the cell is low.
+
+## Results
+
+Add a dated entry to `hardware_notes.md`:
+
+```markdown
+### Power baseline (YYYY-MM-DD)
+Setup: board <MAC>, firmware <version>, cell <age/cycles>, hardware <current / switched rail>.
+
+| Test | Result | Estimate |
+|---|---|---|
+| A off, unplugged | mA → days | 5–15 mA |
+| B idle | mA | 70–145 mA |
+| B2 idle, no PN532 | mA (PN532 = B − B2) | PN532 20–60 mA |
+| C playing 20/40/80% | mA / mA / mA | 140–410 mA |
+| D charge current | mA | 200 mA? |
+| D2 on USB idle / loud | +/− mA | |
+| E runtime at 0.4 | h, voltage at 25/50/75% | 6–13 h |
+| F charge time | h | 10–12 h |
+
+Notes:
 ```
 
-`reboosted` marks samples where the script had to restart playback.
-
-## Gotchas
-
-1. **The box reboots every 15 min with no API client.** `api:` uses the
-   default `reboot_timeout`. Run `esphome logs` against the box for the whole
-   test, which counts as a client and also captures logs for debugging. The
-   other option is `api: reboot_timeout: 0s`, which is a firmware change.
-2. **Cutoff.** The cell's protection board hard-cuts at about 2.5–3.0 V. Going
-   that deep every time wears the cell. Proposed: **stop at 3.3 V**, which loses
-   only a few percent of capacity, and record that as the runtime.
-3. **Fuel gauge accuracy.** The MAX17048 percentage is unreliable for the first
-   few cycles. Treat the **voltage curve as the primary data** and the percentage
-   as secondary. This run also helps the gauge learn the cell.
-4. **Unattended run.** Keep the box somewhere safe, away from flammables, while
-   it runs for hours. Check that the cell doesn't get warm.
-
-## Output
-
-- A CSV of the run.
-- A results entry in `hardware_notes.md`:
-  - runtime to cutoff
-  - voltage at 25/50/75% of runtime
-  - the conditions from Setup
-  - any reboots or playback gaps
-- Optional: a voltage-over-time chart.
-
-## Open questions
-
-- [ ] Test volume, and ring setting (off, or which color and brightness)?
-- [ ] Stop at 3.3 V, or run until the protection board cuts out?
-- [ ] Keep the test script in the repo (`scripts/battery_test.sh` or `.py`), or
-      only in a scratch directory?
-- [ ] Repeat runs: once now, then again after the MOSFET switch and
-      low-battery shutdown are built?
+Optional: a voltage-over-time chart from `run_E.csv`.
