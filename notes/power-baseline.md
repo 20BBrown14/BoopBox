@@ -57,7 +57,8 @@ Record the conditions for every test:
 
 | # | Question | Setup | Record |
 |---|---|---|---|
-| A | How long does a switched-off box last on a shelf? | Battery only, slider **off**, DMM on mA | Current. Shelf life ≈ 1800 mAh ÷ current. |
+| A | How long does a switched-off box last on a shelf? | Battery only, ring **dark** when the slider goes **off**, DMM on mA | Current. Shelf life ≈ 1800 mAh ÷ current. |
+| A2 | Same, but switched off while the ring is lit | As A, but slide off while the ring shows a status color (paused, or the volume bar) | Current. The ring freezes on its last frame when EN goes low. |
 | B | How long does a box left on and idle last? | Battery only, slider on, booted, idle, ring dark, DMM on 10 A | Typical current and peaks |
 | B2 | How much does the PN532 cost? | As B, then power off, pull the PN532's VCC lead and boot again | Current. B − B2 = the PN532's draw. |
 | C | How much does playing cost? | As B, playing the test file at volume 20%, 40% (default) and 80% | Typical current at each level |
@@ -102,7 +103,7 @@ Stream tokens expire at the item duration plus `pause_budget_seconds`, so a
    ```bash
    esphome -s mqtt_broker 192.168.68.64 -s mqtt_port 1883 \
      -s server_base_url http://192.168.68.72:9685 \
-     logs BoopBox_v0.3.3.yaml --device <box-ip> | tee capture_raw.log
+     logs BoopBox_v0.4.0.yaml --device <box-ip> | tee capture_raw.log
    ```
 4. Start the logger:
    ```bash

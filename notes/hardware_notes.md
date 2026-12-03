@@ -88,7 +88,7 @@ dead. This is a power-path decision, not a firmware one.
 - Its connector polarity matches the Feather, so no extra protection is needed.
 - It's rated for about 1C (2 A continuous). The amp (about 0.7 A peak) plus a ring at capped brightness fits under that.
 - The Feather charger stops at 4.2V. Don't add a second charger.
-- Optional firmware low-battery shutdown: the MAX17048 fuel gauge is now in `BoopBox_v0.3.3.yaml`. Stopping audio and going to deep sleep below about 3.4V or 5% is gentler on the cell than the protection circuit's hard cutoff.
+- Optional firmware low-battery shutdown: the MAX17048 fuel gauge is now in `BoopBox_v0.4.0.yaml`. Stopping audio and going to deep sleep below about 3.4V or 5% is gentler on the cell than the protection circuit's hard cutoff.
 
 **LED ring power: BAT direct + MOSFET switch (decision 2026-11-11):**
 - The ring runs straight off BAT, with no boost converter. On 2026-11-11 it worked well enough for now.
@@ -378,6 +378,13 @@ The target is to hand the first boxes to the kids at Christmas 2026, about 3 wee
   - **Watch inrush:** about 2000 µF of bulk capacitance after the switch can dip
     BAT at turn-on. Slow the gate down, or keep the amp's cap on the cell side.
   - Decide after test A measures the real off-state current.
+- **Found 2026-12-03: the ring freezes lit when EN is pulled low.** The WS2812Bs
+  latch their last frame and keep showing it as long as BAT is up. The ESP32 dies
+  instantly, so firmware can't blank the ring first. The switched-off draw is
+  then the ring's *lit* current (tens of mA or more, depending on the last frame),
+  not its 5–12 mA dark idle. A box switched off mid-animation could go flat in
+  a day or two. The switched BAT rail fixes this. Stopgap for the bench: a PNP
+  (2N2907/BC327) driven by an NPN on the ring's VCC only.
 
 **Power: get baselines; no power-management work planned for v1.** Estimates
 (about 1.8 Ah usable down to 3.3 V):

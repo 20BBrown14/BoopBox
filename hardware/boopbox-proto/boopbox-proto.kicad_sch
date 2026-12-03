@@ -2699,7 +2699,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.3.3.yaml. If this sheet disagrees, the YAML wins.\n- Planned, not drawn: AO3401 high-side switch on ring VCC (GPIO TBD).\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
+	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.4.0.yaml. If this sheet disagrees, the YAML wins.\n- Planned, not drawn: AO3401 high-side switch on ring VCC (GPIO TBD).\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
 		(exclude_from_sim no)
 		(at 152.4 99.06 0)
 		(effects

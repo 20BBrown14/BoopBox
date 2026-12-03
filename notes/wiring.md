@@ -4,7 +4,7 @@ Bench checklist for building or rewiring a box: Feather ESP32-S3 + MAX98357A amp
 PN532 NFC, three touch pads, a NeoPixel Ring 12 and a LiPo. Battery build.
 
 **Which source wins:**
-- **GPIO numbers:** the `substitutions:` in `firmware/BoopBox_v0.3.3.yaml`. If
+- **GPIO numbers:** the `substitutions:` in `firmware/BoopBox_v0.4.0.yaml`. If
   anything disagrees with them, they win; fix the others.
 - **Drawing:** the KiCad schematic in `hardware/boopbox-proto/`.
 - **This doc:** the hands-on checklist, plus the gotchas.
