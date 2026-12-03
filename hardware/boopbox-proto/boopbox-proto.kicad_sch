@@ -2698,8 +2698,930 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762) (xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762) (xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_FET:2N7000"
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "2N7000"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+				(at 5.08 -1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "https://www.vishay.com/docs/70226/70226.pdf"
+				(at 5.08 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "0.2A Id, 200V Vds, N-Channel MOSFET, 2.6V Logic Level, TO-92"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "N-Channel MOSFET Logic-Level"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "TO?92*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "2N7000_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905) (xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508) (xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27) (xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.778) (xy 3.302 -1.778) (xy 3.302 1.778) (xy 0.762 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 0) (xy 2.032 0.381) (xy 2.032 -0.381) (xy 1.016 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.794 0.508) (xy 2.921 0.381) (xy 3.683 0.381) (xy 3.81 0.254)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 0.381) (xy 2.921 -0.254) (xy 3.683 -0.254) (xy 3.302 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "2N7000_1_1"
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_FET:AO3401A"
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "AO3401A"
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 -1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf"
+				(at 5.08 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "P-Channel MOSFET"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "AO3401A_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905) (xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 1.778) (xy 3.302 1.778) (xy 3.302 -1.778) (xy 0.762 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508) (xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27) (xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.286 0) (xy 1.27 0.381) (xy 1.27 -0.381) (xy 2.286 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.794 -0.508) (xy 2.921 -0.381) (xy 3.683 -0.381) (xy 3.81 -0.254)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 -0.381) (xy 2.921 0.254) (xy 3.683 0.254) (xy 3.302 -0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "AO3401A_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "boopbox-proto:SW_BAT"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SW_BAT"
+				(at 0 3.556 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Switched battery rail (amp + LED ring), via Q1"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power battery"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SW_BAT_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SW_BAT_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
-	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.4.0.yaml. If this sheet disagrees, the YAML wins.\n- Planned, not drawn: AO3401 high-side switch on ring VCC (GPIO TBD).\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
+	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.4.0.yaml. If this sheet disagrees, the YAML wins.\n- Q1/Q2 switch SW_BAT (amp + ring) from BAT; enable on GPIO10, firmware TODO.\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
 		(exclude_from_sim no)
 		(at 152.4 99.06 0)
 		(effects
@@ -2735,10 +3657,6 @@
 	(no_connect
 		(at 78.74 92.71)
 		(uuid "07d3b795-6b06-4d3c-ab78-334ee9cd504e")
-	)
-	(no_connect
-		(at 124.46 92.71)
-		(uuid "25fd786c-41aa-49f2-9ab6-ea06d9d02788")
 	)
 	(no_connect
 		(at 78.74 115.57)
@@ -3766,7 +4684,7 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+BATT")
+		(lib_id "boopbox-proto:SW_BAT")
 		(at 63.5 148.59 0)
 		(unit 1)
 		(body_style 1)
@@ -3787,7 +4705,7 @@
 				)
 			)
 		)
-		(property "Value" "+BATT"
+		(property "Value" "SW_BAT"
 			(at 63.5 144.78 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4316,7 +5234,7 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+BATT")
+		(lib_id "boopbox-proto:SW_BAT")
 		(at 99.06 156.21 0)
 		(unit 1)
 		(body_style 1)
@@ -4337,7 +5255,7 @@
 				)
 			)
 		)
-		(property "Value" "+BATT"
+		(property "Value" "SW_BAT"
 			(at 99.06 152.4 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4667,9 +5585,9 @@
 	(wire (pts (xy 129.54 157.48) (xy 124.46 157.48)) (stroke (width 0) (type default)) (uuid "ac9f0049-77c2-49b8-901d-a4b2b8e4ab34"))
 	(wire (pts (xy 129.54 160.02) (xy 124.46 160.02)) (stroke (width 0) (type default)) (uuid "b9c6881d-4414-413a-96ad-62dbe02b4476"))
 	(wire (pts (xy 129.54 162.56) (xy 124.46 162.56)) (stroke (width 0) (type default)) (uuid "f6b0e0db-3447-4b5e-a82f-15f2c6ff7a0c"))
-	(symbol (lib_id "power:+BATT") (at 124.46 157.48 90) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "83eacde5-132c-45cb-9468-d116e75df49c")
+	(symbol (lib_id "boopbox-proto:SW_BAT") (at 124.46 157.48 90) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "83eacde5-132c-45cb-9468-d116e75df49c")
 		(property "Reference" "#PWR22" (at 124.46 157.48 90) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-		(property "Value" "+BATT" (at 119.38 157.48 90) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Value" "SW_BAT" (at 119.38 157.48 90) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "" (at 124.46 157.48 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 124.46 157.48 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 124.46 157.48 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
@@ -4686,6 +5604,171 @@
 		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR23") (unit 1))))
 	)
 	(label "LED_DIN_R" (at 124.46 162.56 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "25140fee-a8b6-4ca3-904c-c1b84b55572f"))
+	(symbol (lib_id "Device:C") (at 66.04 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "68a96e9d-4809-435b-b724-f29b45ab3b1c")
+		(property "Reference" "C3" (at 62.23 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Value" "1uF" (at 62.23 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Footprint" "" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "93ed2a48-8841-45e0-aa40-30830809b7df"))
+		(pin "2" (uuid "bcdaf7c9-f700-40cb-b3ec-761c92329053"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "C3") (unit 1))))
+	)
+	(wire (pts (xy 66.04 31.75) (xy 66.04 29.21)) (stroke (width 0) (type default)) (uuid "375436af-a61e-41cd-9c56-3e81299f99a5"))
+	(symbol (lib_id "power:+BATT") (at 66.04 29.210000000000004 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "ce2c020e-f397-4d61-b6c8-1e99532cb471")
+		(property "Reference" "#PWR24" (at 69.85 27.94 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "+BATT" (at 66.04 25.40 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 66.04 29.210000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 66.04 29.210000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 66.04 29.210000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "78a2bcdb-6ef5-4a83-a848-5e5aa47a0ed2"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR24") (unit 1))))
+	)
+	(wire (pts (xy 66.04 39.37) (xy 66.04 41.91)) (stroke (width 0) (type default)) (uuid "ad6b89d8-42b6-4f1b-ae31-ee1e4fa622bc"))
+	(label "RAIL_G" (at 66.04 41.91 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "62e7065a-cb21-4e41-88c1-5591545bc4c9"))
+	(symbol (lib_id "Device:R") (at 91.44 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "c711f0b2-d51f-462d-b4e4-c573a490114b")
+		(property "Reference" "R2" (at 87.63 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Value" "100k" (at 87.63 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Footprint" "" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "f9cefb0b-5bbe-40b7-9a07-e7b9dae99dc5"))
+		(pin "2" (uuid "ab8cab56-2513-48b0-8314-b0cb39b343d0"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "R2") (unit 1))))
+	)
+	(wire (pts (xy 91.44 31.75) (xy 91.44 29.21)) (stroke (width 0) (type default)) (uuid "4fb4c889-830c-4478-8b77-0a57bef9dd8e"))
+	(symbol (lib_id "power:+BATT") (at 91.44 29.210000000000004 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "74385b42-8fbe-4aa4-b86c-61cbb55b07de")
+		(property "Reference" "#PWR25" (at 95.25 27.94 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "+BATT" (at 91.44 25.40 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 91.44 29.210000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 91.44 29.210000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 91.44 29.210000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "6d6578ed-59c7-4b60-8fce-03adcba94d18"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR25") (unit 1))))
+	)
+	(wire (pts (xy 91.44 39.37) (xy 91.44 41.91)) (stroke (width 0) (type default)) (uuid "4ac8451d-fd33-463f-beb0-fd2a532111fd"))
+	(label "RAIL_G" (at 91.44 41.91 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "456e8e77-756d-4b37-b2a0-f1659bb5876a"))
+	(symbol (lib_id "Transistor_FET:AO3401A") (at 116.84 35.56 0) (mirror x) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2d063959-de68-4288-8360-4cfbba0a3c09")
+		(property "Reference" "Q1" (at 120.65 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "AO3401A" (at 120.65 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "e8b78a48-b376-4478-aeb7-95972e68a6fd"))
+		(pin "2" (uuid "a46771fa-72f7-4292-95dd-14726ed884a0"))
+		(pin "3" (uuid "be27c634-96fb-4eba-b4dc-db0f5e4859bd"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "Q1") (unit 1))))
+	)
+	(wire (pts (xy 111.76 35.56) (xy 106.68 35.56)) (stroke (width 0) (type default)) (uuid "19ac5f3c-2fc3-4653-a985-33c9131196ad"))
+	(label "RAIL_G" (at 106.68 35.56 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "a2f27e4c-1d18-4911-9e31-f2091f2cb5d8"))
+	(wire (pts (xy 119.38 30.48) (xy 119.38 27.94)) (stroke (width 0) (type default)) (uuid "324be4a8-85bd-4efa-a157-116a1cc3c4b1"))
+	(symbol (lib_id "power:+BATT") (at 119.38000000000001 27.940000000000005 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "e238a21d-7123-44ee-a375-67595fd0ad74")
+		(property "Reference" "#PWR26" (at 123.19 26.67 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "+BATT" (at 119.38 24.13 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 119.38000000000001 27.940000000000005 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 119.38000000000001 27.940000000000005 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 119.38000000000001 27.940000000000005 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "ea9ce446-5a28-4297-9c81-ab676b274472"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR26") (unit 1))))
+	)
+	(wire (pts (xy 119.38 40.64) (xy 119.38 43.18)) (stroke (width 0) (type default)) (uuid "0a3c7ebb-edb1-410f-8b90-eceda3cb5559"))
+	(symbol (lib_id "boopbox-proto:SW_BAT") (at 119.38000000000001 43.18 180) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "d4919496-40b3-4d92-b5ef-532863b4a4f6")
+		(property "Reference" "#PWR27" (at 123.19 41.91 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "SW_BAT" (at 119.38 47.63 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 119.38000000000001 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 119.38000000000001 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 119.38000000000001 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "bf1b5d40-83a0-4c0f-8dbf-0964240a5bc6"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR27") (unit 1))))
+	)
+	(wire (pts (xy 119.38 43.18) (xy 129.54 43.18)) (stroke (width 0) (type default)) (uuid "7f70a4e9-8f2e-432c-9260-e127879f39e8"))
+	(symbol (lib_id "power:PWR_FLAG") (at 129.54000000000002 43.18 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "a4bec03e-041f-4ad8-9575-c9992725ed69")
+		(property "Reference" "#FLG08" (at 133.35 41.91 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "PWR_FLAG" (at 129.54 45.72 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 129.54000000000002 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 129.54000000000002 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 129.54000000000002 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "c36f06aa-9476-4a2a-b728-7e98994d11ca"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#FLG08") (unit 1))))
+	)
+	(symbol (lib_id "Device:R") (at 142.24 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "5bad5cc6-75cf-40ec-a4fa-5aebc3e395d5")
+		(property "Reference" "R3" (at 138.43 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Value" "10k" (at 138.43 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Footprint" "" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "12925bb2-014c-4688-a9aa-8e1c1e141a42"))
+		(pin "2" (uuid "7ec920de-0c91-4eb6-b611-aeed5ac7a5a3"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "R3") (unit 1))))
+	)
+	(wire (pts (xy 142.24 31.75) (xy 142.24 29.21)) (stroke (width 0) (type default)) (uuid "52ca08f8-5ddf-4ef5-8734-563fd1990694"))
+	(label "RAIL_G" (at 142.24 29.21 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "577c1724-02f7-48c6-98ae-b25860c86598"))
+	(wire (pts (xy 142.24 39.37) (xy 142.24 41.91)) (stroke (width 0) (type default)) (uuid "79a91dae-db93-470c-bc74-c44452c223e4"))
+	(label "RAIL_DRV" (at 142.24 41.91 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c74dc2e6-69c9-472e-8fc6-bc836f96ba45"))
+	(symbol (lib_id "Transistor_FET:2N7000") (at 167.64 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2ebb5aa5-d4dc-4538-a025-5936610c2a31")
+		(property "Reference" "Q2" (at 171.45 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "2N7000" (at 171.45 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "c19078a0-9479-4a04-9465-b8b1a2381768"))
+		(pin "2" (uuid "7e73ccc0-f27c-4433-aaad-862b22900c5b"))
+		(pin "3" (uuid "68f164e4-1d7b-4396-a83d-85f58149bc8b"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "Q2") (unit 1))))
+	)
+	(wire (pts (xy 170.18 40.64) (xy 170.18 43.18)) (stroke (width 0) (type default)) (uuid "2f53ddaa-57c7-45ac-be78-ed677d6a6f24"))
+	(symbol (lib_id "power:GND") (at 170.17999999999998 43.18 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2e0f42cc-f932-44dc-9477-cf46d749cbc9")
+		(property "Reference" "#PWR28" (at 173.99 41.91 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "GND" (at 170.18 47.63 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 170.17999999999998 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 170.17999999999998 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 170.17999999999998 43.18 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "c71791a5-73ed-4c8b-82bb-662704f89deb"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR28") (unit 1))))
+	)
+	(wire (pts (xy 162.56 35.56) (xy 157.48 35.56)) (stroke (width 0) (type default)) (uuid "cf79c49b-b579-42f9-906a-f5b3be909dc8"))
+	(label "RAIL_EN_G" (at 157.48 35.56 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5f85b5c1-e65a-4ca4-bf1b-2bb5e189add4"))
+	(wire (pts (xy 170.18 30.48) (xy 170.18 27.94)) (stroke (width 0) (type default)) (uuid "e4074db4-c1d2-4059-ae56-6d5773b7c052"))
+	(label "RAIL_DRV" (at 170.18 27.94 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "907dc639-0bde-479b-a8b0-b9b43b74802f"))
+	(symbol (lib_id "Device:R") (at 193.04 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "17245ede-1747-40eb-9f09-3f76dcc192fc")
+		(property "Reference" "R4" (at 189.23 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Value" "1k" (at 189.23 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Footprint" "" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "5f788e28-51f1-4570-b839-6f5a7cb0b9a9"))
+		(pin "2" (uuid "836a38cf-b07a-4df9-9701-cc1cc936183e"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "R4") (unit 1))))
+	)
+	(wire (pts (xy 193.04 31.75) (xy 193.04 29.21)) (stroke (width 0) (type default)) (uuid "185577a0-6379-4cbd-addd-346b53224812"))
+	(label "RAIL_EN" (at 193.04 29.21 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "dd50a898-cf19-49d9-a84f-e9c892b5aa5f"))
+	(wire (pts (xy 193.04 39.37) (xy 193.04 41.91)) (stroke (width 0) (type default)) (uuid "786705c8-41aa-4030-812f-ab8aeb21b409"))
+	(label "RAIL_EN_G" (at 193.04 41.91 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c02c1fc9-7725-4e32-a311-4d552b050039"))
+	(symbol (lib_id "Device:R") (at 215.9 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "6bc6ed45-d0c7-446c-9ead-7402d794dda5")
+		(property "Reference" "R5" (at 212.09 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Value" "100k" (at 212.09 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Footprint" "" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "4ea2c173-779c-40b7-b7e9-48749ed72a20"))
+		(pin "2" (uuid "f8cf41e2-4348-4347-a1ab-5cce197442d2"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "R5") (unit 1))))
+	)
+	(wire (pts (xy 215.90 31.75) (xy 215.90 29.21)) (stroke (width 0) (type default)) (uuid "c2517c14-cab5-4245-838c-8af56adc9c68"))
+	(label "RAIL_EN_G" (at 215.90 29.21 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "bf79025d-7af9-4755-b5a9-cdc68016ced5"))
+	(wire (pts (xy 215.90 39.37) (xy 215.90 41.91)) (stroke (width 0) (type default)) (uuid "75fa1611-c345-4ba8-ab76-150ce6db78b7"))
+	(symbol (lib_id "power:GND") (at 215.9 41.910000000000004 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom no) (on_board yes) (in_pos_files yes) (dnp no) (uuid "ab58c15d-fbe8-461b-917f-fef3b8eceb08")
+		(property "Reference" "#PWR29" (at 219.71 40.64 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "GND" (at 215.90 46.36 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 215.9 41.910000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "" (at 215.9 41.910000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Description" "" (at 215.9 41.910000000000004 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(pin "1" (uuid "d28ee78c-51a9-403e-86e9-bf52c2137f72"))
+		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR29") (unit 1))))
+	)
+	(text "Switched rail SW_BAT: amp VIN + LED ring (J2). Q1 is off whenever the ESP32 is off (EN low)\nor GPIO10 (RAIL_EN) is low. C3/R3 slow turn-on to limit inrush into C1/C2.\nFirmware enable on GPIO10: TODO." (exclude_from_sim no) (at 60.96 22.86 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "88c05da9-2811-4b5a-a387-73af073b35d3"))
+	(wire (pts (xy 124.46 92.71) (xy 129.54 92.71)) (stroke (width 0) (type default)) (uuid "2a7ef016-1b23-41a4-8974-dbaa859989ef"))
+	(label "RAIL_EN" (at 129.54 92.71 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8da2b32f-f5b8-48d6-8cae-1474b9064a97"))
 	(sheet
 		(at 165.1 134.62)
 		(size 63.5 7.62)

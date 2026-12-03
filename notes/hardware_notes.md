@@ -426,7 +426,7 @@ The target is to hand the first boxes to the kids at Christmas 2026, about 3 wee
   dedicated shield channel, so check that first.
 
 ### Open items
-- **v1 (2026-12-02):** update the FreeCAD shell for arcade buttons; run power-baseline tests A–F; confirm the Feather's charge current; generate the 12 h test MP3; decide on the switched BAT rail after test A.
+- **v1 (2026-12-02):** update the FreeCAD shell for arcade buttons; run power-baseline tests A–F; confirm the Feather's charge current; generate the 12 h test MP3; switched BAT rail drawn in the schematic (2026-12-03), to be breadboarded when the AO3401s arrive; **firmware TODO:** GPIO10 rail enable, on early in boot.
 - Touch (side project, not v1; 2026-11-28 build): verify the 2 s amp-stop lockout; repeat battery Run B to confirm denoise; fix Play/Pause losing ~half its touch while playing on battery (reroute its lead away from the amp/speaker, then re-test); Vol Down's margin over the amp-start blip is thin.
 - Rewire Branden's box: amp I2S to RX/TX/MI.
 - PN532 sometimes fails at boot with `SCL is held LOW` (seen after reconnecting the touch coils).
