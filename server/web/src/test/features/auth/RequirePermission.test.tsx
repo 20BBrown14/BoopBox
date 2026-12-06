@@ -18,6 +18,7 @@ describe("nav", () => {
     renderWithProviders(<App />, { route: "/devices" });
     expect(await navLabels()).toEqual([
       "Devices",
+      "Sources",
       "Users",
       "Server settings",
       "Account",
@@ -46,16 +47,19 @@ describe("nav", () => {
 });
 
 describe("guarded pages", () => {
-  test.each(["/users", "/users/7", "/server-settings"])(
-    "%s without the permission shows NoPermission",
-    async (route) => {
-      server.use(meHandler(userFixture()));
-      renderWithProviders(<App />, { route });
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "No permission" }),
-      ).toBeInTheDocument();
-    },
-  );
+  test.each([
+    "/users",
+    "/users/7",
+    "/server-settings",
+    "/sources",
+    "/sources/1",
+  ])("%s without the permission shows NoPermission", async (route) => {
+    server.use(meHandler(userFixture()));
+    renderWithProviders(<App />, { route });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "No permission" }),
+    ).toBeInTheDocument();
+  });
 
   test("with the permission the page renders", async () => {
     server.use(meHandler(userFixture({ global: ["server_settings.manage"] })));

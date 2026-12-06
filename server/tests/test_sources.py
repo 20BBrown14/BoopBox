@@ -2,7 +2,7 @@ import pytest
 
 from app.crypto import source_aad
 from app.errors import ErrorCode
-from app.sources import FakeSource, register_source_type
+from app.sources import FakeSource, SourceType, register_source_type
 from app.types.source import Range, SourceError
 from tests.conftest import add_source, run_sql
 
@@ -160,7 +160,7 @@ async def test_registry_decrypts_credential_bound_to_source(services):
         seen[row.id] = (secret, options)
         return FakeSource()
 
-    register_source_type("capture", build)
+    register_source_type(SourceType(name="capture", build=build))
     db_path = services.env.db_path
     sealed = services.keyring.encrypt("api-key-1", source_aad(1))
     add_source(

@@ -16,7 +16,10 @@ record:
   a playlist and a box set, with `StartIndex`/`Limit` and `TotalRecordCount`.
 - A search query across audio, albums, playlists and box sets.
 - A lookup by a list of ids, and what a missing id looks like.
-- Whether `user_id` changes any of these results.
+- Whether `user_id` changes any of these results. Update the Jellyfin
+  `user_id` hint in `locales/en/sources.json` to match; it currently says a
+  set user limits browsing to what that user can see, and that streaming
+  isn't affected.
 - Whether `members()` expands a playlist correctly with `parentId`, or needs
   `/Playlists/{id}/Items`.
 - A cheap request for `check()` that fails on a bad key.

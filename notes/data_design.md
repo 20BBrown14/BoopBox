@@ -762,7 +762,10 @@ CREATE UNIQUE INDEX media_sources_endpoint ON media_sources (type, base_url)
   global `sources.manage` permission.
 - Deleting a source leaves anything referencing it dangling by design: slug
   mappings to it fail with a source-unavailable error, and Jellyfin-linked users
-  can no longer log in through it until they are re-invited.
+  can no longer log in through it until they are re-invited. The delete also
+  clears `secret_encrypted`, since nothing can use a deleted source again.
+- Changing a source's `base_url` needs a new credential in the same edit, so
+  the stored one is never sent to a server it wasn't entered for.
 
 ## Slug mappings
 

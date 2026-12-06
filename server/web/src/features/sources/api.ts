@@ -1,0 +1,135 @@
+import {
+  hashKey,
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { api, bodyOf } from "../../api/client";
+import { queryKeys, type SourceListQuery } from "../../api/queryKeys";
+import type { components } from "../../api/schema";
+import { useSecretMutation } from "../../api/secretMutation";
+
+export type Source = components["schemas"]["SourceOut"];
+export type SourcePage = components["schemas"]["SourcePage"];
+export type SourceCreate = components["schemas"]["SourceCreate"];
+export type SourceUpdate = components["schemas"]["SourceUpdate"];
+export type SourceSort = components["schemas"]["SourceSort"];
+export type SourceType = components["schemas"]["SourceTypeOut"];
+export type SettingField = components["schemas"]["SettingFieldOut"];
+export type CheckResult = components["schemas"]["CheckOut"];
+
+const sourcePath = (id: number) => ({ params: { path: { source_id: id } } });
+
+/**
+ * Entries show their source's state, so a source write refreshes mappings too.
+ * Returned from onSuccess, so the mutation stays pending until the refetch.
+ */
+function useInvalidateSources() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.sources.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.mappings.all }),
+    ]);
+}
+
+export function useSourceTypes() {
+  return useQuery({
+    queryKey: queryKeys.sourceTypes,
+    queryFn: async () => bodyOf(await api.GET("/api/source-types")),
+    staleTime: Infinity,
+  });
+}
+
+export function useSources(query: SourceListQuery) {
+  return useQuery({
+    queryKey: queryKeys.sources.list(query),
+    queryFn: async () =>
+      bodyOf(await api.GET("/api/sources", { params: { query } })),
+    // Keeps the current page on screen while the next one loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSource(id: number) {
+  return useQuery({
+    queryKey: queryKeys.sources.detail(id),
+    queryFn: async () =>
+      bodyOf(await api.GET("/api/sources/{source_id}", sourcePath(id))),
+  });
+}
+
+/**
+ * The variables hold the credential: call `reset()` once it has succeeded so
+ * the mutation cache drops them.
+ */
+export function useCreateSource() {
+  const invalidate = useInvalidateSources();
+  return useSecretMutation({
+    mutationFn: async (body: SourceCreate) =>
+      bodyOf(await api.POST("/api/sources", { body })),
+    onSuccess: invalidate,
+  });
+}
+
+/** May carry a credential, so treat it like `useCreateSource`. */
+export function useUpdateSource(id: number) {
+  const invalidate = useInvalidateSources();
+  return useSecretMutation({
+    mutationFn: async (body: SourceUpdate) =>
+      bodyOf(
+        await api.PATCH("/api/sources/{source_id}", {
+          ...sourcePath(id),
+          body,
+        }),
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+/** The variables hold the credential: call `reset()` once it has succeeded. */
+export function useReplaceSourceSecret(id: number) {
+  const invalidate = useInvalidateSources();
+  return useSecretMutation({
+    mutationFn: async (secret: string) => {
+      await api.PUT("/api/sources/{source_id}/secret", {
+        ...sourcePath(id),
+        body: { secret },
+      });
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useCheckSource(id: number) {
+  return useMutation({
+    mutationFn: async () =>
+      bodyOf(await api.POST("/api/sources/{source_id}/check", sourcePath(id))),
+  });
+}
+
+export function useDeleteSource(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await api.DELETE("/api/sources/{source_id}", sourcePath(id));
+    },
+    onSuccess: () => {
+      // As for devices: don't refetch the deleted source under the closing panel.
+      const detail = queryKeys.sources.detail(id);
+      queryClient.removeQueries({
+        queryKey: detail,
+        exact: true,
+        type: "inactive",
+      });
+      return Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.sources.all,
+          predicate: (query) => query.queryHash !== hashKey(detail),
+        }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.mappings.all }),
+      ]);
+    },
+  });
+}

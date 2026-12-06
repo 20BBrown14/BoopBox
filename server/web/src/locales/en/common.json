@@ -14,6 +14,7 @@
   },
   "nav": {
     "devices": "Devices",
+    "sources": "Sources",
     "users": "Users",
     "serverSettings": "Server settings",
     "account": "Account"

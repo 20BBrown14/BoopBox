@@ -1,0 +1,101 @@
+{
+  "title": "Sources",
+  "columns": {
+    "name": "Name",
+    "type": "Type",
+    "url": "URL",
+    "status": "Status"
+  },
+  "disabled": "Disabled",
+  "noCredential": "No credential",
+  "empty": "No media sources yet. Add one so mappings have something to play.",
+  "pages": "Pages",
+  "types": {
+    "jellyfin": {
+      "label": "Jellyfin",
+      "description": "A Jellyfin media server. BoopBox browses its music libraries in the item picker and streams the audio to the boxes.",
+      "secret": "API key",
+      "secretHint": "A Jellyfin API key, created in Jellyfin's dashboard under API Keys. BoopBox sends it with every request to this server: browsing, searching, and streaming audio to the boxes. It's stored encrypted and can't be shown again after saving; it can only be replaced.",
+      "settings": {
+        "user_id": {
+          "label": "User id",
+          "hint": "Optional. The id of a Jellyfin user (a 32-character hex string from the user's page in Jellyfin's dashboard). When set, BoopBox browses this server as that user, so the item picker only offers the libraries and items that user can see. When blank, browsing uses the API key's own access. Streaming isn't affected."
+        }
+      }
+    }
+  },
+  "form": {
+    "type": "Type",
+    "typeHint": "The kind of server. It decides which fields below apply, and can't be changed after the source is added.",
+    "name": "Name",
+    "nameHint": "Shown in the item picker and next to each mapping entry that plays from this source. No two sources can share a name, ignoring upper and lower case. Renaming later is safe: mappings refer to the source itself, not its name.",
+    "nameLength": "Use 1 to {{max}} characters.",
+    "nameTaken": "Another source already has that name.",
+    "url": "Server URL",
+    "urlHint": "The address BoopBox uses to reach the server, starting with http:// or https://, like http://jellyfin.local:8096. Include the path if the server is served under one, like https://example.com/jellyfin. It's saved in a standard form: lowercase scheme and host, no default port and no trailing slash. It can't have a username, password, query (?) or fragment (#). Each server can only be added once per type.",
+    "urlRequired": "Enter the server's URL.",
+    "urlTaken": "Another source of this type already uses that URL.",
+    "secret": "Credential",
+    "secretHint": "Sent to the server with each request. It's stored encrypted and can't be shown again after saving; it can only be replaced.",
+    "secretRequired": "Enter the credential.",
+    "secretLength": "Use at most {{max}} characters.",
+    "settingRequired": "Enter a value.",
+    "settingLength": "Use at most {{max}} characters."
+  },
+  "add": {
+    "open": "Add source",
+    "title": "Add source",
+    "submit": "Add source"
+  },
+  "detail": {
+    "title": "Source"
+  },
+  "details": {
+    "title": "Details",
+    "type": "Type",
+    "url": "URL",
+    "entries": "Mapping entries",
+    "added": "Added",
+    "updated": "Updated"
+  },
+  "edit": {
+    "title": "Settings",
+    "save": "Save",
+    "saved": "Saved.",
+    "newSecretHint": "The URL changed, so the credential has to be entered again. BoopBox never sends the saved credential to a different address than the one it was entered for."
+  },
+  "credential": {
+    "title": "Credential",
+    "set": "Set",
+    "notSet": "Not set",
+    "replace": "Replace credential",
+    "replaceTitle": "Replace the credential for {{name}}",
+    "replaceHint": "The new credential replaces the saved one as soon as you save it. The saved one can't be shown, and the old value isn't kept anywhere.",
+    "save": "Save credential",
+    "replaced": "Credential replaced."
+  },
+  "connection": {
+    "title": "Connection",
+    "check": "Check connection",
+    "hint": "Contacts the server at the saved URL with the saved credential and reports whether it answers. Works while the source is disabled, too.",
+    "ok": "Connected. The server answered and accepted the credential.",
+    "unavailable": "Couldn't use the server. It may be unreachable, or it refused the credential. The BoopBox server log has the details."
+  },
+  "status": {
+    "title": "Status",
+    "enabled": "Enabled",
+    "enabledHint": "A disabled source isn't used for playback: boops skip the entries that play from it, and the item picker can't browse it. Its entries, settings and credential are kept, so enabling it again puts everything back.",
+    "disable": "Disable source",
+    "confirmDisable_one": "{{count}} mapping entry plays from this source. It will be skipped until the source is enabled again.",
+    "confirmDisable_other": "{{count}} mapping entries play from this source. They will be skipped until the source is enabled again.",
+    "confirmDisable_zero": "No mapping entries play from this source yet. It can't be browsed until it's enabled again."
+  },
+  "danger": {
+    "title": "Danger zone",
+    "delete": "Delete source",
+    "confirmDelete_one": "{{count}} mapping entry plays from this source. It stays on its mapping but stops playing. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
+    "confirmDelete_other": "{{count}} mapping entries play from this source. They stay on their mappings but stop playing. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
+    "confirmDelete_zero": "No mapping entries play from this source. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
+    "deleted": "Source deleted."
+  }
+}

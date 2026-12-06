@@ -5,6 +5,7 @@ type ListQuery<Op extends keyof operations> = NonNullable<
 >;
 
 export type DeviceListQuery = ListQuery<"list_devices_api_devices_get">;
+export type SourceListQuery = ListQuery<"list_sources_api_sources_get">;
 export type UserListQuery = ListQuery<"list_users_api_users_get">;
 
 export const queryKeys = {
@@ -12,10 +13,19 @@ export const queryKeys = {
   inviteCheck: ["invite check"],
   permissions: ["permissions"],
   serverSettings: ["server settings"],
+  sourceTypes: ["source types"],
   devices: {
     all: ["devices"],
     list: (query: DeviceListQuery) => ["devices", "list", query] as const,
     detail: (id: string) => ["devices", id] as const,
+  },
+  mappings: {
+    all: ["mappings"],
+  },
+  sources: {
+    all: ["sources"],
+    list: (query: SourceListQuery) => ["sources", "list", query] as const,
+    detail: (id: number) => ["sources", id] as const,
   },
   users: {
     all: ["users"],

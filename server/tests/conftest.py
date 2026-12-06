@@ -5,6 +5,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth.passwords import _hasher
 from app.config import get_env
 from app.errors import ErrorCode
 from app.main import create_app
@@ -273,6 +274,28 @@ def owner_headers(client) -> dict[str, str]:
     """A usable owner token, skipping the first-login password change."""
     run_sql(client.db_path, "UPDATE auth_identities SET must_change_password = 0")
     r = login(client, OWNER, OWNER_PASSWORD)
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+MEMBER_ID, MEMBER = 2, "member"
+MEMBER_PASSWORD = "member-password-123"
+
+
+def member_headers(client, *permissions: str) -> dict[str, str]:
+    """A token for a non-owner user holding just these global permissions."""
+    add_user(client.db_path, MEMBER_ID, "Member")
+    add_identity(
+        client.db_path, MEMBER_ID, MEMBER, secret_hash=_hasher.hash(MEMBER_PASSWORD)
+    )
+    for permission in permissions:
+        run_sql(
+            client.db_path,
+            "INSERT INTO user_permissions (user_id, permission_id, granted_at) "
+            "VALUES (?, ?, ?)",
+            (MEMBER_ID, permission, T),
+        )
+    r = login(client, MEMBER, MEMBER_PASSWORD)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 

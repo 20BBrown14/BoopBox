@@ -29,11 +29,11 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 02 | Sorting on the users and devices lists | 1 | 01 | S |
 | [x] | 03 | `useListParams` hook | 1 | — | S |
 | [x] | 04 | Sortable `ResponsiveList`; users and devices pages | 1 | 02, 03 | M |
-| [ ] | 05 | Source type metadata and `GET /api/source-types` | 2 Sources | — | S |
-| [ ] | 06 | Sources repository | 2 | 01 | M |
-| [ ] | 07 | Sources routes | 2 | 05, 06 | M |
-| [ ] | 08 | Sources list and Add modal | 2 | 04, 07 | M |
-| [ ] | 09 | Source drawer | 2 | 08 | M |
+| [x] | 05 | Source type metadata and `GET /api/source-types` | 2 Sources | — | S |
+| [x] | 06 | Sources repository | 2 | 01 | M |
+| [x] | 07 | Sources routes | 2 | 05, 06 | M |
+| [x] | 08 | Sources list and Add modal | 2 | 04, 07 | M |
+| [x] | 09 | Source drawer | 2 | 08 | M |
 | [ ] | 10 | Spike: Jellyfin browse queries | 3 Browsing | — | S |
 | [ ] | 11 | `Browser` protocol and the fake adapter | 3 | 05 | S |
 | [ ] | 12 | Jellyfin browser | 3 | 10, 11 | M |

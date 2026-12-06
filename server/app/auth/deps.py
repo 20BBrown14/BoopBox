@@ -128,6 +128,23 @@ def require_permission(permission: str, device_param: str | None = None):
     return dependency
 
 
+def require_any_permission(*permissions: str):
+    """Dependency factory: a user holding at least one of `permissions`
+    globally."""
+
+    async def dependency(
+        request: Request,
+        user: AuthUser = Depends(require_user),  # noqa: B008
+    ) -> AuthUser:
+        async with request.app.state.db.read() as conn:
+            for permission in permissions:
+                if await can(conn, user, permission):
+                    return user
+        raise AuthError(ErrorCode.forbidden)
+
+    return dependency
+
+
 async def _load_live_device(request: Request, device_id: str) -> Device:
     async with request.app.state.db.read() as conn:
         device = await devices.get(conn, device_id)
