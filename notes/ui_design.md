@@ -205,7 +205,7 @@ permission. Lists are paged with the existing `Page` shape and sorted as in
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| GET | `/api/source-types` | `sources.manage` | selectable types with their setting fields and `secret_required` |
+| GET | `/api/source-types` | `sources.manage` | selectable types with their setting fields and `secret_required`; a plain list, not paged |
 
 Labels and help text for types and fields live in the UI's translation files,
 keyed by type and field, so the server sends no display text.
@@ -216,11 +216,11 @@ keyed by type and field, so the server sends no display text.
 |--------|------|------|---------|
 | GET | `/api/sources` | `sources.manage` or `mappings.edit` | live sources |
 | GET | `/api/sources/{id}` | `sources.manage` or `mappings.edit` | detail |
-| POST | `/api/sources` | `sources.manage` | `{type, name, base_url, settings, secret?}` |
-| PATCH | `/api/sources/{id}` | `sources.manage` | `name`, `base_url`, `settings`, `enabled` |
-| PUT | `/api/sources/{id}/secret` | `sources.manage` | `{secret}` replaces the credential |
+| POST | `/api/sources` | `sources.manage` | `{type, name, base_url, settings, secret?}`; 201 |
+| PATCH | `/api/sources/{id}` | `sources.manage` | `name`, `base_url`, `settings`, `enabled`; a changed `base_url` needs `secret` too |
+| PUT | `/api/sources/{id}/secret` | `sources.manage` | `{secret}` (1-1024) replaces the credential; 204 |
 | POST | `/api/sources/{id}/check` | `sources.manage` | contacts the source; `{ok, code}` |
-| DELETE | `/api/sources/{id}` | `sources.manage` | soft delete |
+| DELETE | `/api/sources/{id}` | `sources.manage` | soft delete, clearing the credential; 204 |
 
 - `SourceOut`: `id`, `type`, `name`, `base_url`, `settings`, `enabled`,
   `secret_set`, `entry_count` (live entries on live mappings that use it),
@@ -228,16 +228,23 @@ keyed by type and field, so the server sends no display text.
 - A taken name (by `name_key`) is `conflict` on `name`. A taken
   `(type, base_url)` is `conflict` on `base_url`.
 - `base_url` is normalized per data_design.md (lowercase scheme and host, no
-  trailing slash) and must be `http` or `https` with a host and no
-  credentials, query or fragment.
+  default port, no trailing slash) and must be `http` or `https` with a host
+  and no credentials, query or fragment.
+- **A URL change needs a new credential.** A `PATCH` whose normalized
+  `base_url` differs from the stored one must carry `secret`, or it is
+  `invalid_request` on `secret`. Otherwise a manager could point a source at
+  their own server and have BoopBox send it the stored credential. The new
+  secret is encrypted and saved in the same transaction.
+- `settings` in a `PATCH` replaces the whole object.
 - The credential is encrypted with `source_aad(id)`, as the CLI's
   `set-source-secret` does. Creating a source inserts the row first, then
   encrypts with the new id, in one transaction.
 - `check` builds the source from the row directly, so it also works on a
   disabled source. It returns `{ok: true, code: null}` or
   `{ok: false, code: "source_unavailable"}`. It never returns upstream detail.
-- Deleting leaves its entries dangling, as data_design.md describes. The UI
-  shows `entry_count` in the confirm dialog.
+- Deleting leaves its entries dangling, as data_design.md describes, and
+  clears the stored credential. The UI shows `entry_count` in the confirm
+  dialog.
 
 ### Browsing a source
 
@@ -377,12 +384,15 @@ credential and the type's settings fields, rendered from `/api/source-types`.
 Drawer sections:
 
 - **Details:** type, URL, entry count, timestamps.
-- **Edit:** name, URL and settings, with Save.
+- **Edit:** name, URL and settings, with Save. Once the URL differs from the
+  saved one, a required credential field appears, with help text saying why.
 - **Credential:** "Replace credential" opens a password field. The current
   value is never shown.
 - **Connection:** "Check connection" shows success or the translated error.
-- **Enable/disable:** a switch, with help text saying a disabled source isn't
-  used for playback and its entries are skipped.
+- **Enable/disable:** a switch that saves on toggle, with help text saying a
+  disabled source isn't used for playback and its entries are skipped.
+  Disabling confirms first and says how many entries will be skipped;
+  enabling doesn't.
 - **Danger zone:** delete. The confirm names the source and says how many
   entries will stop playing.
 

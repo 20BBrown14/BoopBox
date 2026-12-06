@@ -11,6 +11,8 @@ import { DeviceLinkRedirect } from "./features/devices/openDevice";
 import { DevicesPage } from "./features/devices/DevicesPage";
 import { InvitePage } from "./features/invite/InvitePage";
 import { ServerSettingsPage } from "./features/serverSettings/ServerSettingsPage";
+import { SourceLinkRedirect } from "./features/sources/openSource";
+import { SourcesPage } from "./features/sources/SourcesPage";
 import { UserLinkRedirect } from "./features/users/openUser";
 import { UsersPage } from "./features/users/UsersPage";
 
@@ -32,6 +34,22 @@ export function App() {
           />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<DeviceLinkRedirect />} />
+          <Route
+            path="sources"
+            element={
+              <RequirePermission permission="sources.manage">
+                <SourcesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="sources/:id"
+            element={
+              <RequirePermission permission="sources.manage">
+                <SourceLinkRedirect />
+              </RequirePermission>
+            }
+          />
           <Route
             path="users"
             element={

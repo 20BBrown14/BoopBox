@@ -33,7 +33,9 @@ async def _set_source_secret(source_id: int, secret: str | None) -> str | None:
         await check_keys(db, keyring)
         value = keyring.encrypt(secret, source_aad(source_id)) if secret else None
         async with db.write() as conn:
-            if not await sources.set_secret(conn, source_id, value, timestamp()):
+            if not await sources.set_secret(
+                conn, source_id, value, actor=None, now=timestamp()
+            ):
                 return f"media source {source_id} does not exist or is deleted"
     finally:
         await db.dispose()
