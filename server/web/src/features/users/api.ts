@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, bodyOf } from "../../api/client";
-import { type PageParams, queryKeys } from "../../api/queryKeys";
+import { queryKeys, type UserListQuery } from "../../api/queryKeys";
 import type { components } from "../../api/schema";
 import { useSecretMutation } from "../../api/secretMutation";
 
@@ -16,6 +16,7 @@ export type UserPage = components["schemas"]["UserPage"];
 export type UserCreate = components["schemas"]["UserCreate"];
 export type UserUpdate = components["schemas"]["UserUpdate"];
 export type Invite = components["schemas"]["InviteOut"];
+export type UserSort = components["schemas"]["UserSort"];
 
 const userPath = (id: number) => ({ params: { path: { user_id: id } } });
 
@@ -25,11 +26,11 @@ function useInvalidateUsers() {
   return () => queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
 }
 
-export function useUsers(page: PageParams) {
+export function useUsers(query: UserListQuery) {
   return useQuery({
-    queryKey: queryKeys.users.list(page),
+    queryKey: queryKeys.users.list(query),
     queryFn: async () =>
-      bodyOf(await api.GET("/api/users", { params: { query: page } })),
+      bodyOf(await api.GET("/api/users", { params: { query } })),
     // Keeps the current page on screen while the next one loads.
     placeholderData: keepPreviousData,
   });

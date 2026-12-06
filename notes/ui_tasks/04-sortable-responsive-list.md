@@ -9,22 +9,38 @@ and devices pages.
 
 ## Changes
 
-- `Column` gains `sort?: string`, the API sort field for that column.
-- `ResponsiveList` takes optional `sort` and `onSortChange`.
-  - From `sm` up: sortable headers are buttons with an arrow icon and
-    `aria-sort`. Clicking the active column toggles the order; clicking another
-    column sorts by it ascending.
+- `Column` gains `sort?: { field, firstOrder? }`: the API sort field for that
+  column and the order its first click picks (`asc` unless set; date columns
+  use `desc`). `Column` and `ResponsiveList` take the sort field type as a
+  second generic.
+- `ResponsiveList` takes optional `sort`, `defaultSort` and `onSortChange`
+  (all three, or no sorting).
+  - From `sm` up: sortable headers are `UnstyledButton`s with an arrow icon
+    (up-down icon when inactive). Only the active header has `aria-sort`.
+    Clicking a header cycles first order → other order → `defaultSort`.
   - Below `sm`: a "Sort by" select of the sortable columns and an order toggle
-    above the cards.
+    above the cards. The select starts with "Default order" when the default
+    field isn't a column. Picking a column uses its first order. Hidden when
+    the list is empty.
 - Users and devices pages switch to `useListParams` and pass the sort through.
-  Query keys include sort and order. Defaults stay id ascending.
-- Strings in `common` (`sort.by`, `sort.ascending`, `sort.descending`).
+  The "past the last page" redirect uses `pageSearch`; `src/lib/pageParam.ts`
+  is deleted. Defaults stay id ascending.
+  - Users: Name (`display_name`) and Last login (`last_login_at`, newest
+    first).
+  - Devices: Name (`name`) and Last seen (`last_seen_at`, newest first).
+- `useUsers` / `useDevices` take the generated query type for their endpoint
+  (`UserListQuery`, `DeviceListQuery` in `api/queryKeys.ts`), which also keys
+  the cache. `PageParams` is gone.
+- The MSW users and devices handlers sort like the server (`test/handlers/
+  sort.ts`), defaulting to id.
+- Strings in `common` (`sort.by`, `sort.default`, `sort.ascending`,
+  `sort.descending`).
 
 ## Tests
 
-Header click toggles and updates the URL; phone select and toggle do the same;
-`aria-sort` matches; page resets to 1; the users and devices list requests
-carry the params.
+Header click cycle; `aria-sort` matches; phone select options, picks and
+order toggle; no controls without `onSortChange` or rows; the users and
+devices pages send the params, put them in the URL and go back to page 1.
 
 ## Review focus
 

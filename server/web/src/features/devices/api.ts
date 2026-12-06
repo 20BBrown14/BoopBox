@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, bodyOf } from "../../api/client";
-import { type PageParams, queryKeys } from "../../api/queryKeys";
+import { type DeviceListQuery, queryKeys } from "../../api/queryKeys";
 import type { components } from "../../api/schema";
 import { useSecretMutation } from "../../api/secretMutation";
 
@@ -15,6 +15,7 @@ export type DevicePage = components["schemas"]["DevicePage"];
 export type DeviceCreate = components["schemas"]["DeviceCreate"];
 export type DeviceCreated = components["schemas"]["DeviceCreated"];
 export type DeviceUpdate = components["schemas"]["DeviceUpdate"];
+export type DeviceSort = components["schemas"]["DeviceSort"];
 
 const devicePath = (id: string) => ({ params: { path: { device_id: id } } });
 
@@ -25,11 +26,11 @@ function useInvalidateDevices() {
     queryClient.invalidateQueries({ queryKey: queryKeys.devices.all });
 }
 
-export function useDevices(page: PageParams) {
+export function useDevices(query: DeviceListQuery) {
   return useQuery({
-    queryKey: queryKeys.devices.list(page),
+    queryKey: queryKeys.devices.list(query),
     queryFn: async () =>
-      bodyOf(await api.GET("/api/devices", { params: { query: page } })),
+      bodyOf(await api.GET("/api/devices", { params: { query } })),
     // Keeps the current page on screen while the next one loads.
     placeholderData: keepPreviousData,
   });

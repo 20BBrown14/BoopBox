@@ -303,3 +303,56 @@ test("a page past the end is replaced by the last page", async () => {
   expect(await screen.findByRole("link", { name: /Box 51/ })).toBeVisible();
   expect(location()).toHaveTextContent("/devices?page=2");
 });
+
+function listedIds() {
+  return screen
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href") ?? "")
+    .filter((href) => href.startsWith("/devices/"))
+    .map((href) => href.slice("/devices/".length));
+}
+
+function sortStore() {
+  return createDevicesStore([
+    deviceFixture({ id: "a-box", friendly_name: "Zebra", last_seen_at: null }),
+    deviceFixture({ id: "b-box", friendly_name: null }),
+    deviceFixture({
+      id: "c-box",
+      friendly_name: "attic",
+      last_seen_at: "2026-03-01T00:00:00.000Z",
+    }),
+  ]);
+}
+
+test("the default order is by id and the request says so", async () => {
+  const queries = serveDevices(sortStore());
+  renderDevices();
+
+  await card("Zebra");
+  expect(listedIds()).toEqual(["a-box", "b-box", "c-box"]);
+  expect(queries[0].get("sort")).toBe("id");
+  expect(queries[0].get("order")).toBe("asc");
+});
+
+test("sorting by name goes in the URL and asks the server", async () => {
+  const queries = serveDevices(sortStore());
+  const { user } = renderDevices();
+  await card("Zebra");
+
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Name" }));
+
+  await waitFor(() => expect(listedIds()).toEqual(["c-box", "b-box", "a-box"]));
+  expect(location()).toHaveTextContent(/^\/devices\?sort=name$/);
+  expect(queries.at(-1)?.get("sort")).toBe("name");
+});
+
+test("?sort and ?order in the URL are sent", async () => {
+  const queries = serveDevices(sortStore());
+  renderDevices("/devices?sort=last_seen_at&order=desc");
+
+  await card("Zebra");
+  expect(listedIds()).toEqual(["c-box", "b-box", "a-box"]);
+  expect(queries[0].get("sort")).toBe("last_seen_at");
+  expect(queries[0].get("order")).toBe("desc");
+});

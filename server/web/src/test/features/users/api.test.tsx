@@ -69,13 +69,15 @@ function updateCount(queryClient: QueryClient, key: readonly unknown[]) {
   return queryClient.getQueryState(key)?.dataUpdateCount ?? 0;
 }
 
-test("useUsers asks for the page and returns it", async () => {
-  const { result } = renderHooks(() => useUsers({ limit: 2, offset: 1 }));
+test("useUsers asks for the page in the given order and returns it", async () => {
+  const { result } = renderHooks(() =>
+    useUsers({ limit: 2, offset: 1, sort: "display_name", order: "desc" }),
+  );
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(result.current.data).toMatchObject({ total: 3, limit: 2, offset: 1 });
   expect(result.current.data?.items.map((user) => user.display_name)).toEqual([
     "Owner",
-    "Pending",
+    "Kid",
   ]);
 });
 

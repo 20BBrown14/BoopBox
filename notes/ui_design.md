@@ -104,14 +104,20 @@ Every paginated list endpoint takes two optional query parameters.
 - **Text sorts are case-insensitive** through `lower()`, which folds ASCII only.
   Sources sort on `name_key`, which is fully case-folded. Non-ASCII names in
   other lists sort by code point after folding ASCII. Accepted for now.
-- **UI hook.** `useListParams({ sorts, defaultSort, filters })` reads and
-  writes `?page`, `?sort`, `?order` and any filters in the URL. Invalid values
-  fall back to the defaults. Changing the sort or a filter resets the page to 1.
+- **UI hook.** `useListParams({ sorts, defaultSort, defaultOrder, filters })`
+  reads and writes `?page`, `?sort`, `?order` and any filters in the URL.
+  Filters are `text` or `flag`. Invalid values fall back to the defaults, and
+  defaults are left out of the URL. Changing the sort or a filter resets the
+  page to 1. Text filters replace the history entry; the rest push.
   It replaces the current `pageFrom`/`withPage` use in the users and devices
   pages.
-- **`ResponsiveList`** gains an optional `sort` field on a column. From `sm` up,
-  sortable headers are buttons with `aria-sort` that toggle the order. Below
-  `sm`, a "Sort by" select and an order toggle sit above the cards.
+- **`ResponsiveList`** gains an optional `sort: { field, firstOrder? }` on a
+  column, plus `sort`, `defaultSort` and `onSortChange` props. From `sm` up,
+  sortable headers are buttons, and only the active one has `aria-sort`.
+  Clicking a header cycles its first order (`asc` unless the column says
+  `desc`, as date columns do), then the other order, then the list's default.
+  Below `sm`, a "Sort by" select and an order toggle sit above the cards. The
+  select starts with "Default order" when the default sort isn't a column.
 - **UI defaults.** The API default stays id. The UI picks its own default per
   screen: users and devices keep id, sources and mappings sort by name, tags by
   last seen, newest first.

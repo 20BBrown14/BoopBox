@@ -6,6 +6,12 @@
   "resizePanel": "Resize panel",
   "loading": "Loading",
   "retry": "Try again",
+  "sort": {
+    "by": "Sort by",
+    "default": "Default order",
+    "ascending": "Ascending",
+    "descending": "Descending"
+  },
   "nav": {
     "devices": "Devices",
     "users": "Users",
