@@ -1,7 +1,11 @@
-export interface PageParams {
-  limit: number;
-  offset: number;
-}
+import type { operations } from "./schema";
+
+type ListQuery<Op extends keyof operations> = NonNullable<
+  operations[Op]["parameters"]["query"]
+>;
+
+export type DeviceListQuery = ListQuery<"list_devices_api_devices_get">;
+export type UserListQuery = ListQuery<"list_users_api_users_get">;
 
 export const queryKeys = {
   me: ["me"],
@@ -10,12 +14,12 @@ export const queryKeys = {
   serverSettings: ["server settings"],
   devices: {
     all: ["devices"],
-    list: (page: PageParams) => ["devices", "list", page] as const,
+    list: (query: DeviceListQuery) => ["devices", "list", query] as const,
     detail: (id: string) => ["devices", id] as const,
   },
   users: {
     all: ["users"],
-    list: (page: PageParams) => ["users", "list", page] as const,
+    list: (query: UserListQuery) => ["users", "list", query] as const,
     detail: (id: number) => ["users", id] as const,
     permissions: (id: number) => ["users", id, "permissions"] as const,
   },

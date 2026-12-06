@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import type { components } from "../../api/schema";
+import { sortRows } from "./sort";
 
 type UserDetail = components["schemas"]["UserDetailOut"];
 type UserOut = components["schemas"]["UserOut"];
@@ -102,12 +103,10 @@ export function usersHandlers(store: UsersStore = createUsersStore()) {
       const query = new URL(request.url).searchParams;
       const limit = Number(query.get("limit") ?? DEFAULT_LIMIT);
       const offset = Number(query.get("offset") ?? 0);
-      const sorted = [...store.users].sort(
-        (a, b) =>
-          a.display_name.localeCompare(b.display_name, "en", {
-            sensitivity: "base",
-          }) || a.id - b.id,
-      );
+      const sorted = sortRows(store.users, query, {
+        display_name: (user) => user.display_name.toLowerCase(),
+        last_login_at: (user) => user.last_login_at,
+      });
       return HttpResponse.json({
         items: sorted.slice(offset, offset + limit).map(summary),
         total: sorted.length,

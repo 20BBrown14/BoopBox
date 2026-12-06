@@ -11,8 +11,10 @@ The `/mappings` list and Add modal from ui_design.md "Mappings screen".
 - `features/mappings/api.ts`: `useMappings`, `useMapping`,
   `useCreateMapping`.
 - `MappingsPage`: columns name (slug under it), entries, boxes, playback,
-  health badge. Search box (debounced) and "Needs attention" switch through
-  `useListParams`. Default sort by name.
+  health badge. Search box and "Needs attention" switch through
+  `useListParams` (`search: "text"`, `needs_attention: "flag"`). The search
+  box keeps its own text and debounces before `setFilter`, since the hook
+  trims what it writes. Default sort by name.
 - `AddMappingModal`: name and optional slug, with help text. Takes an
   optional initial slug (used by task 28). On create, opens the new mapping's
   drawer.

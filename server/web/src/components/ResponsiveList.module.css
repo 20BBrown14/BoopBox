@@ -29,3 +29,12 @@
   color: inherit;
   text-decoration: none;
 }
+
+.sortHeader {
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+.sortIdle {
+  opacity: 0.4;
+}

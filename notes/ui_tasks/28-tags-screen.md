@@ -11,7 +11,8 @@ The `/tags` screen from ui_design.md "Tags screen".
 - `features/tags/api.ts`: `useTags`, `useTag`.
 - `TagsPage`: UID, last slug, mapping column, last seen (box name from
   `useAllDevices`, else the id, and time). All / Not set up filter through
-  `useListParams`. Default sort last seen, newest first.
+  `useListParams` as `mapped: "flag"` (Not set up is `false`, All unsets it).
+  Default sort last seen, newest first.
 - `TagPanel`: Sightings and Mapping sections. "Open mapping" navigates to
   `/mappings` with that mapping open. "Set up" opens `AddMappingModal` with
   the slug filled in, then the new mapping's drawer.

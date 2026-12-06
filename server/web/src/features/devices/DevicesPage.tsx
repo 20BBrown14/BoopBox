@@ -13,31 +13,34 @@ import { IconPlus } from "@tabler/icons-react";
 import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Navigate,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { errorText } from "../../api/errorText";
-import { type Column, ResponsiveList } from "../../components/ResponsiveList";
+import {
+  type Column,
+  type ListSort,
+  ResponsiveList,
+} from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
-import { pageFrom, withPage } from "../../lib/pageParam";
+import { useListParams } from "../../lib/listParams";
 import { useCan } from "../auth/can";
 import { AddDeviceModal } from "./AddDeviceModal";
-import { type Device, useDevices } from "./api";
+import { type Device, type DeviceSort, useDevices } from "./api";
 import { DevicePanel } from "./DevicePanel";
 import { openDeviceFrom, openDeviceState } from "./openDevice";
 import { RevokedBadge } from "./RevokedBadge";
 
 export const DEVICES_PAGE_SIZE = 50;
 
-function columns(t: TFunction<"devices">): Column<Device>[] {
+const SORTS: readonly DeviceSort[] = ["id", "name", "last_seen_at"];
+const DEFAULT_SORT: ListSort<DeviceSort> = { field: "id", order: "asc" };
+
+function columns(t: TFunction<"devices">): Column<Device, DeviceSort>[] {
   return [
     {
       id: "name",
       header: t("columns.name"),
       primary: true,
+      sort: { field: "name" },
       render: (device) => (
         <span>
           <span>{device.friendly_name ?? device.id}</span>
@@ -63,6 +66,7 @@ function columns(t: TFunction<"devices">): Column<Device>[] {
     {
       id: "lastSeen",
       header: t("columns.lastSeen"),
+      sort: { field: "last_seen_at", firstOrder: "desc" },
       render: (device) => <Timestamp value={device.last_seen_at} />,
     },
     {
@@ -84,15 +88,16 @@ export function DevicesPage() {
   const { t: tErrors } = useTranslation("errors");
   const can = useCan();
   const manage = can("devices.manage");
-  const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [adding, { open: openAdd, close: closeAdd }] = useDisclosure(false);
-  const page = pageFrom(params.get("page"));
-  const devices = useDevices({
-    limit: DEVICES_PAGE_SIZE,
-    offset: (page - 1) * DEVICES_PAGE_SIZE,
+  const list = useListParams({
+    sorts: SORTS,
+    defaultSort: DEFAULT_SORT.field,
+    defaultOrder: DEFAULT_SORT.order,
+    pageSize: DEVICES_PAGE_SIZE,
   });
+  const devices = useDevices(list.query);
 
   const { search } = location;
   const state: unknown = location.state;
@@ -105,11 +110,11 @@ export function DevicesPage() {
   );
 
   const data = devices.isPlaceholderData ? undefined : devices.data;
-  if (data && data.items.length === 0 && data.total > 0 && page > 1) {
+  if (data && data.items.length === 0 && data.total > 0 && list.page > 1) {
     const last = Math.ceil(data.total / data.limit);
     return (
       <Navigate
-        to={{ search: `?${withPage(params, last)}` }}
+        to={{ search: list.pageSearch(last) }}
         replace={true}
         state={state}
       />
@@ -147,13 +152,16 @@ export function DevicesPage() {
               {manage ? t("empty.manage") : t("empty.view")}
             </Text>
           }
+          sort={{ field: list.sort, order: list.order }}
+          defaultSort={DEFAULT_SORT}
+          onSortChange={({ field, order }) => list.setSort(field, order)}
         />
         {total > limit && (
           <Group justify="center" component="nav" aria-label={t("pages")}>
             <Pagination
               total={Math.ceil(total / limit)}
-              value={page}
-              onChange={(next) => setParams(withPage(params, next), { state })}
+              value={list.page}
+              onChange={list.setPage}
             />
           </Group>
         )}

@@ -2,7 +2,12 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { LocationDisplay } from "../LocationDisplay";
 import { renderWithProviders } from "../render";
-import { type Column, ResponsiveList } from "../../components/ResponsiveList";
+import {
+  type Column,
+  type ListSort,
+  ResponsiveList,
+} from "../../components/ResponsiveList";
+import type { SortOrder } from "../../lib/listParams";
 
 interface Person {
   id: number;
@@ -158,4 +163,210 @@ test("the first column is primary when none is marked", () => {
     "Admin",
     "Listener",
   ]);
+});
+
+type PersonSort = "id" | "name" | "joined";
+
+const SORTABLE: Column<Person, PersonSort>[] = [
+  { id: "role", header: "Role", render: (p) => p.role },
+  {
+    id: "name",
+    header: "Name",
+    render: (p) => p.name,
+    primary: true,
+    sort: { field: "name" },
+  },
+  {
+    id: "joined",
+    header: "Joined",
+    render: () => "",
+    sort: { field: "joined", firstOrder: "desc" },
+  },
+];
+
+const BY_ID: ListSort<PersonSort> = { field: "id", order: "asc" };
+
+function renderSortable(
+  sort: ListSort<PersonSort> = BY_ID,
+  props: Partial<Parameters<typeof ResponsiveList<Person, PersonSort>>[0]> = {},
+) {
+  const onSortChange = vi.fn();
+  const rendered = renderWithProviders(
+    <ResponsiveList
+      rows={PEOPLE}
+      rowKey={(p) => p.id}
+      columns={SORTABLE}
+      rowHref={(p) => `/people/${p.id}`}
+      empty={<p>Nobody here</p>}
+      sort={sort}
+      defaultSort={BY_ID}
+      onSortChange={onSortChange}
+      {...props}
+    />,
+  );
+  return { ...rendered, onSortChange };
+}
+
+describe("sorting on a wide screen", () => {
+  test("only sortable headers are buttons", () => {
+    screenSize(true);
+    renderSortable();
+    const headers = screen.getAllByRole("columnheader");
+    expect(within(headers[0]).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(headers[1]).getByRole("button")).toHaveTextContent("Name");
+    expect(within(headers[2]).getByRole("button")).toHaveTextContent("Joined");
+  });
+
+  test("aria-sort is only on the active column", () => {
+    screenSize(true);
+    renderSortable({ field: "joined", order: "desc" });
+    expect(
+      screen
+        .getAllByRole("columnheader")
+        .map((th) => th.getAttribute("aria-sort")),
+    ).toEqual([null, null, "descending"]);
+  });
+
+  test("the default sort marks no column", () => {
+    screenSize(true);
+    renderSortable();
+    for (const th of screen.getAllByRole("columnheader")) {
+      expect(th).not.toHaveAttribute("aria-sort");
+    }
+  });
+
+  test.each<[string, ListSort<PersonSort>, ListSort<PersonSort>]>([
+    ["Name", BY_ID, { field: "name", order: "asc" }],
+    ["Name", { field: "name", order: "asc" }, { field: "name", order: "desc" }],
+    ["Name", { field: "name", order: "desc" }, BY_ID],
+    ["Joined", BY_ID, { field: "joined", order: "desc" }],
+    [
+      "Joined",
+      { field: "joined", order: "desc" },
+      { field: "joined", order: "asc" },
+    ],
+    ["Joined", { field: "joined", order: "asc" }, BY_ID],
+    [
+      "Joined",
+      { field: "name", order: "desc" },
+      { field: "joined", order: "desc" },
+    ],
+  ])("clicking %s from %j gives %j", async (header, from, to) => {
+    screenSize(true);
+    const { user, onSortChange } = renderSortable(from);
+
+    await user.click(screen.getByRole("button", { name: header }));
+    expect(onSortChange).toHaveBeenCalledExactlyOnceWith(to);
+  });
+
+  test("a header click doesn't follow a row link", async () => {
+    screenSize(true);
+    const { user } = renderWithProviders(
+      <>
+        <ResponsiveList
+          rows={PEOPLE}
+          rowKey={(p) => p.id}
+          columns={SORTABLE}
+          rowHref={(p) => `/people/${p.id}`}
+          empty={null}
+          sort={BY_ID}
+          defaultSort={BY_ID}
+          onSortChange={() => {}}
+        />
+        <LocationDisplay />
+      </>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Name" }));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
+  });
+
+  test("without onSortChange headers are plain text", () => {
+    screenSize(true);
+    renderSortable(BY_ID, { onSortChange: undefined });
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+});
+
+describe("sorting on a phone", () => {
+  test("the select lists the default and the sortable columns", async () => {
+    screenSize(false);
+    const { user } = renderSortable();
+    const select = screen.getByRole("combobox", { name: "Sort by" });
+    expect(select).toHaveValue("Default order");
+
+    await user.click(select);
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Default order",
+      "Name",
+      "Joined",
+    ]);
+  });
+
+  test("the default isn't repeated when it is a column", async () => {
+    screenSize(false);
+    const byName: ListSort<PersonSort> = { field: "name", order: "asc" };
+    const { user } = renderSortable(byName, { defaultSort: byName });
+    const select = screen.getByRole("combobox", { name: "Sort by" });
+    expect(select).toHaveValue("Name");
+
+    await user.click(select);
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Name",
+      "Joined",
+    ]);
+  });
+
+  test("picking a column uses its first order", async () => {
+    screenSize(false);
+    const { user, onSortChange } = renderSortable();
+
+    await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await user.click(await screen.findByRole("option", { name: "Joined" }));
+    expect(onSortChange).toHaveBeenCalledExactlyOnceWith({
+      field: "joined",
+      order: "desc",
+    });
+  });
+
+  test("picking the default goes back to it", async () => {
+    screenSize(false);
+    const { user, onSortChange } = renderSortable({
+      field: "name",
+      order: "desc",
+    });
+
+    await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Default order" }),
+    );
+    expect(onSortChange).toHaveBeenCalledExactlyOnceWith(BY_ID);
+  });
+
+  test.each<[SortOrder, string, SortOrder]>([
+    ["asc", "Ascending", "desc"],
+    ["desc", "Descending", "asc"],
+  ])("the %s toggle flips the order", async (order, label, next) => {
+    screenSize(false);
+    const { user, onSortChange } = renderSortable({ field: "name", order });
+
+    await user.click(screen.getByRole("button", { name: label }));
+    expect(onSortChange).toHaveBeenCalledExactlyOnceWith({
+      field: "name",
+      order: next,
+    });
+  });
+
+  test("no controls without onSortChange or rows", () => {
+    screenSize(false);
+    const { unmount } = renderSortable(BY_ID, { onSortChange: undefined });
+    expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
+    unmount();
+
+    renderSortable(BY_ID, { rows: [] });
+    expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
+    expect(screen.getByText("Nobody here")).toBeInTheDocument();
+  });
 });

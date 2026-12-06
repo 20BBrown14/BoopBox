@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import type { components } from "../../api/schema";
+import { sortRows } from "./sort";
 
 type Device = components["schemas"]["DeviceOut"];
 type DevicePage = components["schemas"]["DevicePage"];
@@ -67,9 +68,10 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
       const query = new URL(request.url).searchParams;
       const limit = Number(query.get("limit") ?? DEFAULT_LIMIT);
       const offset = Number(query.get("offset") ?? 0);
-      const sorted = [...store.devices].sort((a, b) =>
-        a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
-      );
+      const sorted = sortRows(store.devices, query, {
+        name: (device) => (device.friendly_name ?? device.id).toLowerCase(),
+        last_seen_at: (device) => device.last_seen_at,
+      });
       return HttpResponse.json({
         items: sorted.slice(offset, offset + limit),
         total: sorted.length,
