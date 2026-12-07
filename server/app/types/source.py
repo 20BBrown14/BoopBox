@@ -9,9 +9,15 @@ client. The scrubbed client-facing message is built from the code.
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from app.errors import ErrorCode
+
+NodeType = Literal[
+    "library", "folder", "artist", "album", "playlist", "collection", "track"
+]
+# What adding a node creates; None for nodes that can only be browsed.
+NodeKind = Literal["item", "collection"]
 
 
 @dataclass(frozen=True)
@@ -88,4 +94,75 @@ class Source(Protocol):
         (`item_unavailable` / `source_unavailable`); the handler
         publishes the scrubbed error. Implemented by the fake (tests) and Jellyfin.
         """
+        ...
+
+
+@dataclass(frozen=True)
+class BrowseNode:
+    """One thing in a source's library, in the shape every adapter shares."""
+
+    id: str
+    title: str
+    type: NodeType
+    kind: NodeKind | None
+    browsable: bool
+    subtitle: str | None = None
+
+
+@dataclass(frozen=True)
+class BrowsePage:
+    """`next_offset` is an upstream offset, so it can be past
+    `offset + len(items)` when the adapter dropped nodes from the page.
+    `truncated` means there are matches the adapter can't page to."""
+
+    items: tuple[BrowseNode, ...]
+    next_offset: int | None = None
+    truncated: bool = False
+
+
+class Browser(Protocol):
+    """Browsing a source's library for the item picker."""
+
+    async def check(self) -> None:
+        """Contact the source. Raises `SourceError` if it can't serve."""
+        ...
+
+    async def roots(self) -> list[BrowseNode]: ...
+
+    async def children(self, parent: str, limit: int, offset: int) -> BrowsePage:
+        """An unknown `parent` raises `SourceError` (`item_unavailable`)."""
+        ...
+
+    async def search(self, query: str, limit: int, offset: int) -> BrowsePage: ...
+
+    async def lookup(self, items: list[str]) -> dict[str, BrowseNode]:
+        """The nodes found, keyed by the id asked for. Absent ids are missing."""
+        ...
+
+    async def seed(self, run: "SeedRun") -> None:
+        """Learn everything browsing needs ahead of time, reporting through
+        `run`. Raises `SourceError` when it can't finish."""
+        ...
+
+
+class MediaSource(Source, Browser, Protocol):
+    """What the registry builds: playback and browsing."""
+
+
+class SeedRun(Protocol):
+    """One seed job, as the source sees it. Times are Unix seconds."""
+
+    # Start of the current throttling streak, or None.
+    throttled_since: float | None
+
+    async def progress(self, done: int, total: int) -> None: ...
+
+    async def waiting(self, retry_at: float, since: float) -> None:
+        """The source is throttling; the next try is at `retry_at`. Sets
+        `throttled_since` to `since`."""
+        ...
+
+    async def recovered(self) -> None:
+        """A request went through after throttling. Clears
+        `throttled_since`."""
         ...

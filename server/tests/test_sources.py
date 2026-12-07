@@ -121,6 +121,89 @@ async def test_cleanup_runs_on_context_exit():
     assert src.last_stream is stream
 
 
+# --- Browsing ---
+
+
+def _ids(page) -> list[str]:
+    return [node.id for node in page.items]
+
+
+async def test_fake_roots_and_children():
+    src = FakeSource()
+    assert [n.id for n in await src.roots()] == ["lib-music"]
+    page = await src.children("artist-a", 10, 0)
+    assert _ids(page) == ["album-1"]
+    assert page.next_offset is None
+    album = page.items[0]
+    assert (album.type, album.kind, album.browsable) == ("album", "collection", True)
+
+
+async def test_fake_pages_by_next_offset():
+    src = FakeSource()
+    first = await src.children("album-1", 3, 0)
+    assert (_ids(first), first.next_offset) == (["track-1", "track-2", "track-3"], 3)
+    last = await src.children("album-1", 3, 6)
+    assert (_ids(last), last.next_offset) == (["track-7"], None)
+    track = last.items[0]
+    assert (track.kind, track.browsable) == ("item", False)
+
+
+async def test_fake_short_page_is_not_the_last():
+    src = FakeSource()
+    page = await src.children("lib-music", 3, 0)
+    assert _ids(page) == ["folder-1", "artist-a"]
+    assert page.next_offset == 3
+    rest = await src.children("lib-music", 3, 3)
+    assert _ids(rest) == ["album-1", "playlist-1", "collection-1"]
+    assert rest.next_offset is None
+
+
+async def test_fake_unknown_parent_is_item_unavailable():
+    with pytest.raises(SourceError) as exc:
+        await FakeSource().children("nope", 10, 0)
+    assert exc.value.code is ErrorCode.item_unavailable
+
+
+async def test_fake_search_is_case_insensitive():
+    page = await FakeSource().search("ONE", 10, 0)
+    assert _ids(page) == ["folder-1", "album-1", "playlist-1", "collection-1"]
+    assert page.truncated is False
+
+
+async def test_fake_search_truncates_at_its_cap():
+    page = await FakeSource().search("track", 10, 0)
+    assert _ids(page) == ["track-1", "track-2", "track-3", "track-4", "track-5"]
+    assert page.truncated is True
+    assert page.next_offset is None
+
+
+async def test_fake_lookup_leaves_out_unknown_ids():
+    found = await FakeSource().lookup(["track-1", "gone", "album-1"])
+    assert sorted(found) == ["album-1", "track-1"]
+    assert found["track-1"].title == "Track 1"
+
+
+async def test_fake_check_passes():
+    await FakeSource().check()
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda s: s.check(),
+        lambda s: s.roots(),
+        lambda s: s.children("lib-music", 10, 0),
+        lambda s: s.search("x", 10, 0),
+        lambda s: s.lookup(["track-1"]),
+    ],
+)
+async def test_fake_browse_fail_with(call):
+    src = FakeSource(fail_with=ErrorCode.source_unavailable)
+    with pytest.raises(SourceError) as exc:
+        await call(src)
+    assert exc.value.code is ErrorCode.source_unavailable
+
+
 # --- Registry ---
 
 
@@ -156,7 +239,7 @@ async def test_registry_caches_and_rebuilds_on_change(services):
 async def test_registry_decrypts_credential_bound_to_source(services):
     seen = {}
 
-    def build(row, secret, options):
+    def build(row, secret, options, cache):
         seen[row.id] = (secret, options)
         return FakeSource()
 
@@ -172,3 +255,22 @@ async def test_registry_decrypts_credential_bound_to_source(services):
     await services.sources.get(1)
     assert seen[1] == ("api-key-1", {"user_id": "u"})
     assert await _registry_error(services, 2) is ErrorCode.source_unavailable
+
+
+@pytest.mark.parametrize("failure", [None, ErrorCode.source_unavailable])
+async def test_registry_check_calls_check_on_a_disabled_row(services, failure):
+    built: list[FakeSource] = []
+
+    def build(row, secret, options, cache):
+        built.append(FakeSource(fail_with=failure))
+        return built[-1]
+
+    register_source_type(SourceType(name="checking", build=build))
+    add_source(services.env.db_path, 1, type="checking", enabled=False)
+    if failure is None:
+        await services.sources.check(1)
+    else:
+        with pytest.raises(SourceError) as exc:
+            await services.sources.check(1)
+        assert exc.value.code is failure
+    assert len(built) == 1

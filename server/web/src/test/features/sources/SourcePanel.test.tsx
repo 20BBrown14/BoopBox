@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { App } from "../../../App";
 import {
   createSourcesStore,
+  seedFixture,
   sourceFixture,
   sourcesHandlers,
   type SourcesStore,
@@ -94,12 +95,16 @@ test("editing sends only what changed", async () => {
   const name = edit.getByLabelText(/^Name/);
   await user.clear(name);
   await user.type(name, "Living room");
-  await user.clear(edit.getByRole("textbox", { name: "User id" }));
+  const userId = edit.getByRole("textbox", { name: "User id" });
+  await user.clear(userId);
+  await user.type(userId, "u2");
   expect(edit.queryByLabelText(/API key/)).not.toBeInTheDocument();
   await user.click(save);
 
   expect(await screen.findByText("Saved.")).toBeInTheDocument();
-  expect(writes).toEqual(['PATCH 1 {"name":"Living room","settings":{}}']);
+  expect(writes).toEqual([
+    'PATCH 1 {"name":"Living room","settings":{"user_id":"u2"}}',
+  ]);
   expect(
     await screen.findByRole("region", { name: "Living room" }),
   ).toBeInTheDocument();
@@ -274,3 +279,109 @@ test("delete confirms with the name and count, then closes the panel", async () 
   expect(writes).toEqual(["DELETE 2"]);
   expect(store.sources.map((source) => source.id)).toEqual([1]);
 });
+
+async function openIndex(name = "Home") {
+  const view = await openSource(name);
+  const index = within(
+    view.section("Status").getByRole("group", { name: "Index" }),
+  );
+  return { ...view, index };
+}
+
+test.each([
+  ["no seed", null, /^Not indexed yet\.$/],
+  ["a seed counting items", seedFixture(), /^Indexing: counting items…$/],
+  [
+    "a running seed",
+    seedFixture({ items_done: 1200, items_total: 1500 }),
+    /^Indexing: 1,200 of 1,500 items$/,
+  ],
+  [
+    "a finished seed",
+    seedFixture({ state: "done", finished_at: "2026-01-01T00:00:00.000Z" }),
+    /^Indexed/,
+  ],
+  [
+    "a failed seed",
+    seedFixture({ state: "failed", error: "source_unavailable" }),
+    /^Indexing stopped because the server couldn't be used\./,
+  ],
+  [
+    "another failure",
+    seedFixture({ state: "failed", error: "item_unavailable" }),
+    /^Indexing failed\./,
+  ],
+])("the index shows %s", async (_, seed, text) => {
+  store.sources[0].seed = seed;
+  const { index } = await openIndex();
+  expect(index.getByText(text)).toBeInTheDocument();
+});
+
+test("a running seed shows its progress", async () => {
+  store.sources[0].seed = seedFixture({ items_done: 25, items_total: 100 });
+  const { index } = await openIndex();
+  expect(
+    index.getByRole("progressbar", { name: "Indexing progress" }),
+  ).toHaveAttribute("aria-valuenow", "25");
+  expect(index.getByRole("button", { name: "Re-index" })).toBeDisabled();
+});
+
+test("a throttled seed says when it continues", async () => {
+  store.sources[0].seed = seedFixture({
+    items_done: 1,
+    items_total: 2,
+    retry_at: "2026-01-01T00:10:00.000Z",
+  });
+  const { index } = await openIndex();
+  expect(
+    index.getByText(/asked BoopBox to slow down\. Indexing continues/),
+  ).toBeInTheDocument();
+  expect(index.getByRole("time")).toHaveAttribute(
+    "datetime",
+    "2026-01-01T00:10:00.000Z",
+  );
+});
+
+test("re-index starts a seed and shows it running", async () => {
+  store.sources[0].seed = seedFixture({
+    state: "done",
+    finished_at: "2026-01-01T00:00:00.000Z",
+  });
+  const { user, index } = await openIndex();
+  await user.click(index.getByRole("button", { name: "Re-index" }));
+
+  expect(
+    await index.findByText(/^Indexing: counting items…$/),
+  ).toBeInTheDocument();
+  expect(writes).toEqual(["POST /api/sources/1/seed"]);
+  expect(index.getByRole("button", { name: "Re-index" })).toBeDisabled();
+});
+
+test("re-index is off for a disabled source", async () => {
+  const { index } = await openIndex("Attic");
+  expect(index.getByRole("button", { name: "Re-index" })).toBeDisabled();
+});
+
+test("the drawer polls while a seed runs and stops when it's done", async () => {
+  store.sources[0].seed = seedFixture({ items_done: 1, items_total: 2 });
+  let gets = 0;
+  server.use(
+    http.get("*/api/sources/1", () => {
+      gets += 1;
+    }),
+  );
+  const { index } = await openIndex();
+  store.sources[0].seed = seedFixture({
+    state: "done",
+    items_done: 2,
+    items_total: 2,
+    finished_at: new Date().toISOString(),
+  });
+
+  expect(
+    await index.findByText(/^Indexed/, undefined, { timeout: 4000 }),
+  ).toBeInTheDocument();
+  const settled = gets;
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+  expect(gets).toBe(settled);
+}, 10000);

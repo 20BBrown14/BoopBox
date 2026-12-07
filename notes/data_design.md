@@ -37,6 +37,7 @@ devices. No implementation yet.
   - [Device visibility](#device-visibility)
 - [Devices](#devices)
 - [Media sources](#media-sources)
+  - [Source item cache](#source-item-cache)
 - [Slug mappings](#slug-mappings)
   - [Playback progress](#playback-progress)
 - [Tags seen](#tags-seen)
@@ -84,9 +85,8 @@ devices. No implementation yet.
 - **Booleans** are `INTEGER` 0/1 flags, checked to be 0 or 1.
 - **Foreign keys are enforced on every connection** with
   `PRAGMA foreign_keys = ON`.
-- **No migrations yet.** The schema is created from scratch and any existing
-  database is discarded. Migration tooling is needed once there is data worth
-  keeping.
+- **Migrations** are steps in `app/db/migrate.py`, one per version, run at
+  startup in one transaction (see [Schema version](#schema-version)).
 
 ## Schema creation
 
@@ -168,17 +168,22 @@ CREATE TABLE schema_info (
 );
 ```
 
-It is written once when the schema is created, with `version = 1`. At startup:
+It is written when the schema is created, with the server's current version. At startup:
 
 | State | Behavior |
 |-------|----------|
 | no `schema_info` table | create the schema from scratch |
 | version equals the server's | start normally |
 | version is higher | refuse to start: the database is newer than this server |
-| version is lower | refuse to start until migration tooling exists |
+| version is lower | run each migration up to the server's version, in one transaction |
 
 Stamping the version from the first release is what lets later migrations tell
 databases apart.
+
+| Version | Change |
+|---------|--------|
+| 1 | the first schema |
+| 2 | adds `source_items` and `source_seeds` |
 
 ## Metadata and soft deletes
 
@@ -235,6 +240,8 @@ deleted_by  INTEGER REFERENCES users(id)
 | `permissions` | no | no | no | seeded from code |
 | `devices` | yes | yes | yes | `revoked` is separate from deleted |
 | `media_sources` | yes | yes | yes | `enabled` is separate from deleted |
+| `source_items` | no | no | **hard delete** | cache; cleared with its source or a URL change |
+| `source_seeds` | `started_at` only | no | **hard delete** | job state; replaced on each seed |
 | `settings` | no | `updated_at`, `updated_by` | **hard delete** | reset to default deletes the row |
 | `mappings` | yes | yes | **hard delete** | deleting frees the slug and cascades to entries, box list and progress |
 | `mapping_entries` | yes | yes | yes | `status` columns are telemetry |
@@ -750,8 +757,8 @@ CREATE UNIQUE INDEX media_sources_endpoint ON media_sources (type, base_url)
   intended; there is no separate-account-on-the-same-server case.
 - `type` is validated by the app against the source implementations it knows,
   not by a CHECK, so adding a type needs no migration.
-- `settings` holds non-secret, type-specific options (for Jellyfin, an optional
-  user id). It is not part of the uniqueness rule.
+- `settings` holds non-secret, type-specific options (for Jellyfin, the
+  required user id). It is not part of the uniqueness rule.
 - **Credentials are encrypted, not hashed**, because the server must send them
   to the backend. They use the same encryption as secret settings (see
   Settings). The API never returns the credential; editing a source can only
@@ -766,6 +773,43 @@ CREATE UNIQUE INDEX media_sources_endpoint ON media_sources (type, base_url)
   clears `secret_encrypted`, since nothing can use a deleted source again.
 - Changing a source's `base_url` needs a new credential in the same edit, so
   the stored one is never sent to a server it wasn't entered for.
+
+### Source item cache
+
+What BoopBox has learned about a source's items, so browsing stays cheap
+across restarts. ui_design.md "Seeding" describes how it's filled.
+
+```sql
+CREATE TABLE source_items (
+    source_id   INTEGER NOT NULL REFERENCES media_sources(id) ON DELETE CASCADE,
+    item_id     TEXT NOT NULL CHECK (length(item_id) BETWEEN 1 AND 64),  -- lowercased
+    type        TEXT NOT NULL CHECK (length(type) BETWEEN 1 AND 64),     -- the source's own type name
+    etag        TEXT CHECK (length(etag) <= 128),     -- box sets only
+    has_audio   INTEGER CHECK (has_audio IN (0, 1)),  -- box sets only
+    checked_at  TEXT,                                 -- when has_audio was probed
+    PRIMARY KEY (source_id, item_id)
+);
+
+CREATE TABLE source_seeds (
+    source_id        INTEGER PRIMARY KEY REFERENCES media_sources(id) ON DELETE CASCADE,
+    state            TEXT NOT NULL CHECK (state IN ('running', 'done', 'failed')),
+    started_at       TEXT NOT NULL,
+    finished_at      TEXT,
+    items_done       INTEGER NOT NULL DEFAULT 0 CHECK (items_done >= 0),
+    items_total      INTEGER CHECK (items_total >= 0),
+    retry_at         TEXT,  -- set while waiting on a throttled server
+    throttled_since  TEXT,  -- start of the current throttling streak
+    error            TEXT CHECK (length(error) <= 32)  -- an ErrorCode, when failed
+);
+```
+
+- Both are runtime state, not records: rows are hard-deleted and carry no
+  `created_by` or `updated_by`.
+- Sources are soft-deleted, so the cascade only covers a hard delete. The
+  soft delete removes the source's rows from both tables itself, and a change
+  of `base_url` removes its `source_items` rows, in the same transaction.
+- `source_seeds` has at most one row per source. Starting a seed replaces it.
+- `error` holds only an error code, never upstream detail.
 
 ## Slug mappings
 

@@ -90,7 +90,9 @@ def test_jellyfin_type():
     assert jellyfin is not None
     assert jellyfin.secret_required is True
     assert jellyfin.selectable is True
-    assert jellyfin.settings == (SettingField(key="user_id", max_length=64),)
+    assert jellyfin.settings == (
+        SettingField(key="user_id", max_length=64, required=True),
+    )
 
 
 def test_fake_is_registered_but_not_selectable():
@@ -107,7 +109,7 @@ def test_lists_selectable_types(client):
         {
             "name": "jellyfin",
             "secret_required": True,
-            "settings": [{"key": "user_id", "required": False, "max_length": 64}],
+            "settings": [{"key": "user_id", "required": True, "max_length": 64}],
         }
     ]
 

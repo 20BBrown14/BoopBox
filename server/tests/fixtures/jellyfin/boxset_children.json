@@ -1,0 +1,7 @@
+{
+  "Items": [
+    {"Name": "Eminem", "Id": "70ffb11c6c75e6864c9b841bf0de09db", "Type": "MusicAlbum", "IsFolder": true, "Artists": ["Lyrical Lemonade"], "AlbumArtist": "Lyrical Lemonade", "RunTimeTicks": 2661355210}
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

@@ -15,13 +15,14 @@ from app.db import sources as rows
 from app.db.engine import Database
 from app.db.sources import SourceRow
 from app.errors import ErrorCode
-from app.types.source import Source, SourceError
+from app.sources.cache import DbItemCache, ItemCache
+from app.types.source import MediaSource, SourceError
 from app.validation import clean, length_problem, require, single_line_problem
 
 log = logging.getLogger(__name__)
 
-# (row, decrypted credential or None, parsed settings) -> Source
-SourceBuilder = Callable[[SourceRow, str | None, dict], Source]
+# (row, decrypted credential or None, parsed settings, item cache) -> MediaSource
+SourceBuilder = Callable[[SourceRow, str | None, dict, ItemCache], MediaSource]
 
 SETTINGS_JSON_MAX = 4096
 
@@ -102,10 +103,10 @@ class SourceRegistry:
     def __init__(self, db: Database, keyring: Keyring) -> None:
         self._db = db
         self._keyring = keyring
-        self._cache: dict[int, tuple[tuple, Source]] = {}
-        self._retired: list[Source] = []
+        self._cache: dict[int, tuple[tuple, MediaSource]] = {}
+        self._retired: list[MediaSource] = []
 
-    async def get(self, source_id: int) -> Source:
+    async def get(self, source_id: int) -> MediaSource:
         """The source for a live, enabled row. Raises `SourceError`
         (source_unavailable) otherwise."""
         async with self._db.read() as conn:
@@ -135,9 +136,7 @@ class SourceRegistry:
             raise _unavailable(f"source {source_id} does not exist or is deleted")
         source = self._build(row)
         try:
-            checker = getattr(source, "check", None)
-            if checker is not None:
-                await checker()
+            await source.check()
         finally:
             closer = getattr(source, "aclose", None)
             if closer is not None:
@@ -147,7 +146,7 @@ class SourceRegistry:
         """The ciphertext for `media_sources.secret_encrypted`, bound to the id."""
         return self._keyring.encrypt(secret, source_aad(source_id))
 
-    def _build(self, row: SourceRow) -> Source:
+    def _build(self, row: SourceRow) -> MediaSource:
         source_id = row.id
         source_type = _TYPES.get(row.type)
         if source_type is None:
@@ -166,7 +165,7 @@ class SourceRegistry:
                 )
             except DecryptError as err:
                 raise _unavailable(f"source {source_id} credential: {err}") from err
-        return source_type.build(row, secret, options)
+        return source_type.build(row, secret, options, DbItemCache(self._db, source_id))
 
     async def aclose(self) -> None:
         for source in [*self._retired, *(s for _, s in self._cache.values())]:

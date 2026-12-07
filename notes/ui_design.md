@@ -13,6 +13,8 @@ are tracked in [deferred.md](deferred.md).
 - [Terminology](#terminology)
 - [List sorting](#list-sorting)
 - [Source adapters](#source-adapters)
+  - [Jellyfin queries](#jellyfin-queries)
+  - [Seeding](#seeding)
 - [Endpoints](#endpoints)
   - [Source types](#source-types)
   - [Sources](#sources)
@@ -138,8 +140,8 @@ order, which the adapter picks.
 ## Source adapters
 
 Each source type registers one adapter description with the source registry.
-Today `register_source_type(name, builder)` takes only a builder; it grows into
-a `SourceType`.
+Each source type registers one `SourceType` with the source registry through
+`register_source_type`.
 
 ```python
 @dataclass(frozen=True)
@@ -172,6 +174,12 @@ class Browser(Protocol):
 - **`BrowseNode`** is the shared shape every adapter returns:
   `id`, `title`, `subtitle` (artist or album, or null), `type`, `kind`,
   `browsable`.
+- **`BrowsePage`** is `{items, next_offset, truncated}`. `next_offset` is the
+  offset to ask for next, or null at the end. It's an upstream offset, so it
+  can be more than `offset + len(items)` when the adapter dropped nodes from a
+  page. `truncated` is true when the adapter stopped at a cap and there are
+  matches it can't page to (Jellyfin search). There's no `total`, because
+  neither filtered pages nor Jellyfin search have a correct one.
 - **`type`** is a fixed vocabulary the UI translates and draws icons for:
   `library`, `folder`, `artist`, `album`, `playlist`, `collection`, `track`.
   Adapters map their own types onto it and drop anything that can't be played
@@ -185,15 +193,146 @@ class Browser(Protocol):
   It backs re-checking entry health and refreshing cached titles.
 - **Errors** use the existing vocabulary. Upstream detail stays in
   `log_detail` and never reaches the client.
-- **Jellyfin mapping** (to be confirmed by a spike against a real server, task
-  10): media folders → `library`; `Folder` → `folder`; `MusicArtist` →
-  `artist` (browse only, since `members()` doesn't expand artists);
-  `MusicAlbum` → `album`; `Playlist` → `playlist`; `BoxSet` → `collection`;
-  `Audio` → `track`. Albums, playlists and box sets are `kind: collection` and
-  browsable. Tracks are `kind: item`.
 - **Settings validation.** The API validates `settings` against the type's
   fields: only known keys, required ones present, lengths within
   `max_length`, and the whole JSON within 4096 characters.
+
+### Jellyfin queries
+
+Found against Jellyfin 12.4.0 with an API key (task 10). The trimmed responses
+are in `server/tests/fixtures/jellyfin/`. The API spec is
+`.kiro/api_specs/jellyfin-openapi-stable(2).json`.
+
+**`user_id` is required.** An API key has no user, and several queries only
+work with a `userId`: `/UserViews`, `/Playlists/{id}/Items`, `/Items/{id}`,
+`GET /Playlists/{id}`, and the direct children of a playlist or box set. Without
+one, a playlist comes back sorted by name, not in playlist order, and no
+`sortBy` value fixes that. Every browse query sends `userId`,
+`enableImages=false` and `enableUserData=false`. Streaming still sends only
+the API key.
+
+| Need | Query | Notes |
+|------|-------|-------|
+| `check()` | `GET /System/Info`, then `GET /Users/{user_id}` | 401 for a bad or missing key; 400 for an unknown user id |
+| roots | `GET /UserViews?userId=` | keep `CollectionType` `music`, `playlists`, `boxsets`; drop the rest, including mixed libraries |
+| library, folder | `GET /Items?parentId=&userId=&startIndex=&limit=` | non-recursive; `TotalRecordCount` is right |
+| artist | `parentId=<artist>` first; if its total is 0, `albumArtistIds=<artist>&includeItemTypes=MusicAlbum&recursive=true` | see "Artists" |
+| album | `parentId=<album>` | tracks come back in disc and track order |
+| playlist | `GET /Playlists/{id}/Items?userId=&startIndex=&limit=` | playlist order |
+| box set | `parentId=<box set>&userId=` | direct members (albums, tracks) |
+| search | two unpaged queries, see "Search" | |
+| lookup | `GET /Items?ids=a,b,…&userId=` | missing ids are left out |
+
+- **Type mapping.** Root views → `library`; `Folder` → `folder`;
+  `MusicArtist` → `artist` (browse only); `MusicAlbum` → `album`; `Playlist`
+  → `playlist`; `BoxSet` → `collection`; `Audio` → `track`. Albums, playlists
+  and box sets are `kind: collection` and browsable. Tracks are `kind: item`.
+  The adapter drops every other type from a page itself.
+- **Don't filter children with `includeItemTypes`.** On a non-recursive
+  `parentId` query it makes Jellyfin search the whole subtree: the music
+  library returned 42 items instead of its 4 children.
+- **Artists.** An artist that has its own folder (`MusicArtist` with
+  `IsFolder: true`) has the same id as the artist entry, and `parentId` on it
+  returns the folder's contents. An artist that exists only in tags returns
+  nothing for `parentId`, so its albums come from `albumArtistIds`. The total
+  doesn't depend on the page, so every page takes the same branch.
+- **Subtitles.** Album: `AlbumArtist`. Track: `Artists` joined, then `Album`.
+  A track's `Album` is its file tag and can differ from the Jellyfin album it
+  sits in, since Jellyfin builds albums from folders.
+- **Movie box sets.** Box sets aren't music-only: almost all of the 161 on
+  the test server were movie collections, and no field or filter tells them
+  apart.
+  Box sets in search results and in a `boxsets` library are probed with
+  `parentId=<box set>&recursive=true&includeItemTypes=Audio&limit=0`, in
+  parallel, and dropped when `TotalRecordCount` is 0. The answer is cached
+  by box set id with its `Etag` (requested with `fields=Etag`), in the
+  persistent item cache described in [Seeding](#seeding). A cached answer is
+  used while the Etag matches. Adding a
+  track to a box set and removing it again changed the Etag both times.
+  Probing drops nodes, so `children()` keeps fetching upstream pages until it
+  has `limit` nodes or reaches the end, with no cap. Every request asks for
+  `limit` items. Once the page is full, `next_offset` points just past the
+  last item used, so the rest of that upstream page is read again next time;
+  its box set answers are cached by then.
+- **Search.** With `searchTerm`, Jellyfin builds results from about
+  3 × `limit` candidates: `TotalRecordCount` was 18 at `limit=6`, 30 at 10,
+  and the true 55 at 200. `startIndex` pages don't match slices of the full
+  list, and pages past 3 × `limit` are empty. Leaving out `limit` caps at 100.
+  `/Search/Hints` is no better. So search isn't paged:
+  - `searchTerm=&recursive=true&includeItemTypes=Audio,MusicAlbum,Playlist,MusicArtist&limit=500`
+  - `searchTerm=&recursive=true&includeItemTypes=BoxSet&fields=Etag&limit=100`,
+    then probed as above.
+  - Results are the music list followed by the kept box sets.
+    `next_offset` is null; `truncated` is true when either query returned
+    its full limit. A request with `offset > 0` returns an empty page.
+- **Lookup.** If an id isn't a GUID, Jellyfin ignores the `ids` filter and
+  returns the root folders. `lookup()` sends only 32-character hex ids and
+  treats the rest as missing. It checks each returned `Id` against the ids
+  asked for, and sends at most 100 ids per request.
+- **`members()`.** Playlists expand through `/Playlists/{id}/Items?userId=`,
+  paged until done, so they play in playlist order. Albums and box sets use
+  one `parentId=&recursive=true&includeItemTypes=Audio` query without
+  `userId`. On 12.4 that query already descends through a box set's albums.
+  The current two-level walk adds each album's tracks again, which plays them
+  twice, so the result is de-duplicated, keeping the first position.
+- **`user_id` and visibility.** Tested with an administrator and a user
+  without admin rights (`IsAdministrator: false`, 10 enabled folders, Music
+  among them). `userId` decides which views `/UserViews` returns, and so which
+  roots the picker offers. It doesn't limit what the API key can reach by id:
+  as the non-admin user, a `parentId` into an admin-only library returned all
+  36 items, and `ids=` lookups of those items found every one. Music,
+  playlist, box set and search results were the same for both users, since
+  both can see Music. The second earlier test user (`ca1d…`) turned out to
+  have `IsAdministrator: true`.
+- **No visible music is the same as no music.** Making sure the chosen user
+  can see the music is up to whoever enters `user_id`. When the user sees no
+  usable items, whether because none exist or because the user can't see
+  them, the adapter returns empty roots and pages, as for an empty server. It
+  isn't an error.
+
+### Seeding
+
+The goal is that the picker never shows an empty page while the server has
+music the BoopBox user can see. Probing box sets one by one is what makes that
+slow, so a background job fills the cache ahead of time.
+
+- **Item cache.** `source_items` (data_design.md "Source item cache") holds
+  every item's Jellyfin type and each box set's `(Etag, has_audio)`. It
+  survives restarts. A source's rows are cleared when it's deleted or its URL
+  changes, and kept when `user_id` or the credential changes, since neither
+  answer depends on the user. Types never expire: Jellyfin derives an id from
+  the type and the path. Box set answers are checked against the Etag
+  whenever a page includes the box set.
+- **What a seed does.** For each root view of the user, one recursive, paged
+  query (500 at a time) over
+  `Folder,MusicArtist,MusicAlbum,Playlist,BoxSet,Audio` with `fields=Etag`,
+  after a `limit=0` request per view for the totals. Every item's type is
+  stored. Each box set whose Etag isn't cached is probed for audio. A seed
+  runs at most 2 requests at once.
+- **When it runs.** After a source is created; after its URL, settings or
+  credential change; when it's enabled and its seed isn't `done`; on startup,
+  for every enabled live source whose seed is `running` or that has none; and
+  when someone presses Re-index. Disabling cancels the task and leaves the
+  seed `running`, so enabling resumes it. Deleting cancels it and removes the
+  seed row. There's no periodic refresh.
+- **Job tracking.** `source_seeds` holds one row per source: state (`running`,
+  `done`, `failed`), start and finish times, `items_done` and `items_total`,
+  `retry_at` while it waits on a throttled server, the start of the current
+  throttling streak, and the error code when it failed. A restart resumes
+  every `running` seed, waiting out a future `retry_at` first.
+- **Throttling.** Seed requests that get 429, 502, 503, 504 or a connection
+  error retry with backoff: 1 s, doubling, each wait at most 1 h. Without
+  `Retry-After`, a streak that's still failing 24 h after it started fails
+  the seed. With `Retry-After`, the seed waits at least that long and keeps
+  retrying indefinitely. The streak's start and the next retry time are
+  stored, so a restart neither hits the server early nor resets the 24 h.
+  Other statuses (400, 401, 403, 404) fail at once.
+- **Interactive requests** (picker, `members()` and `duration()` at boop
+  time, `open()`, `check()`) never wait long. A 429 or 503 with `Retry-After`
+  of 5 seconds or less waits once and retries once; anything else is
+  `source_unavailable`.
+- **Picker during a seed.** Browsing works as before. Pages whose box sets
+  aren't cached yet are slower, and their probes go into the same cache.
 
 ## Endpoints
 
@@ -220,10 +359,13 @@ keyed by type and field, so the server sends no display text.
 | PATCH | `/api/sources/{id}` | `sources.manage` | `name`, `base_url`, `settings`, `enabled`; a changed `base_url` needs `secret` too |
 | PUT | `/api/sources/{id}/secret` | `sources.manage` | `{secret}` (1-1024) replaces the credential; 204 |
 | POST | `/api/sources/{id}/check` | `sources.manage` | contacts the source; `{ok, code}` |
+| POST | `/api/sources/{id}/seed` | `sources.manage` | re-index; 202; a disabled source is `conflict` |
 | DELETE | `/api/sources/{id}` | `sources.manage` | soft delete, clearing the credential; 204 |
 
 - `SourceOut`: `id`, `type`, `name`, `base_url`, `settings`, `enabled`,
   `secret_set`, `entry_count` (live entries on live mappings that use it),
+  `seed` (`{state, started_at, finished_at, items_done, items_total,
+  retry_at, error}` or null; see [Seeding](#seeding)),
   `created_at`, `updated_at`. The credential is never returned.
 - A taken name (by `name_key`) is `conflict` on `name`. A taken
   `(type, base_url)` is `conflict` on `base_url`.
@@ -256,10 +398,18 @@ keyed by type and field, so the server sends no display text.
 - `parent=<id>`: that node's children. `search=<text>`: matches across the
   source. Both together is `invalid_request`.
 - `search` is 1-100 characters after cleaning.
-- Response: `BrowsePage {items: BrowseNode[], total, limit, offset}`. `total`
-  can be null when the source doesn't report one.
-- A disabled or deleted source is `source_unavailable`. So is an unreachable
-  one, with the same status the stream route uses.
+- Response: `BrowsePage {items: BrowseNode[], next_offset, truncated}`. The UI
+  asks for the next page with `offset=next_offset`, and shows "Load more"
+  only while it isn't null. A page can hold fewer than `limit` items without
+  being the last.
+- When `truncated` is true, the picker says there are more matches than it
+  can show and asks for more words.
+- A source id that doesn't exist or is deleted is `not_found` (404), as on the
+  other source routes. A disabled source is `source_unavailable`, and so is
+  an unreachable one, with the same status the stream route uses (502). A
+  `parent` the source can't find is `item_unavailable` (404).
+- `parent` is 1-256 characters on one line and goes to the adapter as an
+  opaque string. Roots ignore `limit` and `offset`.
 
 ### Mappings
 
@@ -392,7 +542,10 @@ Drawer sections:
 - **Enable/disable:** a switch that saves on toggle, with help text saying a
   disabled source isn't used for playback and its entries are skipped.
   Disabling confirms first and says how many entries will be skipped;
-  enabling doesn't.
+  enabling doesn't. The same Status section shows indexing: progress while a
+  seed runs, the retry time while it waits on a throttled server, when it
+  finished, or that it failed. A Re-index button starts it again. While a
+  seed runs, the drawer refetches the source every 2 seconds.
 - **Danger zone:** delete. The confirm names the source and says how many
   entries will stop playing.
 
@@ -445,7 +598,9 @@ A modal opened from the entries section.
   an Add button; browsable nodes open on click. Already-added nodes show
   "Added".
 - The picker adds to the draft and stays open, so several entries can be added
-  in one go. Pages load with "Load more".
+  in one go. Pages load with "Load more", driven by `next_offset`. Search
+  isn't paged on Jellyfin, so a search shows one list and, when `truncated`
+  is true, a note asking for more words.
 
 ### Tags screen
 
@@ -521,7 +676,8 @@ Each step ends with its tests passing. Task files are in
    `ResponsiveList`.
 2. **Sources.** Source type metadata, repository, routes, screens.
 3. **Browsing.** `Browser` protocol, Jellyfin adapter (after a spike against a
-   real server), browse route.
+   real server), the persistent item cache, page filling and retries,
+   background seeding and its status in the drawer, browse route.
 4. **Mappings.** Repository, create, save, delete, check, write-tag routes;
    list, editor, entries, picker.
 5. **Tags.** Repository, routes, screen and Set up.
@@ -530,9 +686,7 @@ Each step ends with its tests passing. Task files are in
 
 ## Open questions
 
-- **Jellyfin browse queries.** Which endpoints list libraries and an artist's
-  albums with only an API key, and whether `user_id` changes what's visible.
-  Settled by the spike in task 10.
-- **Playlists in `members()`.** Whether `parentId=<playlist>` returns a
-  playlist's tracks in Jellyfin, or `members()` needs `/Playlists/{id}/Items`.
-  Checked in the same spike.
+- **Jellyfin browse queries.** Settled by task 10; see
+  [Jellyfin queries](#jellyfin-queries).
+- **Playlists in `members()`.** Settled by task 10: `/Playlists/{id}/Items`
+  with `userId`, for playlist order.

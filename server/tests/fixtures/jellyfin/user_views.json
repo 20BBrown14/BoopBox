@@ -1,0 +1,11 @@
+{
+  "Items": [
+    {"Name": "Movies", "Id": "f137a2dd21bbc1b99aa5c0f6bf02a805", "Type": "CollectionFolder", "CollectionType": "movies", "IsFolder": true},
+    {"Name": "Shows", "Id": "a656b907eb3a73532e40e44b968d0225", "Type": "CollectionFolder", "CollectionType": "tvshows", "IsFolder": true},
+    {"Name": "Music", "Id": "7e64e319657a9516ec78490da03edccb", "Type": "CollectionFolder", "CollectionType": "music", "IsFolder": true},
+    {"Name": "Collections", "Id": "9d7ad6afe9afa2dab1a2f6e00ad28fa6", "Type": "CollectionFolder", "CollectionType": "boxsets", "IsFolder": true},
+    {"Name": "Playlists", "Id": "57643c0e21dfc91db64900153d4c6876", "Type": "UserView", "CollectionType": "playlists", "IsFolder": true}
+  ],
+  "TotalRecordCount": 5,
+  "StartIndex": 0
+}

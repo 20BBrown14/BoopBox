@@ -1,0 +1,12 @@
+{
+  "Items": [
+    {"Name": "The Wheels on the Bus", "Id": "ad99abeac9668ec429901cca8df982a2", "Type": "Audio", "IsFolder": false, "Artists": ["Nursery Rhymes Band"], "AlbumArtist": "Nursery Rhymes Band", "Album": "Nursery Rhymes Classics", "AlbumId": "e7c3895ebe73785a7b73490a51920dd8", "RunTimeTicks": 1080240000},
+    {"Name": "The Countdown Kids", "Id": "78b5e661900a74bfeb1337ed4e5f0e65", "Type": "MusicArtist", "RunTimeTicks": 2400000000},
+    {"Name": "The Wiggles", "Id": "820bbdb261e7c30e5067df951d54cd96", "Type": "MusicArtist", "IsFolder": true, "RunTimeTicks": 2746115000},
+    {"Name": "The Wiggles Nursery Rhymes", "Id": "e7c3895ebe73785a7b73490a51920dd8", "Type": "MusicAlbum", "IsFolder": true, "Artists": ["Super Simple Songs", "Mother Goose Club", "The Wiggles"], "AlbumArtist": "Super Simple Songs", "RunTimeTicks": 24195119999},
+    {"Name": "Ms Rachel - Wheels on the Bus Song [_A2AXZkqEP4]", "Id": "0754cfbf86c1a7b39deb902bc17a2ee1", "Type": "Audio", "IsFolder": false, "Artists": [], "RunTimeTicks": 1395875000},
+    {"Name": "test_playlist", "Id": "d9565cb187bfbfd926bc1306d12cc7b6", "Type": "Playlist", "IsFolder": true, "RunTimeTicks": 2779680000}
+  ],
+  "TotalRecordCount": 6,
+  "StartIndex": 0
+}

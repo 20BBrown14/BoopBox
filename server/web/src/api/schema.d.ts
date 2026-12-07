@@ -377,6 +377,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/{source_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Source
+         * @description Roots without `parent` or `search`; one of them otherwise. Roots come
+         *     back in one page and ignore `limit` and `offset`.
+         */
+        get: operations["browse_source_api_sources__source_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources/{source_id}/secret": {
         parameters: {
             query?: never;
@@ -388,6 +409,26 @@ export interface paths {
         /** Replace Secret */
         put: operations["replace_secret_api_sources__source_id__secret_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reseed Source
+         * @description Re-index: starts the seed over. The item cache is kept.
+         */
+        post: operations["reseed_source_api_sources__source_id__seed_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -585,6 +626,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BrowseNodeOut */
+        BrowseNodeOut: {
+            /** Browsable */
+            browsable: boolean;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: ("item" | "collection") | null;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "library" | "folder" | "artist" | "album" | "playlist" | "collection" | "track";
+        };
+        /** BrowsePageOut */
+        BrowsePageOut: {
+            /** Items */
+            items: components["schemas"]["BrowseNodeOut"][];
+            /** Next Offset */
+            next_offset: number | null;
+            /** Truncated */
+            truncated: boolean;
+        };
         /** CheckOut */
         CheckOut: {
             code: components["schemas"]["ErrorCode"] | null;
@@ -782,6 +850,25 @@ export interface components {
             /** Secret */
             secret: string;
         };
+        /** SeedOut */
+        SeedOut: {
+            error: components["schemas"]["ErrorCode"] | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Items Done */
+            items_done: number;
+            /** Items Total */
+            items_total: number | null;
+            /** Retry At */
+            retry_at: string | null;
+            /** Started At */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed";
+        };
         /** SessionOut */
         SessionOut: {
             /** Must Change Password */
@@ -872,6 +959,7 @@ export interface components {
             name: string;
             /** Secret Set */
             secret_set: boolean;
+            seed: components["schemas"]["SeedOut"] | null;
             /** Settings */
             settings: {
                 [key: string]: string;
@@ -1842,6 +1930,42 @@ export interface operations {
             };
         };
     };
+    browse_source_api_sources__source_id__items_get: {
+        parameters: {
+            query?: {
+                parent?: string | null;
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowsePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     replace_secret_api_sources__source_id__secret_put: {
         parameters: {
             query?: never;
@@ -1863,6 +1987,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reseed_source_api_sources__source_id__seed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
             };
             /** @description Validation Error */
             422: {

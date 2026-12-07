@@ -20,6 +20,7 @@ from app.ota import OtaPolicy
 from app.routes import api_router, firmware_router, stream_router
 from app.routes.web import mount_web
 from app.settings import SettingError
+from app.sources.seeder import SourceSeeder
 from app.startup import StartupError, start
 
 logger = logging.getLogger(__name__)
@@ -48,9 +49,13 @@ async def lifespan(app: FastAPI):
     app.state.ota_policy = OtaPolicy(app.state.firmware, services.settings, mqtt)
     mqtt.on_version_reply = app.state.ota_policy.on_version_reply
     mqtt.start()
+    seeder = SourceSeeder(services.db, services.sources)
+    app.state.seeder = seeder
+    await seeder.start()
 
     yield
 
+    await seeder.stop()
     await mqtt.stop()  # must stop before the database closes
     await services.aclose()
 

@@ -25,6 +25,7 @@ SOURCE_FIELDS = {
     "enabled",
     "secret_set",
     "entry_count",
+    "seed",
     "created_at",
     "updated_at",
 }
@@ -155,10 +156,12 @@ def test_create(client, env):
         "enabled": True,
         "secret_set": True,
         "entry_count": 0,
+        "seed": None,
         "created_at": "",
         "updated_at": "",
     }
     assert API_KEY not in r.text
+    assert client.seeder.calls == [("request", body["id"])]
 
 
 def test_the_credential_is_bound_to_the_new_id(client, env):
@@ -210,11 +213,13 @@ def test_settings_must_be_strings(client):
     _assert_error(r, 422, "invalid_request", "settings.user_id")
 
 
-def test_settings_default_to_empty(client):
+@pytest.mark.parametrize("settings", [None, {}, {"user_id": "  "}])
+def test_jellyfin_needs_a_user_id(client, settings):
     body = {k: v for k, v in NEW_SOURCE.items() if k != "settings"}
+    if settings is not None:
+        body["settings"] = settings
     r = client.post("/api/sources", json=body, headers=owner_headers(client))
-    assert r.status_code == 201
-    assert r.json()["settings"] == {}
+    _assert_error(r, 422, "invalid_request", "settings.user_id")
 
 
 @pytest.mark.parametrize(
@@ -304,13 +309,13 @@ def test_update_fields(client, created):
     headers, source_id = created
     r = client.patch(
         f"/api/sources/{source_id}",
-        json={"name": " Den ", "settings": {}, "enabled": False},
+        json={"name": " Den ", "settings": {"user_id": "u2"}, "enabled": False},
         headers=headers,
     )
     assert r.status_code == 200, r.text
     assert (r.json()["name"], r.json()["settings"], r.json()["enabled"]) == (
         "Den",
-        {},
+        {"user_id": "u2"},
         False,
     )
     assert r.json()["base_url"] == "http://jf.local:8096"
@@ -370,6 +375,7 @@ def test_a_new_url_with_a_credential_saves_both(client, created, env):
         ({"name": None}, "name"),
         ({"base_url": "ftp://jf"}, "base_url"),
         ({"settings": {"nope": "x"}}, "settings.nope"),
+        ({"settings": {}}, "settings.user_id"),
         ({"enabled": None}, "enabled"),
         ({"secret": "a\nb"}, "secret"),
     ],
@@ -475,7 +481,7 @@ def checked():
     built: list[_Checked] = []
     outcome: dict = {"failure": None}
 
-    def build(row, secret, options):
+    def build(row, secret, options, cache):
         source = _Checked(outcome["failure"])
         built.append(source)
         return source
@@ -515,3 +521,126 @@ def test_check_reports_a_build_failure(client):
 def test_check_unknown_is_not_found(client):
     r = client.post("/api/sources/999/check", headers=owner_headers(client))
     _assert_error(r, 404, "not_found")
+
+
+# Seeding
+
+
+@pytest.mark.parametrize(
+    ("body", "calls"),
+    [
+        ({"name": "Den"}, []),
+        ({"settings": {"user_id": "u1"}}, []),
+        ({"settings": {"user_id": "u2"}}, [("request", 1)]),
+        ({"base_url": "http://elsewhere", "secret": NEW_KEY}, [("request", 1)]),
+        ({"secret": NEW_KEY}, [("request", 1)]),
+        ({"enabled": False}, [("pause", 1)]),
+        ({"enabled": True}, []),
+    ],
+)
+def test_update_triggers(client, created, body, calls):
+    headers, source_id = created
+    client.seeder.calls.clear()
+    r = client.patch(f"/api/sources/{source_id}", json=body, headers=headers)
+    assert r.status_code == 200, r.text
+    assert client.seeder.calls == calls
+
+
+def test_enabling_resumes_and_disabling_with_a_change_pauses(client, created):
+    headers, source_id = created
+    client.patch(f"/api/sources/{source_id}", json={"enabled": False}, headers=headers)
+    client.seeder.calls.clear()
+    client.patch(f"/api/sources/{source_id}", json={"enabled": True}, headers=headers)
+    assert client.seeder.calls == [("enabled", source_id)]
+
+    client.seeder.calls.clear()
+    client.patch(
+        f"/api/sources/{source_id}",
+        json={"enabled": False, "settings": {"user_id": "u9"}},
+        headers=headers,
+    )
+    assert client.seeder.calls == [("request", source_id), ("pause", source_id)]
+
+
+def test_replacing_the_secret_and_deleting_trigger(client, created):
+    headers, source_id = created
+    client.seeder.calls.clear()
+    client.put(
+        f"/api/sources/{source_id}/secret", json={"secret": NEW_KEY}, headers=headers
+    )
+    client.delete(f"/api/sources/{source_id}", headers=headers)
+    assert client.seeder.calls == [("request", source_id), ("forget", source_id)]
+
+
+def test_a_failed_write_triggers_nothing(client, created):
+    headers, source_id = created
+    client.seeder.calls.clear()
+    r = client.patch(
+        f"/api/sources/{source_id}",
+        json={"base_url": "http://elsewhere"},
+        headers=headers,
+    )
+    assert r.status_code == 422
+    assert client.seeder.calls == []
+
+
+def test_reseed(client, created):
+    headers, source_id = created
+    client.seeder.calls.clear()
+    r = client.post(f"/api/sources/{source_id}/seed", headers=headers)
+    assert r.status_code == 202, r.text
+    assert set(r.json()) == SOURCE_FIELDS
+    assert client.seeder.calls == [("request", source_id)]
+
+
+def test_reseed_needs_an_enabled_source(client, created):
+    headers, source_id = created
+    client.patch(f"/api/sources/{source_id}", json={"enabled": False}, headers=headers)
+    client.seeder.calls.clear()
+    r = client.post(f"/api/sources/{source_id}/seed", headers=headers)
+    _assert_error(r, 409, "conflict")
+    assert client.seeder.calls == []
+
+
+def test_reseed_needs_sources_manage(client, created):
+    _, source_id = created
+    r = client.post(
+        f"/api/sources/{source_id}/seed",
+        headers=member_headers(client, "mappings.edit"),
+    )
+    _assert_error(r, 403, "forbidden")
+
+
+def test_reseed_unknown_is_not_found(client):
+    r = client.post("/api/sources/999/seed", headers=owner_headers(client))
+    _assert_error(r, 404, "not_found")
+
+
+def test_the_seed_is_in_detail_and_list(client, created):
+    headers, source_id = created
+    run_sql(
+        client.db_path,
+        "INSERT INTO source_seeds (source_id, state, started_at, items_done, "
+        "items_total, retry_at, throttled_since) VALUES (?, 'running', ?, 5, 9, ?, ?)",
+        (
+            source_id,
+            "2026-11-21T10:00:00.000Z",
+            "2026-11-21T11:00:00.000Z",
+            "2026-11-21T10:30:00.000Z",
+        ),
+    )
+    expected = {
+        "state": "running",
+        "started_at": "2026-11-21T10:00:00.000Z",
+        "finished_at": None,
+        "items_done": 5,
+        "items_total": 9,
+        "retry_at": "2026-11-21T11:00:00.000Z",
+        "error": None,
+    }
+    assert (
+        client.get(f"/api/sources/{source_id}", headers=headers).json()["seed"]
+        == expected
+    )
+    listed = client.get("/api/sources", headers=headers).json()["items"]
+    assert [s["seed"] for s in listed] == [expected]
