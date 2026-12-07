@@ -16,7 +16,7 @@ register_source_type(
     SourceType(
         name="jellyfin",
         build=_build_jellyfin,
-        settings=(SettingField(key="user_id", max_length=64),),
+        settings=(SettingField(key="user_id", max_length=64, required=True),),
         secret_required=True,
         selectable=True,
     )

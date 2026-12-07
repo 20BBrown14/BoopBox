@@ -20,7 +20,7 @@ UI can render the form, per ui_design.md "Source adapters".
   `encode_settings`, so non-ASCII counts once) is at most 4096 characters.
   Problems raise `invalid_request` on `settings.<key>`, or on `settings` for
   the total.
-- Jellyfin: `user_id` (optional, 64), `secret_required=True`,
+- Jellyfin: `user_id` (required since task 10, 64), `secret_required=True`,
   `selectable=True`. Fake: `selectable=False`.
 - `app/routes/api/source_types.py`: `GET /api/source-types`
   (`sources.manage`) returning the selectable types as a plain list (not

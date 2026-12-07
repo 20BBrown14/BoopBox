@@ -1,0 +1,10 @@
+{
+  "Items": [
+    {"Name": "Eminem", "Id": "70ffb11c6c75e6864c9b841bf0de09db", "Type": "MusicAlbum", "IsFolder": true, "Artists": ["Lyrical Lemonade"], "AlbumArtist": "Lyrical Lemonade", "RunTimeTicks": 2661355210},
+    {"Name": "tts", "Id": "8646e889b69e056261bab12a7a1eb06c", "Type": "Folder", "IsFolder": true},
+    {"Name": "The Wiggles", "Id": "820bbdb261e7c30e5067df951d54cd96", "Type": "MusicArtist", "IsFolder": true, "RunTimeTicks": 2746115000},
+    {"Name": "The Wiggles Nursery Rhymes", "Id": "e7c3895ebe73785a7b73490a51920dd8", "Type": "MusicAlbum", "IsFolder": true, "Artists": ["Super Simple Songs", "Mother Goose Club", "The Wiggles"], "AlbumArtist": "Super Simple Songs", "RunTimeTicks": 24195119999}
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}

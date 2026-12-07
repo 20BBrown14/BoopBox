@@ -10,7 +10,9 @@ The picker modal from ui_design.md "Item picker".
 
 - `ItemPicker`: source select (last used kept in component state for the
   session), debounced search, browse with breadcrumb, "Load more" paging via
-  `useInfiniteQuery`.
+  `useInfiniteQuery` with `getNextPageParam` returning `next_offset`. A short
+  page doesn't mean the end. When a search page has `truncated`, a note says
+  there are more matches than shown and asks for more words.
 - Rows: type icon, title, subtitle; Add for nodes with a `kind`; open for
   browsable ones; "Added" when the draft already holds that source and item.
 - Add appends `{source_id, item, kind, title}` to the draft and keeps the
@@ -21,8 +23,8 @@ The picker modal from ui_design.md "Item picker".
 
 ## Tests
 
-Search, browse and breadcrumb; add and already-added; replace mode; source
-unavailable message.
+Search, browse and breadcrumb; "Load more" after a short page; the truncated
+note; add and already-added; replace mode; source unavailable message.
 
 ## Review focus
 

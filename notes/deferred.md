@@ -48,6 +48,9 @@ ship.
 - **Artist entries.** Artists are browse-only because `members()` doesn't
   expand them.
 - **Drag-and-drop entry reordering.** Up and down buttons for now.
+- **Periodic re-indexing of sources.** A seed runs when a source is added or
+  changed, and on Re-index. Types never change and box set answers are checked
+  against their Etag, so no schedule is planned.
 
 ### Server settings
 

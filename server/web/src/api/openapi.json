@@ -1,6 +1,104 @@
 {
   "components": {
     "schemas": {
+      "BrowseNodeOut": {
+        "properties": {
+          "browsable": {
+            "title": "Browsable",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "item",
+                  "collection"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "library",
+              "folder",
+              "artist",
+              "album",
+              "playlist",
+              "collection",
+              "track"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "type",
+          "kind",
+          "browsable"
+        ],
+        "title": "BrowseNodeOut",
+        "type": "object"
+      },
+      "BrowsePageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BrowseNodeOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_offset",
+          "truncated"
+        ],
+        "title": "BrowsePageOut",
+        "type": "object"
+      },
       "CheckOut": {
         "properties": {
           "code": {
@@ -612,6 +710,81 @@
         "title": "SecretOut",
         "type": "object"
       },
+      "SeedOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "items_done": {
+            "title": "Items Done",
+            "type": "integer"
+          },
+          "items_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items Total"
+          },
+          "retry_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry At"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "started_at",
+          "finished_at",
+          "items_done",
+          "items_total",
+          "retry_at",
+          "error"
+        ],
+        "title": "SeedOut",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "must_change_password": {
@@ -849,6 +1022,16 @@
             "title": "Secret Set",
             "type": "boolean"
           },
+          "seed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "settings": {
             "additionalProperties": {
               "type": "string"
@@ -874,6 +1057,7 @@
           "enabled",
           "secret_set",
           "entry_count",
+          "seed",
           "created_at",
           "updated_at"
         ],
@@ -2326,6 +2510,101 @@
         "summary": "Check Source"
       }
     },
+    "/api/sources/{source_id}/items": {
+      "get": {
+        "description": "Roots without `parent` or `search`; one of them otherwise. Roots come\nback in one page and ignore `limit` and `offset`.",
+        "operationId": "browse_source_api_sources__source_id__items_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "parent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowsePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Browse Source"
+      }
+    },
     "/api/sources/{source_id}/secret": {
       "put": {
         "operationId": "replace_secret_api_sources__source_id__secret_put",
@@ -2366,6 +2645,46 @@
           }
         },
         "summary": "Replace Secret"
+      }
+    },
+    "/api/sources/{source_id}/seed": {
+      "post": {
+        "description": "Re-index: starts the seed over. The item cache is kept.",
+        "operationId": "reseed_source_api_sources__source_id__seed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reseed Source"
       }
     },
     "/api/users": {

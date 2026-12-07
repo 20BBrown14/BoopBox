@@ -18,6 +18,10 @@ export type SourceSort = components["schemas"]["SourceSort"];
 export type SourceType = components["schemas"]["SourceTypeOut"];
 export type SettingField = components["schemas"]["SettingFieldOut"];
 export type CheckResult = components["schemas"]["CheckOut"];
+export type Seed = components["schemas"]["SeedOut"];
+
+/** How often an open source is refetched while its seed runs. */
+export const SEED_POLL_MS = 2000;
 
 const sourcePath = (id: number) => ({ params: { path: { source_id: id } } });
 
@@ -57,6 +61,8 @@ export function useSource(id: number) {
     queryKey: queryKeys.sources.detail(id),
     queryFn: async () =>
       bodyOf(await api.GET("/api/sources/{source_id}", sourcePath(id))),
+    refetchInterval: (query) =>
+      query.state.data?.seed?.state === "running" ? SEED_POLL_MS : false,
   });
 }
 
@@ -106,6 +112,20 @@ export function useCheckSource(id: number) {
   return useMutation({
     mutationFn: async () =>
       bodyOf(await api.POST("/api/sources/{source_id}/check", sourcePath(id))),
+  });
+}
+
+export function useReseedSource(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      bodyOf(await api.POST("/api/sources/{source_id}/seed", sourcePath(id))),
+    onSuccess: (source) => {
+      queryClient.setQueryData(queryKeys.sources.detail(id), source);
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.sources.all,
+      });
+    },
   });
 }
 

@@ -2,12 +2,13 @@ import json
 import unicodedata
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Select, func, insert, select, update
+from sqlalchemy import ColumnElement, Select, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.db import source_items
 from app.db.sorting import Sort, apply_sort
-from app.db.tables import mapping_entries
+from app.db.tables import mapping_entries, source_seeds
 from app.db.tables import media_sources as t
 
 
@@ -233,19 +234,28 @@ async def update_source(
         if taken is not None:
             raise taken from err
         raise
+    if "base_url" in values:
+        # A different server: nothing learned about the old one applies.
+        await source_items.clear(conn, source_id)
 
 
 async def soft_delete(
     conn: AsyncConnection, source_id: int, actor: int, now: str
 ) -> bool:
-    """Also drops the credential: nothing can use a deleted source again.
-    Entries stay and fail as source unavailable."""
+    """Also drops the credential, the item cache and the seed: nothing can use
+    a deleted source again. Entries stay and fail as source unavailable."""
     result = await conn.execute(
         update(t)
         .where(t.c.id == source_id, t.c.deleted_at.is_(None))
         .values(secret_encrypted=None, deleted_at=now, deleted_by=actor)
     )
-    return result.rowcount == 1
+    if result.rowcount != 1:
+        return False
+    await source_items.clear(conn, source_id)
+    await conn.execute(
+        delete(source_seeds).where(source_seeds.c.source_id == source_id)
+    )
+    return True
 
 
 async def set_secret(

@@ -1,0 +1,9 @@
+{
+  "Items": [
+    {"Name": "The Accountant Collection", "Id": "07355a4c555138eced15536e648d8095", "Type": "BoxSet", "IsFolder": true, "Etag": "7a08287f5ce52603631b5b2bcdd38167"},
+    {"Name": "Air Bud Collection", "Id": "0e450adfb2be7eeede76e965701343c5", "Type": "BoxSet", "IsFolder": true, "Etag": "22c7886fbe06dd2bd7cb0f6e079f949e"},
+    {"Name": "test_collection", "Id": "badb9717a8d1b377c858bda2da285a34", "Type": "BoxSet", "IsFolder": true, "Etag": "46548e8631d89c404c681cfb263dee71"}
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}

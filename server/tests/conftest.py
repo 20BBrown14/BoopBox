@@ -43,10 +43,32 @@ def env(tmp_path, monkeypatch):
     get_env.cache_clear()
 
 
+class RecordingSeeder:
+    """Stands in for `SourceSeeder` in API tests, so routes never start real
+    background jobs. `calls` lists (method, source_id)."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int]] = []
+
+    async def request(self, source_id: int) -> None:
+        self.calls.append(("request", source_id))
+
+    async def enabled(self, source_id: int) -> None:
+        self.calls.append(("enabled", source_id))
+
+    async def pause(self, source_id: int) -> None:
+        self.calls.append(("pause", source_id))
+
+    async def forget(self, source_id: int) -> None:
+        self.calls.append(("forget", source_id))
+
+
 @pytest.fixture
 def client(env):
     with TestClient(create_app()) as c:
         c.db_path = env.db_path
+        c.seeder = RecordingSeeder()
+        c.app.state.seeder = c.seeder
         yield c
 
 

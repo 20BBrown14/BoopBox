@@ -288,6 +288,46 @@ media_sources = _table(
     autoincrement=True,
 )
 
+
+def _source_fk(**column) -> Column:
+    return Column(
+        "source_id",
+        Integer,
+        ForeignKey("media_sources.id", ondelete="CASCADE"),
+        nullable=False,
+        **column,
+    )
+
+
+# Runtime cache of what a source's items are; see data_design.md.
+source_items = _table(
+    "source_items",
+    _source_fk(primary_key=True),
+    Column(
+        "item_id",
+        Text,
+        CheckConstraint("length(item_id) BETWEEN 1 AND 64"),
+        primary_key=True,
+    ),
+    _text("type", "length(type) BETWEEN 1 AND 64", nullable=False),
+    _text("etag", "length(etag) <= 128"),
+    _int("has_audio", "has_audio IN (0, 1)"),
+    _ts("checked_at", nullable=True),
+)
+
+source_seeds = _table(
+    "source_seeds",
+    _source_fk(primary_key=True),
+    _text("state", "state IN ('running', 'done', 'failed')", nullable=False),
+    _ts("started_at"),
+    _ts("finished_at", nullable=True),
+    _int("items_done", "items_done >= 0", nullable=False, default=0),
+    _int("items_total", "items_total >= 0"),
+    _ts("retry_at", nullable=True),
+    _ts("throttled_since", nullable=True),
+    _text("error", "length(error) <= 32"),
+)
+
 settings = _table(
     "settings",
     Column(

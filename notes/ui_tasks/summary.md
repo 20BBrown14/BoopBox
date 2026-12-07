@@ -34,10 +34,14 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 07 | Sources routes | 2 | 05, 06 | M |
 | [x] | 08 | Sources list and Add modal | 2 | 04, 07 | M |
 | [x] | 09 | Source drawer | 2 | 08 | M |
-| [ ] | 10 | Spike: Jellyfin browse queries | 3 Browsing | — | S |
-| [ ] | 11 | `Browser` protocol and the fake adapter | 3 | 05 | S |
-| [ ] | 12 | Jellyfin browser | 3 | 10, 11 | M |
-| [ ] | 13 | `GET /api/sources/{id}/items` | 3 | 07, 11 | S |
+| [x] | 10 | Spike: Jellyfin browse queries | 3 Browsing | — | S |
+| [x] | 11 | `Browser` protocol and the fake adapter | 3 | 05 | S |
+| [x] | 12 | Jellyfin browser | 3 | 10, 11 | M |
+| [x] | 12a | Persistent source item cache | 3 | 12 | M |
+| [x] | 12b | Filling pages and retrying throttled requests | 3 | 12a | M |
+| [x] | 12c | Background seeding | 3 | 12b | M |
+| [x] | 12d | Index status in the source drawer | 3 | 12c, 09 | S |
+| [x] | 13 | `GET /api/sources/{id}/items` | 3 | 07, 11 | S |
 | [ ] | 14 | Mappings read repository | 4 Mappings | 01 | M |
 | [ ] | 15 | Mappings read routes | 4 | 14 | S |
 | [ ] | 16 | `POST /api/mappings` | 4 | 15 | M |

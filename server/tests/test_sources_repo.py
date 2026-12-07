@@ -196,6 +196,51 @@ async def test_soft_delete_drops_the_credential(services, db_path):
         assert await sources.get(conn, 1) is None
 
 
+def _cache_rows(db_path, source_id):
+    items = query(
+        db_path, f"SELECT count(*) FROM source_items WHERE source_id = {source_id}"
+    )
+    seeds = query(
+        db_path, f"SELECT count(*) FROM source_seeds WHERE source_id = {source_id}"
+    )
+    return items[0][0], seeds[0][0]
+
+
+def _fill_cache(db_path, source_id):
+    run_sql(
+        db_path,
+        "INSERT INTO source_items (source_id, item_id, type) VALUES (?, 'a', 'Audio')",
+        (source_id,),
+    )
+    run_sql(
+        db_path,
+        "INSERT INTO source_seeds (source_id, state, started_at) VALUES (?, 'done', ?)",
+        (source_id, NOW),
+    )
+
+
+async def test_soft_delete_clears_the_item_cache_and_seed(services, db_path):
+    add_source(db_path, 1)
+    add_source(db_path, 2)
+    _fill_cache(db_path, 1)
+    _fill_cache(db_path, 2)
+    async with services.db.write() as conn:
+        await sources.soft_delete(conn, 1, ADMIN, NOW)
+    assert _cache_rows(db_path, 1) == (0, 0)
+    assert _cache_rows(db_path, 2) == (1, 1)
+
+
+async def test_only_a_url_change_clears_the_item_cache(services, db_path):
+    add_source(db_path, 1)
+    _fill_cache(db_path, 1)
+    await _update(
+        services, 1, name="Renamed", settings='{"user_id":"u2"}', enabled=False
+    )
+    assert _cache_rows(db_path, 1) == (1, 1)
+    await _update(services, 1, base_url="http://elsewhere")
+    assert _cache_rows(db_path, 1) == (0, 1)
+
+
 async def test_set_secret_stamps_the_actor(services, db_path):
     add_source(db_path, 1)
     add_source(db_path, 2, deleted=True)

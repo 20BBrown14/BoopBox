@@ -119,13 +119,48 @@ async def test_refuses_newer_database(engine, db_path):
         await prepare_database(engine)
 
 
-async def test_refuses_older_database_without_migration(engine, db_path):
+async def test_refuses_older_database_without_migration(engine, db_path, monkeypatch):
     await prepare_database(engine)
     conn = _open(db_path)
     conn.execute("UPDATE schema_info SET version = ?", (SCHEMA_VERSION - 1,))
     conn.close()
+    monkeypatch.delitem(migrate.MIGRATIONS, SCHEMA_VERSION)
     with pytest.raises(SchemaError, match="no migration"):
         await prepare_database(engine)
+
+
+def _schema_sql(db_path) -> list[tuple[str, str]]:
+    conn = _open(db_path)
+    rows = conn.execute(
+        "SELECT name, sql FROM sqlite_schema "
+        "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY name"
+    ).fetchall()
+    conn.close()
+    return rows
+
+
+async def test_version_1_migrates_to_the_same_schema(tmp_path):
+    fresh_path = str(tmp_path / "fresh.db")
+    fresh = create_db_engine(fresh_path)
+    await prepare_database(fresh)
+    await fresh.dispose()
+
+    old_path = str(tmp_path / "old.db")
+    old = create_db_engine(old_path)
+    await prepare_database(old)
+    conn = _open(old_path)
+    conn.executescript(
+        "DROP TABLE source_seeds; DROP TABLE source_items; "
+        "UPDATE schema_info SET version = 1;"
+    )
+    conn.close()
+    await prepare_database(old)
+    await old.dispose()
+
+    conn = _open(old_path)
+    assert _scalar(conn, "SELECT version FROM schema_info") == SCHEMA_VERSION == 2
+    conn.close()
+    assert _schema_sql(old_path) == _schema_sql(fresh_path)
 
 
 async def test_migration_runs_and_bumps_version(engine, db_path, monkeypatch):
@@ -262,7 +297,42 @@ REJECTED = {
         f"created_at, updated_at) VALUES ('jellyfin', 'Other', 'other', 'http://jf', "
         f"'{T}', '{T}')"
     ),
+    "source item for no source": (
+        "INSERT INTO source_items (source_id, item_id, type) VALUES (9, 'a', 'Audio')"
+    ),
+    "source item has_audio not a flag": (
+        "INSERT INTO source_items (source_id, item_id, type, has_audio) "
+        "VALUES (1, 'a', 'BoxSet', 2)"
+    ),
+    "source item without a type": (
+        "INSERT INTO source_items (source_id, item_id) VALUES (1, 'a')"
+    ),
+    "unknown seed state": (
+        "INSERT INTO source_seeds (source_id, state, started_at) "
+        f"VALUES (1, 'paused', '{T}')"
+    ),
+    "seed with a bad retry time": (
+        "INSERT INTO source_seeds (source_id, state, started_at, retry_at) "
+        f"VALUES (1, 'running', '{T}', 'soon')"
+    ),
+    "negative seed progress": (
+        "INSERT INTO source_seeds (source_id, state, started_at, items_done) "
+        f"VALUES (1, 'running', '{T}', -1)"
+    ),
 }
+
+
+async def test_source_cache_rows_go_with_a_hard_deleted_source(db):
+    db.execute(
+        "INSERT INTO source_items (source_id, item_id, type) VALUES (1, 'a', 'x')"
+    )
+    db.execute(
+        f"INSERT INTO source_seeds (source_id, state, started_at) "
+        f"VALUES (1, 'done', '{T}')"
+    )
+    db.execute("DELETE FROM media_sources WHERE id = 1")
+    assert _scalar(db, "SELECT count(*) FROM source_items") == 0
+    assert _scalar(db, "SELECT count(*) FROM source_seeds") == 0
 
 
 @pytest.mark.parametrize("sql", REJECTED.values(), ids=REJECTED.keys())

@@ -1,16 +1,18 @@
 """Media source routes. Reads need `sources.manage` or `mappings.edit`, since
-the mappings editor lists sources; writes need `sources.manage`. The
-credential is write-only: no response carries it."""
+the mappings editor lists sources; writes need `sources.manage`; browsing a
+source's library needs `mappings.edit`. The credential is write-only: no
+response carries it."""
 
 import logging
 from contextlib import contextmanager
 from dataclasses import asdict
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from app.auth import require_any_permission, require_permission
-from app.db import sources
+from app.db import source_seeds, sources
 from app.db.sorting import Sort
 from app.db.timestamps import timestamp
 from app.db.users import AuthUser
@@ -20,19 +22,33 @@ from app.routes.api.sorting import sort_params
 from app.sources import SourceType, source_type, validate_settings
 from app.sources.registry import encode_settings
 from app.sources.urls import BaseUrlProblem, normalize_base_url
-from app.types.source import SourceError
+from app.types.source import BrowsePage, NodeKind, NodeType, SourceError
 from app.validation import clean, length_problem, require, single_line_problem
 
 log = logging.getLogger(__name__)
 
 NAME_MAX = 64
 SECRET_MAX = 1024
+PARENT_MAX = 256
+SEARCH_MAX = 100
 
 _require_read = require_any_permission("sources.manage", "mappings.edit")
 _require_manage = require_permission("sources.manage")
+_require_edit = require_permission("mappings.edit")
 _sort = sort_params("SourceSort", ["id", "name"])
 
 router = APIRouter()
+
+
+class SeedOut(BaseModel):
+    state: Literal["running", "done", "failed"]
+    started_at: str
+    finished_at: str | None
+    items_done: int
+    items_total: int | None
+    # Set while a throttled server has asked BoopBox to wait.
+    retry_at: str | None
+    error: ErrorCode | None
 
 
 class SourceOut(BaseModel):
@@ -44,6 +60,7 @@ class SourceOut(BaseModel):
     enabled: bool
     secret_set: bool
     entry_count: int
+    seed: SeedOut | None
     created_at: str
     updated_at: str
 
@@ -79,8 +96,25 @@ class CheckOut(BaseModel):
     code: ErrorCode | None
 
 
-def _out(source: sources.SourceSummary) -> SourceOut:
-    return SourceOut(**asdict(source))
+def _out(source: sources.SourceSummary, seed: source_seeds.Seed | None) -> SourceOut:
+    return SourceOut(**asdict(source), seed=None if seed is None else _seed_out(seed))
+
+
+def _seed_out(seed: source_seeds.Seed) -> SeedOut:
+    return SeedOut(
+        state=seed.state,
+        started_at=seed.started_at,
+        finished_at=seed.finished_at,
+        items_done=seed.items_done,
+        items_total=seed.items_total,
+        retry_at=seed.retry_at,
+        error=seed.error,
+    )
+
+
+async def _detail(conn, source_id: int) -> SourceOut:
+    source = await _summary(conn, source_id)
+    return _out(source, await source_seeds.get(conn, source_id))
 
 
 async def _summary(conn, source_id: int) -> sources.SourceSummary:
@@ -141,8 +175,9 @@ async def list_sources(
         rows = await sources.list_sources(
             conn, limit=page.limit, offset=page.offset, sort=sort
         )
+        seeds = await source_seeds.get_many(conn, [row.id for row in rows])
     return SourcePage(
-        items=[_out(row) for row in rows],
+        items=[_out(row, seeds.get(row.id)) for row in rows],
         total=total,
         limit=page.limit,
         offset=page.offset,
@@ -152,7 +187,7 @@ async def list_sources(
 @router.get("/sources/{source_id}", dependencies=[Depends(_require_read)])
 async def get_source(request: Request, source_id: int) -> SourceOut:
     async with request.app.state.db.read() as conn:
-        return _out(await _summary(conn, source_id))
+        return await _detail(conn, source_id)
 
 
 @router.post("/sources", status_code=201)
@@ -192,7 +227,9 @@ async def create_source(
                 actor=actor.id,
                 now=now,
             )
-        return _out(await _summary(conn, source_id))
+    await request.app.state.seeder.request(source_id)
+    async with request.app.state.db.read() as conn:
+        return await _detail(conn, source_id)
 
 
 @router.patch("/sources/{source_id}")
@@ -212,16 +249,20 @@ async def update_source(
         current = await _summary(conn, source_id)
         settings = None
         if "settings" in sent:
-            settings = encode_settings(
-                validate_settings(_type_of(current), body.settings)
-            )
-        if base_url is not None and base_url != current.base_url and secret is None:
+            cleaned = validate_settings(_type_of(current), body.settings)
+            settings = encode_settings(cleaned)
+            settings_changed = cleaned != current.settings
+        else:
+            settings_changed = False
+        url_changed = base_url is not None and base_url != current.base_url
+        if url_changed and secret is None:
             require("is required when the URL changes", "secret")
+        enabled = body.enabled if "enabled" in sent else None
         changes = sources.SourceChanges(
             name=name,
             base_url=base_url,
             settings=settings,
-            enabled=body.enabled if "enabled" in sent else None,
+            enabled=enabled,
         )
         with _conflicts():
             await sources.update_source(conn, source_id, changes, actor.id, now)
@@ -233,7 +274,15 @@ async def update_source(
                 actor=actor.id,
                 now=now,
             )
-        return _out(await _summary(conn, source_id))
+    seeder = request.app.state.seeder
+    if url_changed or settings_changed or secret is not None:
+        await seeder.request(source_id)
+    elif enabled is True and not current.enabled:
+        await seeder.enabled(source_id)
+    if enabled is False and current.enabled:
+        await seeder.pause(source_id)
+    async with request.app.state.db.read() as conn:
+        return await _detail(conn, source_id)
 
 
 def _type_of(source: sources.SourceSummary) -> SourceType:
@@ -266,6 +315,7 @@ async def replace_secret(
             actor=actor.id,
             now=timestamp(),
         )
+    await request.app.state.seeder.request(source_id)
     return Response(status_code=204)
 
 
@@ -278,7 +328,24 @@ async def delete_source(
     async with request.app.state.db.write() as conn:
         if not await sources.soft_delete(conn, source_id, actor.id, timestamp()):
             raise ApiError(ErrorCode.not_found)
+    await request.app.state.seeder.forget(source_id)
     return Response(status_code=204)
+
+
+@router.post(
+    "/sources/{source_id}/seed",
+    status_code=202,
+    dependencies=[Depends(_require_manage)],
+)
+async def reseed_source(request: Request, source_id: int) -> SourceOut:
+    """Re-index: starts the seed over. The item cache is kept."""
+    async with request.app.state.db.read() as conn:
+        current = await _summary(conn, source_id)
+    if not current.enabled:
+        raise ApiError(ErrorCode.conflict, "the source is disabled")
+    await request.app.state.seeder.request(source_id)
+    async with request.app.state.db.read() as conn:
+        return await _detail(conn, source_id)
 
 
 @router.post("/sources/{source_id}/check", dependencies=[Depends(_require_manage)])
@@ -292,3 +359,76 @@ async def check_source(request: Request, source_id: int) -> CheckOut:
         log.info("source %s check failed: %s", source_id, err.log_detail)
         return CheckOut(ok=False, code=err.code)
     return CheckOut(ok=True, code=None)
+
+
+# Browsing
+
+
+class BrowseNodeOut(BaseModel):
+    id: str
+    title: str
+    subtitle: str | None
+    type: NodeType
+    # What adding the node creates; null for nodes that can only be browsed.
+    kind: NodeKind | None
+    browsable: bool
+
+
+class BrowsePageOut(BaseModel):
+    items: list[BrowseNodeOut]
+    # The offset to ask for next, or null at the end. It can be past
+    # offset + len(items) when the source dropped nodes it can't play.
+    next_offset: int | None
+    # More matches exist than the source can return.
+    truncated: bool
+
+
+def _browse_page(page: BrowsePage) -> BrowsePageOut:
+    return BrowsePageOut(
+        items=[BrowseNodeOut(**asdict(node)) for node in page.items],
+        next_offset=page.next_offset,
+        truncated=page.truncated,
+    )
+
+
+def _parent(raw: str) -> str:
+    require(single_line_problem(raw) or length_problem(raw, 1, PARENT_MAX), "parent")
+    return raw
+
+
+def _search(raw: str) -> str:
+    value = clean(raw)
+    require(
+        single_line_problem(value) or length_problem(value, 1, SEARCH_MAX), "search"
+    )
+    return value
+
+
+@router.get("/sources/{source_id}/items", dependencies=[Depends(_require_edit)])
+async def browse_source(
+    request: Request,
+    source_id: int,
+    parent: str | None = None,
+    search: str | None = None,
+    page: PageParams = Depends(page_params),  # noqa: B008
+) -> BrowsePageOut:
+    """Roots without `parent` or `search`; one of them otherwise. Roots come
+    back in one page and ignore `limit` and `offset`."""
+    if parent is not None and search is not None:
+        require("can't be combined with parent", "search")
+    parent = None if parent is None else _parent(parent)
+    search = None if search is None else _search(search)
+    async with request.app.state.db.read() as conn:
+        await _summary(conn, source_id)
+    try:
+        source = await request.app.state.sources.get(source_id)
+        if parent is not None:
+            result = await source.children(parent, page.limit, page.offset)
+        elif search is not None:
+            result = await source.search(search, page.limit, page.offset)
+        else:
+            result = BrowsePage(items=tuple(await source.roots()))
+    except SourceError as err:
+        log.warning("source %s browse failed: %s", source_id, err.log_detail)
+        raise ApiError(err.code) from None
+    return _browse_page(result)

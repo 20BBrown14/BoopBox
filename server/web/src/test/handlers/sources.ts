@@ -8,6 +8,21 @@ type SourceCreate = components["schemas"]["SourceCreate"];
 type SourceUpdate = components["schemas"]["SourceUpdate"];
 type SourceType = components["schemas"]["SourceTypeOut"];
 type CheckOut = components["schemas"]["CheckOut"];
+type Seed = components["schemas"]["SeedOut"];
+
+/** A seed that has just started. */
+export function seedFixture(overrides: Partial<Seed> = {}): Seed {
+  return {
+    state: "running",
+    started_at: "2026-01-01T00:00:00.000Z",
+    finished_at: null,
+    items_done: 0,
+    items_total: null,
+    retry_at: null,
+    error: null,
+    ...overrides,
+  };
+}
 
 interface ErrorBody {
   code: string;
@@ -22,7 +37,7 @@ const DEFAULT_LIMIT = 50;
 export const JELLYFIN_TYPE: SourceType = {
   name: "jellyfin",
   secret_required: true,
-  settings: [{ key: "user_id", required: false, max_length: 64 }],
+  settings: [{ key: "user_id", required: true, max_length: 64 }],
 };
 
 export function sourceFixture(overrides: Partial<Source> = {}): Source {
@@ -35,6 +50,7 @@ export function sourceFixture(overrides: Partial<Source> = {}): Source {
     enabled: true,
     secret_set: true,
     entry_count: 0,
+    seed: null,
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
@@ -201,6 +217,19 @@ export function sourcesHandlers(store: SourcesStore = createSourcesStore()) {
       "*/api/sources/:id/check",
       ({ params }) =>
         find(params.id) ? HttpResponse.json(store.checkResult) : notFound(),
+    ),
+
+    http.post<IdParams, never, Source | ErrorBody>(
+      "*/api/sources/:id/seed",
+      ({ params }) => {
+        const source = find(params.id);
+        if (!source) return notFound();
+        if (!source.enabled) {
+          return error(409, "conflict", "the source is disabled");
+        }
+        source.seed = seedFixture({ started_at: new Date().toISOString() });
+        return HttpResponse.json(source, { status: 202 });
+      },
     ),
 
     http.delete<IdParams, never, ErrorBody>(

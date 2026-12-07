@@ -187,9 +187,9 @@ test("the add form is built from the type's metadata", async () => {
   expect(dialog.getByLabelText(/API key/)).toBeRequired();
   expect(dialog.getByLabelText(/API key/)).toHaveAttribute("type", "password");
   const userId = dialog.getByRole("textbox", { name: "User id" });
-  expect(userId).not.toBeRequired();
+  expect(userId).toBeRequired();
   expect(userId).toHaveAccessibleDescription(
-    /browses this server as that user/,
+    /pick an administrator or a user with access to all the media/,
   );
 });
 
@@ -267,6 +267,7 @@ test.each([
   await user.type(dialog.getByLabelText(/^Name/), name);
   await user.type(dialog.getByLabelText(/Server URL/), url);
   await user.type(dialog.getByLabelText(/API key/), API_KEY);
+  await user.type(dialog.getByRole("textbox", { name: "User id" }), "u1");
   await user.click(dialog.getByRole("button", { name: "Add source" }));
 
   expect(await dialog.findByText(message)).toBeInTheDocument();

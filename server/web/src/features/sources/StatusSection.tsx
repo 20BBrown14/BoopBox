@@ -1,10 +1,11 @@
-import { Switch } from "@mantine/core";
+import { Stack, Switch } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { errorText } from "../../api/errorText";
 import { confirmDanger } from "../../components/confirmDanger";
 import { Section } from "../../components/Section";
 import { type Source, useUpdateSource } from "./api";
+import { IndexStatus } from "./IndexStatus";
 
 export function StatusSection({ source }: { source: Source }) {
   const { t } = useTranslation("sources");
@@ -35,13 +36,16 @@ export function StatusSection({ source }: { source: Source }) {
 
   return (
     <Section title={t("status.title")} order={3}>
-      <Switch
-        label={t("status.enabled")}
-        description={t("status.enabledHint")}
-        checked={source.enabled}
-        disabled={update.isPending}
-        onChange={(event) => void setEnabled(event.currentTarget.checked)}
-      />
+      <Stack gap="lg">
+        <Switch
+          label={t("status.enabled")}
+          description={t("status.enabledHint")}
+          checked={source.enabled}
+          disabled={update.isPending}
+          onChange={(event) => void setEnabled(event.currentTarget.checked)}
+        />
+        <IndexStatus source={source} />
+      </Stack>
     </Section>
   );
 }

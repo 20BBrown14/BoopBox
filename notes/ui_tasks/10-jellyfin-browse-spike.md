@@ -30,3 +30,21 @@ questions there. Save trimmed responses as fixtures for task 12.
 ## Review focus
 
 The fixtures carry no real keys, hostnames or user ids.
+
+## Outcome
+
+Findings are in ui_design.md "Jellyfin queries", and the fixtures are in
+`server/tests/fixtures/jellyfin/`. Decisions that came out of the spike:
+
+- `user_id` is required. It's needed for `/UserViews`, playlist order and box
+  set children. The hint now recommends an administrator or a user with access
+  to all the media BoopBox needs. This one went in with the spike: the
+  `required` flag, its server and web tests, and the hint.
+- Roots are the user's `music`, `playlists` and `boxsets` views.
+- `BrowsePage` has `next_offset` and `truncated` instead of `total`.
+- Search isn't paged: one music query capped at 500 and one box set query
+  capped at 100.
+- Box sets are probed for audio, with the answer cached by id and `Etag`.
+- An artist's children are its folder's contents, or else its albums.
+- `members()` reads playlists through `/Playlists/{id}/Items` and
+  de-duplicates box set tracks.

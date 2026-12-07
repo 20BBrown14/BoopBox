@@ -1,0 +1,17 @@
+{
+  "Items": [
+    {"Name": "Twilight Collection", "Id": "84f4aed111533d6d1994eb63f3309767", "Type": "BoxSet", "IsFolder": true, "Etag": "640a2b4c34635ae38d4aba96d3178dc7"},
+    {"Name": "Twister Collection", "Id": "cc577e625cd8873b85832e6343381b00", "Type": "BoxSet", "IsFolder": true, "Etag": "25954231cfae588647309d2f087cbe7e"},
+    {"Name": "Uncle Tom Collection", "Id": "7061383d3400ad7bd5c5a9e31221bebf", "Type": "BoxSet", "IsFolder": true, "Etag": "6b5ecf3d4ddda8a892c205f3251b99db"},
+    {"Name": "Wall Street Collection", "Id": "5e04bf0c95d9ab9f614d46d91bcd1492", "Type": "BoxSet", "IsFolder": true, "Etag": "feedff714a7c62c11b9b84dc090ce018"},
+    {"Name": "Wicked Collection", "Id": "1056a2131594927b35f247ef6dbf4351", "Type": "BoxSet", "IsFolder": true, "Etag": "cca2bdf97696d1e89781c6fc32cbdf63"},
+    {"Name": "The Wild Robot Collection", "Id": "a0d0516ee0d9a30e9fdec4b17c2d9ba7", "Type": "BoxSet", "IsFolder": true, "Etag": "6e5cf3668196cc27a80410a1b8af84ea"},
+    {"Name": "The Wolverine Collection", "Id": "151967c79ca9ae7037ece0944161b490", "Type": "BoxSet", "IsFolder": true, "Etag": "299f588d4ec1b6f666bc4c39dd88292b"},
+    {"Name": "Wonka Collection", "Id": "083cbf1f0e4b49a80678f264936ef405", "Type": "BoxSet", "IsFolder": true, "Etag": "d5a1c953f2176ef9b4f25369692b48bc"},
+    {"Name": "Wreck-It Ralph Collection", "Id": "309f000a383463c38a5fabeff8a8700d", "Type": "BoxSet", "IsFolder": true, "Etag": "08a51a66d403dc301b5f72cd3fe94c8b"},
+    {"Name": "Zombieland Collection", "Id": "6eea413b1b4265ee22e5200a2c8970cc", "Type": "BoxSet", "IsFolder": true, "Etag": "8c896a2253cef3a10e0329c5e417c89d"},
+    {"Name": "Zootopia Collection", "Id": "376e54943fabf51da2e86d051901ee73", "Type": "BoxSet", "IsFolder": true, "Etag": "7680c99fc24ab7be01442b08f1b1ca80"}
+  ],
+  "TotalRecordCount": 161,
+  "StartIndex": 150
+}
