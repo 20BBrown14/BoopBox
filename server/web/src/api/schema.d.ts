@@ -529,6 +529,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tags
+         * @description `mapped=false` includes tags whose slug isn't a BoopBox slug.
+         */
+        get: operations["list_tags_api_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tag */
+        get: operations["get_tag_api_tags__tag_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -1260,6 +1297,53 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** TagMapping */
+        TagMapping: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** TagOut */
+        TagOut: {
+            /** First Seen At */
+            first_seen_at: string;
+            /** First Seen Device Id */
+            first_seen_device_id: string;
+            /** First Slug */
+            first_slug: string;
+            /** Id */
+            id: number;
+            /** Last Seen At */
+            last_seen_at: string;
+            /** Last Seen Device Id */
+            last_seen_device_id: string;
+            /** Last Slug */
+            last_slug: string;
+            mapping: components["schemas"]["TagMapping"] | null;
+            /** Rewritten */
+            rewritten: boolean;
+            /** Slug Valid */
+            slug_valid: boolean;
+            /** Uid */
+            uid: string;
+        };
+        /** TagPage */
+        TagPage: {
+            /** Items */
+            items: components["schemas"]["TagOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * TagSort
+         * @enum {string}
+         */
+        TagSort: "id" | "first_seen_at" | "last_seen_at" | "last_slug";
         /** TokenRequest */
         TokenRequest: {
             /** Password */
@@ -2503,6 +2587,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tags_api_tags_get: {
+        parameters: {
+            query?: {
+                mapped?: boolean | null;
+                limit?: number;
+                offset?: number;
+                sort?: components["schemas"]["TagSort"];
+                order?: components["schemas"]["SortOrder"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tag_api_tags__tag_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
                 };
             };
             /** @description Validation Error */

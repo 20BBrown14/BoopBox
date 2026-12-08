@@ -1586,6 +1586,134 @@
         "title": "SourceUpdate",
         "type": "object"
       },
+      "TagMapping": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TagMapping",
+        "type": "object"
+      },
+      "TagOut": {
+        "properties": {
+          "first_seen_at": {
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "first_seen_device_id": {
+            "title": "First Seen Device Id",
+            "type": "string"
+          },
+          "first_slug": {
+            "title": "First Slug",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_seen_at": {
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "last_seen_device_id": {
+            "title": "Last Seen Device Id",
+            "type": "string"
+          },
+          "last_slug": {
+            "title": "Last Slug",
+            "type": "string"
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagMapping"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rewritten": {
+            "title": "Rewritten",
+            "type": "boolean"
+          },
+          "slug_valid": {
+            "title": "Slug Valid",
+            "type": "boolean"
+          },
+          "uid": {
+            "title": "Uid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "uid",
+          "first_seen_at",
+          "first_seen_device_id",
+          "first_slug",
+          "last_seen_at",
+          "last_seen_device_id",
+          "last_slug",
+          "rewritten",
+          "slug_valid",
+          "mapping"
+        ],
+        "title": "TagOut",
+        "type": "object"
+      },
+      "TagPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TagOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "TagPage",
+        "type": "object"
+      },
+      "TagSort": {
+        "enum": [
+          "id",
+          "first_seen_at",
+          "last_seen_at",
+          "last_slug"
+        ],
+        "title": "TagSort",
+        "type": "string"
+      },
       "TokenRequest": {
         "properties": {
           "password": {
@@ -3467,6 +3595,133 @@
           }
         },
         "summary": "Reseed Source"
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "description": "`mapped=false` includes tags whose slug isn't a BoopBox slug.",
+        "operationId": "list_tags_api_tags_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mapped",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mapped"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TagSort",
+              "default": "id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "asc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tags"
+      }
+    },
+    "/api/tags/{tag_id}": {
+      "get": {
+        "operationId": "get_tag_api_tags__tag_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tag_id",
+            "required": true,
+            "schema": {
+              "title": "Tag Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Tag"
       }
     },
     "/api/users": {

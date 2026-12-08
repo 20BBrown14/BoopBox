@@ -465,7 +465,10 @@ keyed by type and field, so the server sends no display text.
   `rewritten` (`first_slug <> last_slug`), `slug_valid` (the normalized
   `last_slug` passes slug validation), `mapping` (`{id, name}` or null).
 - The mapping match is `normalize_slug(last_slug) = mappings.slug`, done in SQL
-  as `lower(trim(last_slug))`. Valid slugs are ASCII, so `lower()` is enough.
+  as `lower(trim(last_slug, ' \t\n\r\f\v'))`, the ASCII whitespace Python's
+  `strip()` removes. Valid slugs are ASCII, so `lower()` is enough.
+- `mapped=false` includes tags whose slug isn't a BoopBox slug; the UI labels
+  them "Not a BoopBox tag".
 - Device ids are returned without names. The UI shows names for boxes the user
   can see, from its device list.
 
