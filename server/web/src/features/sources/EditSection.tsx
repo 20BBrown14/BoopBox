@@ -141,7 +141,6 @@ export function EditSection({
         <Stack>
           <TextInput
             label={t("form.name")}
-            description={t("form.nameHint")}
             required={true}
             autoComplete="off"
             {...form.getInputProps("name")}

@@ -15,24 +15,22 @@
       "label": "Jellyfin",
       "description": "A Jellyfin media server. BoopBox browses its music libraries in the item picker and streams the audio to the boxes.",
       "secret": "API key",
-      "secretHint": "A Jellyfin API key, created in Jellyfin's dashboard under API Keys. BoopBox sends it with every request to this server: browsing, searching, and streaming audio to the boxes. It's stored encrypted and can't be shown again after saving; it can only be replaced.",
+      "secretHint": "Created in Jellyfin's dashboard under API Keys.",
       "settings": {
         "user_id": {
           "label": "User id",
-          "hint": "The id of the Jellyfin user BoopBox acts as when it browses and searches this server and when it reads a playlist's track order. It's the 32-character hex string in the address of the user's page in Jellyfin's dashboard. The item picker starts from the libraries this user can see, so pick an administrator or a user with access to all the media BoopBox will need. Streaming audio to the boxes uses only the API key."
+          "hint": "The id of the Jellyfin user BoopBox acts as when it browses this server. An admin is recommended."
         }
       }
     }
   },
   "form": {
     "type": "Type",
-    "typeHint": "The kind of server. It decides which fields below apply, and can't be changed after the source is added.",
     "name": "Name",
-    "nameHint": "Shown in the item picker and next to each mapping entry that plays from this source. No two sources can share a name, ignoring upper and lower case. Renaming later is safe: mappings refer to the source itself, not its name.",
     "nameLength": "Use 1 to {{max}} characters.",
     "nameTaken": "Another source already has that name.",
     "url": "Server URL",
-    "urlHint": "The address BoopBox uses to reach the server, starting with http:// or https://, like http://jellyfin.local:8096. Include the path if the server is served under one, like https://example.com/jellyfin. It's saved in a standard form: lowercase scheme and host, no default port and no trailing slash. It can't have a username, password, query (?) or fragment (#). Each server can only be added once per type.",
+    "urlHint": "The address BoopBox uses to reach the server.",
     "urlRequired": "Enter the server's URL.",
     "urlTaken": "Another source of this type already uses that URL.",
     "secret": "Credential",
@@ -78,7 +76,7 @@
     "title": "Connection",
     "check": "Check connection",
     "hint": "Contacts the server at the saved URL with the saved credential and reports whether it answers. Works while the source is disabled, too.",
-    "ok": "Connected. The server answered and accepted the credential.",
+    "ok": "Connected successfully!",
     "unavailable": "Couldn't use the server. It may be unreachable, or it refused the credential. The BoopBox server log has the details."
   },
   "status": {

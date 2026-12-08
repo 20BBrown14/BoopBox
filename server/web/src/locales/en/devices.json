@@ -15,7 +15,7 @@
   "pages": "Pages",
   "form": {
     "id": "Device id",
-    "idHint": "Lowercase letters, numbers, _ and -, up to {{max}} characters. \"all\" is reserved, because the server uses it to send commands to every box at once. It can't be changed later.",
+    "idHint": "Lowercase letters, numbers, _ and -, up to {{max}} characters.",
     "idRequired": "Enter a device id.",
     "idCharacters": "Use only lowercase letters, numbers, _ and -.",
     "idLength": "Use at most {{max}} characters.",

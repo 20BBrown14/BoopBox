@@ -44,6 +44,19 @@ export function useDevice(id: string) {
   });
 }
 
+/** The most the API returns in one page. */
+export const ALL_DEVICES_LIMIT = 200;
+
+/** For pickers and names: the boxes this user can see, by name. */
+export function useAllDevices() {
+  return useDevices({
+    limit: ALL_DEVICES_LIMIT,
+    offset: 0,
+    sort: "name",
+    order: "asc",
+  });
+}
+
 /** The result holds both secrets: call `reset()` once they have been shown. */
 export function useCreateDevice() {
   const invalidate = useInvalidateDevices();

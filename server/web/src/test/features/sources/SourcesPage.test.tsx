@@ -188,9 +188,7 @@ test("the add form is built from the type's metadata", async () => {
   expect(dialog.getByLabelText(/API key/)).toHaveAttribute("type", "password");
   const userId = dialog.getByRole("textbox", { name: "User id" });
   expect(userId).toBeRequired();
-  expect(userId).toHaveAccessibleDescription(
-    /pick an administrator or a user with access to all the media/,
-  );
+  expect(userId).toHaveAccessibleDescription(/An admin is recommended/);
 });
 
 test("adding sends the cleaned form, opens the source and forgets the key", async () => {

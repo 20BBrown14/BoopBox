@@ -8,8 +8,11 @@ Edit the entry list inside the draft.
 
 ## Changes
 
-- `EntriesSection`: ordered rows with title (or item id), source name, type
-  icon, status badge (unknown, ok, missing, source unavailable).
+- `EntriesSection` in `MappingEditor`, editing the draft's `entries` (full
+  `EntryOut` rows today; `saveBody` maps them to `{id, item, kind, title}`, so
+  new rows need `source_id` added there). Ordered rows with title (or item
+  id), source name, type icon, status badge (unknown, ok, missing, source
+  unavailable).
 - Row actions: move up, move down, remove. "Replace" on missing rows is wired
   in task 25.
 - Empty state says the tag plays nothing until an entry is added.

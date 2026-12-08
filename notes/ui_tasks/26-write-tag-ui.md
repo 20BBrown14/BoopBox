@@ -8,11 +8,11 @@ Step 4 (Mappings) · Depends on: 23, 21 · Size: S
 
 ## Changes
 
-- A box select limited to boxes the user can `device.control` (from `/api/me`
-  and `useAllDevices`), and Send. Hidden when there are none.
-- Help text: the next tag tapped on that box within 30 seconds is written
-  with this slug, the tag then has to be lifted and tapped again to play, and
-  the box doesn't report whether the write worked.
+- In the editor's Details section. A box select limited to boxes the user
+  can `device.control` (from `/api/me` and `useAllDevices`), and Send.
+  Hidden when there are none.
+- Help text, one short sentence: the next tag booped on that box is written
+  with this slug.
 - A success notification says the command was sent.
 
 ## Tests

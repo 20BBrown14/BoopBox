@@ -1,0 +1,128 @@
+{
+  "title": "Mappings",
+  "columns": {
+    "name": "Name",
+    "entries": "Entries",
+    "boxes": "Boxes",
+    "playback": "Playback",
+    "health": "Health",
+    "updated": "Last changed"
+  },
+  "boxes": {
+    "all": "All boxes",
+    "none": "No boxes",
+    "some_one": "{{count}} box",
+    "some_other": "{{count}} boxes"
+  },
+  "playOrder": {
+    "random": "Random",
+    "sequential": "Sequential"
+  },
+  "playType": {
+    "one": "One",
+    "all": "All",
+    "all_repeat": "All, repeat"
+  },
+  "playback": "{{order}} · {{type}}",
+  "health": {
+    "empty": "Nothing to play",
+    "missing_one": "{{count}} missing",
+    "missing_other": "{{count}} missing",
+    "unusable_one": "{{count}} on an unavailable source",
+    "unusable_other": "{{count}} on unavailable sources"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Name or slug",
+    "clear": "Clear search"
+  },
+  "needsAttention": {
+    "label": "Needs attention",
+    "hint": "Show only mappings with nothing to play"
+  },
+  "empty": "No mappings yet. Add one to choose what a tag plays.",
+  "noMatches": "No mappings match.",
+  "pages": "Pages",
+  "add": {
+    "open": "Add mapping",
+    "title": "Add mapping",
+    "submit": "Add mapping"
+  },
+  "form": {
+    "name": "Name",
+    "nameHint": "A label for people, shown in lists and in the editor.",
+    "nameLength": "Use 1 to {{max}} characters.",
+    "slug": "Slug",
+    "slugHint": "Leave it blank to make one from the name.",
+    "slugCharacters": "Use only letters a-z, numbers, /, _ and -.",
+    "slugLength": "Use at most {{max}} characters.",
+    "slugTaken": "Another mapping already uses that slug."
+  },
+  "detail": {
+    "title": "Mapping",
+    "slug": "Slug"
+  },
+  "editor": {
+    "details": "Details",
+    "copySlug": "Copy slug",
+    "slugCopied": "Copied",
+    "playback": "Playback",
+    "playOrder": "Play order",
+    "playType": "Play type",
+    "boxes": "Boxes",
+    "save": "Save",
+    "discard": "Discard",
+    "saved": "Saved.",
+    "conflict": "This mapping changed since you opened it.",
+    "reload": "Reload",
+    "gone": "This mapping was deleted."
+  },
+  "playOrderHint": {
+    "random": "Shuffles the entries.",
+    "sequential": "Plays the entries in order."
+  },
+  "playTypeHint": {
+    "one": "Plays one item per boop.",
+    "all": "Plays every item, then stops.",
+    "all_repeat": "Plays every item, then starts over, endlessly."
+  },
+  "boxScope": {
+    "all": "Every box",
+    "some": "Only these boxes",
+    "someHint": "With no boxes, the tag plays nowhere.",
+    "pick": "Boxes",
+    "revoked": "{{name}} (revoked)"
+  },
+  "entries": {
+    "title": "Entries",
+    "empty": "This tag plays nothing until you add an entry.",
+    "deletedSource": "Deleted source",
+    "kind": {
+      "item": "Item",
+      "collection": "Collection"
+    },
+    "health": {
+      "unknown": "Not checked",
+      "ok": "Found",
+      "missing": "Missing",
+      "unusable": "Source unavailable"
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "moveUpLabel": "Move {{title}} up",
+    "moveDownLabel": "Move {{title}} down",
+    "removeLabel": "Remove {{title}}",
+    "check": "Check entries",
+    "saveFirst": "Save your changes first.",
+    "nothingToCheck": "There are no entries to check.",
+    "checked": "Entries checked."
+  },
+  "danger": {
+    "title": "Danger zone",
+    "delete": "Delete mapping",
+    "confirmDelete": "The slug stops working at once and can be used again.",
+    "target": "{{name}} ({{slug}})",
+    "deleted": "Mapping deleted."
+  }
+}

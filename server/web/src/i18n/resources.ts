@@ -4,6 +4,7 @@ import common from "../locales/en/common.json";
 import devices from "../locales/en/devices.json";
 import errors from "../locales/en/errors.json";
 import invite from "../locales/en/invite.json";
+import mappings from "../locales/en/mappings.json";
 import permissions from "../locales/en/permissions.json";
 import serverSettings from "../locales/en/serverSettings.json";
 import sources from "../locales/en/sources.json";
@@ -17,6 +18,7 @@ export const resources = {
   devices,
   errors,
   invite,
+  mappings,
   permissions,
   serverSettings,
   sources,

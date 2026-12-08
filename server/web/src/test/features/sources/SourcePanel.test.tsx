@@ -192,9 +192,7 @@ test("checking shows success", async () => {
   );
 
   expect(
-    await connection.findByText(
-      "Connected. The server answered and accepted the credential.",
-    ),
+    await connection.findByText("Connected successfully!"),
   ).toBeInTheDocument();
   expect(writes).toEqual(["POST /api/sources/1/check"]);
 });
