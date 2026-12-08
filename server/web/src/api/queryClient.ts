@@ -12,10 +12,15 @@ import { queryKeys } from "./queryKeys";
 
 const MAX_RETRIES = 2;
 
+/** The source answered that it can't be reached; the screen shows that. */
+const isSourceAnswer = (error: Error) =>
+  error instanceof ApiError && error.code === "source_unavailable";
+
 function retry(failureCount: number, error: Error): boolean {
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
     return false;
   }
+  if (isSourceAnswer(error)) return false;
   return failureCount < MAX_RETRIES;
 }
 
@@ -52,6 +57,7 @@ export function globalReaction(
     }
     return "forbidden";
   }
+  if (isSourceAnswer(error)) return null;
   if (error.status >= 500 || error.code === NETWORK_CODE) return "retry";
   return null;
 }

@@ -62,18 +62,38 @@ export function useCreateMapping() {
   });
 }
 
-/** Returned from onSuccess, so the mutation stays pending until the refetch. */
+const needsCheck = (mapping: MappingDetail) =>
+  mapping.entries.some(
+    (entry) => entry.source_usable && entry.status === "unknown",
+  );
+
+/**
+ * A save that leaves entries unchecked checks them before it finishes, so
+ * entries just added don't come back as "Not checked". The save has happened
+ * by then, so a failed check only leaves them unchecked.
+ *
+ * Returned from onSuccess, so the mutation stays pending until the refetch.
+ */
 export function useSaveMapping(id: number) {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateMappings();
   return useMutation({
-    mutationFn: async (body: MappingSave) =>
-      bodyOf(
+    mutationFn: async (body: MappingSave) => {
+      const saved = bodyOf(
         await api.PUT("/api/mappings/{mapping_id}", {
           ...mappingPath(id),
           body,
         }),
-      ),
+      );
+      if (!needsCheck(saved)) return saved;
+      try {
+        return bodyOf(
+          await api.POST("/api/mappings/{mapping_id}/check", mappingPath(id)),
+        );
+      } catch {
+        return saved;
+      }
+    },
     onSuccess: (mapping) => {
       queryClient.setQueryData(queryKeys.mappings.detail(id), mapping);
       return invalidate();

@@ -25,7 +25,7 @@ import {
   ResponsiveList,
 } from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
-import { useListParams } from "../../lib/listParams";
+import { SEARCH_DEBOUNCE_MS, useListParams } from "../../lib/listParams";
 import { AddMappingModal } from "./AddMappingModal";
 import { type Mapping, type MappingSort, useMappings } from "./api";
 import { HealthBadges } from "./HealthBadges";
@@ -34,7 +34,6 @@ import { boxesText, playbackText } from "./mappingText";
 import { openMappingFrom, openMappingState } from "./openMapping";
 
 export const MAPPINGS_PAGE_SIZE = 50;
-export const SEARCH_DEBOUNCE_MS = 300;
 
 const SORTS: readonly MappingSort[] = ["id", "name", "slug", "updated_at"];
 const DEFAULT_SORT: ListSort<MappingSort> = { field: "name", order: "asc" };

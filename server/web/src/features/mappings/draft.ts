@@ -1,3 +1,4 @@
+import type { BrowseNode } from "../sources/api";
 import { cleanText } from "../users/validation";
 import type {
   MappingDetail,
@@ -20,6 +21,48 @@ export interface MappingDraft {
   all_devices: boolean;
   device_ids: string[];
   entries: DraftEntry[];
+}
+
+/** A node the picker can add: one with a `kind`. */
+export type PickedNode = BrowseNode & {
+  kind: NonNullable<BrowseNode["kind"]>;
+};
+
+let newEntries = 0;
+
+/**
+ * New and replaced entries show as found: the picker has just seen them on
+ * the source. The status is never sent; the server stores them unchecked.
+ */
+export function newEntry(
+  node: PickedNode,
+  source: { id: number; name: string },
+): DraftEntry {
+  newEntries += 1;
+  return {
+    id: null,
+    key: `n${newEntries}`,
+    source_id: source.id,
+    source_name: source.name,
+    source_usable: true,
+    item: node.id,
+    kind: node.kind,
+    title: node.title,
+    status: "ok",
+    status_checked_at: null,
+  };
+}
+
+/** Same row and source, a different item. */
+export function replaced(entry: DraftEntry, node: PickedNode): DraftEntry {
+  return {
+    ...entry,
+    item: node.id,
+    kind: node.kind,
+    title: node.title,
+    status: "ok",
+    status_checked_at: null,
+  };
 }
 
 export function draftOf(mapping: MappingDetail): MappingDraft {

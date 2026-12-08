@@ -14,13 +14,22 @@ import {
   IconArrowUp,
   IconMusic,
   IconPlaylist,
+  IconPlus,
+  IconReplace,
   IconTrash,
 } from "@tabler/icons-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "../../components/Section";
-import type { DraftEntry, MappingDraft } from "./draft";
+import {
+  type DraftEntry,
+  type MappingDraft,
+  newEntry,
+  type PickedNode,
+  replaced,
+} from "./draft";
 import classes from "./EntriesSection.module.css";
+import { ItemPicker } from "./ItemPicker";
 
 type Action = "up" | "down" | "remove";
 type Health = "unknown" | "ok" | "missing" | "unusable";
@@ -88,6 +97,27 @@ export function EntriesSection({
     const next = entries[index + 1] ?? entries[index - 1];
     pendingFocus.current = next ? `${next.key}:remove` : "check";
     form.removeListItem("entries", index);
+  };
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Kept after close, so the title doesn't change while the modal fades out.
+  const [replacing, setReplacing] = useState<DraftEntry | null>(null);
+  const openPicker = (entry: DraftEntry | null) => {
+    setReplacing(entry);
+    setPickerOpen(true);
+  };
+  const pick = (node: PickedNode, source: { id: number; name: string }) => {
+    if (replacing === null) {
+      form.insertListItem("entries", newEntry(node, source));
+      return;
+    }
+    const index = entries.findIndex((entry) => entry.key === replacing.key);
+    if (index >= 0) {
+      // Replace goes away once the entry isn't missing.
+      pendingFocus.current = `${replacing.key}:remove`;
+      form.replaceListItem("entries", index, replaced(entries[index], node));
+    }
+    setPickerOpen(false);
   };
 
   let checkBlocked: string | null = null;
@@ -165,6 +195,20 @@ export function EntriesSection({
                         <IconArrowDown size={16} />
                       </ActionIcon>
                     </Tooltip>
+                    {entry.status === "missing" && entry.source_usable && (
+                      <Tooltip label={t("entries.replace")}>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          aria-label={t("entries.replaceLabel", {
+                            title: label,
+                          })}
+                          onClick={() => openPicker(entry)}
+                        >
+                          <IconReplace size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
                     <Tooltip label={t("entries.remove")}>
                       <ActionIcon
                         ref={buttonRef(entry.key, "remove")}
@@ -194,6 +238,13 @@ export function EntriesSection({
         </Text>
       )}
       <Group>
+        <Button
+          variant="default"
+          leftSection={<IconPlus size={16} />}
+          onClick={() => openPicker(null)}
+        >
+          {t("entries.add")}
+        </Button>
         <Tooltip label={checkBlocked} disabled={checkBlocked === null}>
           {/* Disabled by data-disabled, not `disabled`, so it keeps focus
               and its tooltip. */}
@@ -211,6 +262,13 @@ export function EntriesSection({
           </Button>
         </Tooltip>
       </Group>
+      <ItemPicker
+        opened={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        entries={entries}
+        replacing={replacing}
+        onPick={pick}
+      />
     </Section>
   );
 }

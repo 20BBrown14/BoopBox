@@ -586,6 +586,11 @@ with unsaved changes asks to discard first.
   picker; the chosen node replaces the entry's item and kind on the same
   source). "Add" opens the picker. "Check entries" re-checks against the
   sources; it is disabled while the draft has unsaved changes.
+  Entries added or replaced from the picker show "Found" in the draft, since
+  the picker has just seen them; the status isn't sent. A save that leaves
+  entries on usable sources unchecked runs the check before it finishes,
+  without a notice. If that check fails, the save still stands and those
+  entries show "Not checked".
 - **Danger zone:** delete. The confirm says the slug stops working at once and
   is free for reuse.
 
@@ -608,6 +613,14 @@ A modal opened from the entries section.
   in one go. Pages load with "Load more", driven by `next_offset`. Search
   isn't paged on Jellyfin, so a search shows one list and, when `truncated`
   is true, a note asking for more words.
+- A search covers the whole source, not the open folder, and hides the
+  breadcrumb. Opening a result starts a new path from the roots.
+- "Replace" shows only on missing entries whose source is usable, and keeps
+  the picker on that source.
+- The `collection` node type is labelled "Box set", so it doesn't read as
+  the entry kind "Collection".
+- A `source_unavailable` answer shows in the picker. The query client
+  doesn't retry it or show its "Something went wrong" notice.
 
 ### Tags screen
 

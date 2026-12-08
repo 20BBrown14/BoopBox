@@ -47,6 +47,9 @@ export interface MappingsStore {
   knownDevices: string[];
   /** What a check finds per item; items not listed are found. */
   checkResults: Record<string, "ok" | "missing">;
+  /** Source names for entries a save adds. */
+  sourceNames: Record<number, string>;
+  nextEntryId: number;
 }
 
 export function createMappingsStore(
@@ -58,6 +61,12 @@ export function createMappingsStore(
     nextId: Math.max(0, ...mappings.map((mapping) => mapping.id)) + 1,
     knownDevices,
     checkResults: {},
+    sourceNames: {},
+    nextEntryId:
+      Math.max(
+        0,
+        ...mappings.flatMap((mapping) => mapping.entries.map((e) => e.id)),
+      ) + 1,
   };
 }
 
@@ -189,9 +198,31 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
           );
         }
         const kept = body.entries.map((sent) => {
+          if (sent.id === null || sent.id === undefined) {
+            return {
+              id: store.nextEntryId++,
+              source_id: sent.source_id ?? 0,
+              source_name: store.sourceNames[sent.source_id ?? 0] ?? null,
+              source_usable: true,
+              item: sent.item,
+              kind: sent.kind,
+              title: sent.title ?? null,
+              status: "unknown" as const,
+              status_checked_at: null,
+            };
+          }
           const entry = mapping.entries.find((e) => e.id === sent.id);
-          if (!entry) throw new Error("the mock only keeps existing entries");
-          return { ...entry, title: sent.title ?? null };
+          if (!entry) throw new Error("the mock only keeps its own entries");
+          const changed = entry.item !== sent.item || entry.kind !== sent.kind;
+          return {
+            ...entry,
+            item: sent.item,
+            kind: sent.kind,
+            title: sent.title ?? null,
+            ...(changed
+              ? { status: "unknown" as const, status_checked_at: null }
+              : {}),
+          };
         });
         Object.assign(mapping, {
           name: body.name,
