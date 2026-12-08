@@ -1,0 +1,13 @@
+/* The panel body scrolls with md padding, and sticky stops at that padding, so
+   the bar sits md lower and fills that strip with its own padding; otherwise
+   content shows through below it. */
+.saveBar {
+  position: sticky;
+  bottom: calc(var(--mantine-spacing-md) * -1);
+  z-index: 1;
+  margin: 0 calc(var(--mantine-spacing-md) * -1);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md)
+    var(--mantine-spacing-md);
+  background-color: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
+}

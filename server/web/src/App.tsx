@@ -10,6 +10,8 @@ import { RequirePermission } from "./features/auth/RequirePermission";
 import { DeviceLinkRedirect } from "./features/devices/openDevice";
 import { DevicesPage } from "./features/devices/DevicesPage";
 import { InvitePage } from "./features/invite/InvitePage";
+import { MappingsPage } from "./features/mappings/MappingsPage";
+import { MappingLinkRedirect } from "./features/mappings/openMapping";
 import { ServerSettingsPage } from "./features/serverSettings/ServerSettingsPage";
 import { SourceLinkRedirect } from "./features/sources/openSource";
 import { SourcesPage } from "./features/sources/SourcesPage";
@@ -34,6 +36,22 @@ export function App() {
           />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<DeviceLinkRedirect />} />
+          <Route
+            path="mappings"
+            element={
+              <RequirePermission permission="mappings.edit">
+                <MappingsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="mappings/:id"
+            element={
+              <RequirePermission permission="mappings.edit">
+                <MappingLinkRedirect />
+              </RequirePermission>
+            }
+          />
           <Route
             path="sources"
             element={

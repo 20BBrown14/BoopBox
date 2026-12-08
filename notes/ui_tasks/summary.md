@@ -50,9 +50,9 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 19 | `DELETE /api/mappings/{id}` | 4 | 15 | S |
 | [x] | 20 | `POST /api/mappings/{id}/check` | 4 | 11, 15 | S |
 | [x] | 21 | `POST /api/mappings/{id}/write-tag` | 4 | 15 | S |
-| [ ] | 22 | Mappings list and Add modal | 4 | 04, 16 | M |
-| [ ] | 23 | Mapping editor drawer | 4 | 22, 18, 19 | M |
-| [ ] | 24 | Entries section | 4 | 23, 20 | M |
+| [x] | 22 | Mappings list and Add modal | 4 | 04, 16 | M |
+| [x] | 23 | Mapping editor drawer | 4 | 22, 18, 19 | M |
+| [x] | 24 | Entries section | 4 | 23, 20 | M |
 | [ ] | 25 | Item picker | 4 | 24, 13 | M |
 | [ ] | 26 | Write to tag in the editor | 4 | 23, 21 | S |
 | [ ] | 27 | Tags repository and routes | 5 Tags | 01 | M |

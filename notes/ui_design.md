@@ -560,9 +560,10 @@ Drawer sections:
 ### Mappings screen
 
 `/mappings`. List columns: name with the slug under it, entries, boxes ("All
-boxes", "N boxes", "No boxes"), playback, and a health badge ("Nothing to
-play", "N missing", "Source unavailable"). Above the list: a search box and a
-"Needs attention" switch, both kept in the URL.
+boxes", "N boxes", "No boxes"), playback, health badges ("Nothing to play",
+"N missing", "N on unavailable sources") and last changed (sortable, newest
+first). Above the list: a search box and a "Needs attention" switch, both
+kept in the URL.
 
 Add opens a modal with name and optional slug, with help text saying the slug
 can't change later because tags carry it. On create, the drawer opens on the
@@ -573,14 +574,12 @@ draft differs from the server copy. Closing the drawer or switching mappings
 with unsaved changes asks to discard first.
 
 - **Details:** name; slug read-only with a copy button; "Write to tag"
-  (box select, limited to boxes the user can control, then Send; help text
-  says the next tag tapped on that box within 30 seconds is written, and that
-  the box doesn't report whether it worked).
-- **Playback:** play order and play type, each with help text describing what
-  it does, including the combinations (sequential with one always plays the
-  first entry).
-- **Boxes:** "Every box" or "Only these boxes" with a device multi-select. Help
-  text says an empty list means the tag plays nowhere.
+  (box select, limited to boxes the user can control, then Send; a one-line
+  hint says the next tag booped on that box is written).
+- **Playback:** play order and play type as radios, each option with a
+  one-line hint.
+- **Boxes:** "Every box" or "Only these boxes" with a device multi-select. Its
+  hint says that with no boxes the tag plays nowhere.
 - **Entries:** the ordered list. Each row shows the title (or the item id if
   there's no title), source name, type icon, and a status badge. Row actions:
   move up, move down, remove, and "Replace" for a missing entry (opens the

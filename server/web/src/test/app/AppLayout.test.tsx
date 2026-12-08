@@ -24,6 +24,7 @@ test("lists the nav items and marks the current one", async () => {
   ]);
   expect(links).toEqual([
     ["Devices", "/devices"],
+    ["Mappings", "/mappings"],
     ["Sources", "/sources"],
     ["Users", "/users"],
     ["Server settings", "/server-settings"],

@@ -4,6 +4,7 @@ export interface NavItem {
   path: string;
   label:
     | "nav.devices"
+    | "nav.mappings"
     | "nav.sources"
     | "nav.users"
     | "nav.serverSettings"
@@ -14,6 +15,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: "/devices", label: "nav.devices" },
+  { path: "/mappings", label: "nav.mappings", permission: "mappings.edit" },
   { path: "/sources", label: "nav.sources", permission: "sources.manage" },
   { path: "/users", label: "nav.users", permission: "users.manage" },
   {

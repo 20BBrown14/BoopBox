@@ -175,7 +175,6 @@ function AddSourceForm({
       <Stack>
         <Select
           label={t("form.type")}
-          description={t("form.typeHint")}
           data={types.map((option) => ({
             value: option.name,
             label: typeLabel(t, option.name),
@@ -197,7 +196,6 @@ function AddSourceForm({
         )}
         <TextInput
           label={t("form.name")}
-          description={t("form.nameHint")}
           required={true}
           autoComplete="off"
           data-autofocus={true}

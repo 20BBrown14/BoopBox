@@ -51,6 +51,14 @@ ship.
 - **Periodic re-indexing of sources.** A seed runs when a source is added or
   changed, and on Re-index. Types never change and box set answers are checked
   against their Etag, so no schedule is planned.
+- **Hints behind a `?` icon.** Move each field's hint behind a `?` icon next
+  to its label that shows the hint on hover. Hints are already one short
+  sentence, or none.
+- **Unsaved-changes guard on in-app navigation.** The mapping editor asks
+  before closing the drawer or switching mappings, and the browser warns on
+  reload or tab close. Leaving through the nav or Back isn't guarded, because
+  `useBlocker` needs a data router and the app uses `BrowserRouter`.
+- **Icons in the side nav.** Give each nav item an icon next to its label.
 
 ### Server settings
 
