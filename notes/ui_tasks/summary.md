@@ -54,7 +54,7 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 23 | Mapping editor drawer | 4 | 22, 18, 19 | M |
 | [x] | 24 | Entries section | 4 | 23, 20 | M |
 | [x] | 25 | Item picker | 4 | 24, 13 | M |
-| [ ] | 26 | Write to tag in the editor | 4 | 23, 21 | S |
+| [x] | 26 | Write to tag in the editor | 4 | 23, 21 | S |
 | [ ] | 27 | Tags repository and routes | 5 Tags | 01 | M |
 | [ ] | 28 | Tags screen and Set up | 5 | 27, 22 | M |
 | [ ] | 29 | README, deferred.md and data_design.md | 6 Docs | all | S |

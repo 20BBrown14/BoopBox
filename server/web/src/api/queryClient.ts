@@ -12,15 +12,16 @@ import { queryKeys } from "./queryKeys";
 
 const MAX_RETRIES = 2;
 
-/** The source answered that it can't be reached; the screen shows that. */
-const isSourceAnswer = (error: Error) =>
-  error instanceof ApiError && error.code === "source_unavailable";
+/** Answers about something the server depends on; the screen shows them. */
+const SCREEN_CODES = new Set(["source_unavailable", "mqtt_unavailable"]);
+const isScreenAnswer = (error: Error) =>
+  error instanceof ApiError && SCREEN_CODES.has(error.code);
 
 function retry(failureCount: number, error: Error): boolean {
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
     return false;
   }
-  if (isSourceAnswer(error)) return false;
+  if (isScreenAnswer(error)) return false;
   return failureCount < MAX_RETRIES;
 }
 
@@ -57,7 +58,7 @@ export function globalReaction(
     }
     return "forbidden";
   }
-  if (isSourceAnswer(error)) return null;
+  if (isScreenAnswer(error)) return null;
   if (error.status >= 500 || error.code === NETWORK_CODE) return "retry";
   return null;
 }

@@ -574,8 +574,12 @@ draft differs from the server copy. Closing the drawer or switching mappings
 with unsaved changes asks to discard first.
 
 - **Details:** name; slug read-only with a copy button; "Write to tag"
-  (box select, limited to boxes the user can control, then Send; a one-line
-  hint says the next tag booped on that box is written).
+  (box select, limited to live boxes the user can control, then Send; a
+  one-line hint says the next tag booped on that box is written). Hidden
+  without such a box; one box is preselected. It works with unsaved changes,
+  since the slug can't change. The success notice asks for a boop within 30
+  seconds, the box's write window. `mqtt_unavailable`, like
+  `source_unavailable`, is left to the screen by the query client.
 - **Playback:** play order and play type as radios, each option with a
   one-line hint.
 - **Boxes:** "Every box" or "Only these boxes" with a device multi-select. Its

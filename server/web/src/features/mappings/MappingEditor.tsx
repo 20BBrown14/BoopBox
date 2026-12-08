@@ -36,6 +36,7 @@ import { EntriesSection } from "./EntriesSection";
 import { MappingDangerZone } from "./MappingDangerZone";
 import classes from "./MappingEditor.module.css";
 import { nameProblem } from "./validation";
+import { WriteToTag } from "./WriteToTag";
 
 const PLAY_ORDERS: readonly PlayOrder[] = ["random", "sequential"];
 const PLAY_TYPES: readonly PlayType[] = ["one", "all", "all_repeat"];
@@ -105,6 +106,12 @@ export function MappingEditor({
     if (dirty) event.preventDefault();
   });
 
+  const gone = () => {
+    notifications.show({ color: "red", message: t("editor.gone") });
+    onDirtyChange(false);
+    onGone();
+  };
+
   const runCheck = () => {
     check.mutate(undefined, {
       onSuccess: (checked) => {
@@ -118,9 +125,7 @@ export function MappingEditor({
       },
       onError: (error) => {
         if (error instanceof ApiError && error.status === 404) {
-          notifications.show({ color: "red", message: t("editor.gone") });
-          onDirtyChange(false);
-          onGone();
+          gone();
           return;
         }
         applyApiError(form, error, tErrors);
@@ -141,9 +146,7 @@ export function MappingEditor({
         }
         if (error.status === 409 && error.field === undefined) return;
         if (error.status === 404) {
-          notifications.show({ color: "red", message: t("editor.gone") });
-          onDirtyChange(false);
-          onGone();
+          gone();
           return;
         }
         if (error.field?.startsWith("device_ids.")) {
@@ -201,6 +204,7 @@ export function MappingEditor({
               </CopyButton>
             </Group>
           </Field>
+          <WriteToTag mapping={mapping} onGone={gone} />
         </Section>
 
         <Section title={t("editor.playback")} order={3}>

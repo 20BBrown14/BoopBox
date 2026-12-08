@@ -121,6 +121,13 @@
     "nothingToCheck": "There are no entries to check.",
     "checked": "Entries checked."
   },
+  "writeTag": {
+    "label": "Write to tag",
+    "hint": "The next tag booped on that box gets this slug.",
+    "placeholder": "Choose a box",
+    "send": "Send",
+    "sent": "Sent to {{name}}. Boop a tag on it within 30 seconds."
+  },
   "picker": {
     "title": "Add entries",
     "replaceTitle": "Replace {{title}}",
