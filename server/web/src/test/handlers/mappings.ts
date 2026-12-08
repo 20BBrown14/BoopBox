@@ -7,6 +7,7 @@ type MappingDetail = components["schemas"]["MappingDetail"];
 type MappingPage = components["schemas"]["MappingPage"];
 type MappingCreate = components["schemas"]["MappingCreate"];
 type MappingSave = components["schemas"]["MappingSave"];
+type WriteTagIn = components["schemas"]["WriteTagIn"];
 
 interface ErrorBody {
   code: string;
@@ -50,6 +51,8 @@ export interface MappingsStore {
   /** Source names for entries a save adds. */
   sourceNames: Record<number, string>;
   nextEntryId: number;
+  /** Write-tag commands sent, in order. */
+  writes: { mapping_id: number; device_id: string }[];
 }
 
 export function createMappingsStore(
@@ -62,6 +65,7 @@ export function createMappingsStore(
     knownDevices,
     checkResults: {},
     sourceNames: {},
+    writes: [],
     nextEntryId:
       Math.max(
         0,
@@ -258,6 +262,20 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
           (entry) => entry.status === "missing",
         ).length;
         return HttpResponse.json(mapping);
+      },
+    ),
+
+    http.post<IdParams, WriteTagIn, ErrorBody | null>(
+      "*/api/mappings/:id/write-tag",
+      async ({ params, request }) => {
+        const mapping = find(params.id);
+        if (!mapping) return error(404, "not_found", "not found");
+        const body = await request.json();
+        store.writes.push({
+          mapping_id: mapping.id,
+          device_id: body.device_id,
+        });
+        return new HttpResponse(null, { status: 202 });
       },
     ),
 

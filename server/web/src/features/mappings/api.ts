@@ -118,6 +118,18 @@ export function useCheckMapping(id: number) {
   });
 }
 
+/** 202 means only that the command went out; the box doesn't answer. */
+export function useWriteTag(id: number) {
+  return useMutation({
+    mutationFn: async (deviceId: string) => {
+      await api.POST("/api/mappings/{mapping_id}/write-tag", {
+        ...mappingPath(id),
+        body: { device_id: deviceId },
+      });
+    },
+  });
+}
+
 export function useDeleteMapping(id: number) {
   const queryClient = useQueryClient();
   return useMutation({
