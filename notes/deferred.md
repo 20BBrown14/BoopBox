@@ -5,25 +5,10 @@ Remove an item when it ships.
 
 ## Web UI and management API
 
-Left out of the admin-foundation milestone. Items marked *(media milestone)*
-are scheduled in [ui_design.md](ui_design.md) and come off this list when they
-ship.
+Left out of the admin-foundation and media milestones.
 
 ### Features
 
-- **Media sources UI** (`sources.manage`): add, edit, enable/disable, delete,
-  replace the credential. Until then sources and mappings are added with SQL
-  (see the README). *(media milestone)*
-- **Mappings UI** (`mappings.edit`): create and edit slug mappings, reorder
-  entries, box scope, play order and type. *(media milestone)*
-- **Jellyfin browse proxy** for picking items and collections in the mapping
-  editor, without exposing source credentials. *(media milestone, as the
-  per-type `Browser` adapter)*
-- **Unmapped tags screen** ("unknown tag, set it up?") from `tags.last_slug`.
-  *(media milestone, as the Tags screen)*
-- **Entry health list**: entries with `status = 'missing'`, replace or re-check.
-  *(media milestone, as the "Needs attention" filter and the editor's entry
-  status)*
 - **Boop history screen**, with filters and paging.
 - **Authentication history screen**, with filters and paging.
 - **Backups UI**: list, last success and failures, manual backup, and the
@@ -31,7 +16,7 @@ ship.
 - **OTA management UI** (`ota.manage`): manifest version, firmware status per
   box, check-now.
 - **Device commands** (`device.control`): check-now nudge per box, play from the
-  UI. Write to tag is in the media milestone.
+  UI.
 - **Google and Jellyfin login**, including invite redemption with them.
 - **Self-service profile**: change own display name without `users.manage`
   (also an open question in data_design.md).
