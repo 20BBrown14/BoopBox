@@ -49,6 +49,8 @@ export interface ListParams<
 }
 
 export const DEFAULT_PAGE_SIZE = 50;
+/** How long a search box waits for typing to pause before it searches. */
+export const SEARCH_DEBOUNCE_MS = 300;
 
 const ORDERS: readonly SortOrder[] = ["asc", "desc"];
 

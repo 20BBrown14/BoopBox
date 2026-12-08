@@ -140,6 +140,14 @@ test("queries don't retry a 4xx, and retry anything else twice", () => {
   expect(retry(2, fail(500, "unknown"))).toBe(false);
 });
 
+test("an unreachable source is left to the screen and not retried", async () => {
+  await run(fail(502, "source_unavailable"));
+  expect(show).not.toHaveBeenCalled();
+  const retry = createQueryClient().getDefaultOptions().queries?.retry;
+  if (typeof retry !== "function") throw new Error("retry isn't a function");
+  expect(retry(0, fail(502, "source_unavailable"))).toBe(false);
+});
+
 test("mutations aren't retried", () => {
   expect(
     createQueryClient().getDefaultOptions().mutations?.retry,

@@ -1,12 +1,17 @@
 import {
   hashKey,
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, bodyOf } from "../../api/client";
-import { queryKeys, type SourceListQuery } from "../../api/queryKeys";
+import {
+  queryKeys,
+  type SourceItemsQuery,
+  type SourceListQuery,
+} from "../../api/queryKeys";
 import type { components } from "../../api/schema";
 import { useSecretMutation } from "../../api/secretMutation";
 
@@ -19,6 +24,8 @@ export type SourceType = components["schemas"]["SourceTypeOut"];
 export type SettingField = components["schemas"]["SettingFieldOut"];
 export type CheckResult = components["schemas"]["CheckOut"];
 export type Seed = components["schemas"]["SeedOut"];
+export type BrowseNode = components["schemas"]["BrowseNodeOut"];
+export type NodeType = BrowseNode["type"];
 
 /** How often an open source is refetched while its seed runs. */
 export const SEED_POLL_MS = 2000;
@@ -53,6 +60,43 @@ export function useSources(query: SourceListQuery) {
       bodyOf(await api.GET("/api/sources", { params: { query } })),
     // Keeps the current page on screen while the next one loads.
     placeholderData: keepPreviousData,
+  });
+}
+
+export const ALL_SOURCES_LIMIT = 200;
+
+/** For pickers: every live source, by name. */
+export function useAllSources() {
+  return useSources({
+    limit: ALL_SOURCES_LIMIT,
+    offset: 0,
+    sort: "name",
+    order: "asc",
+  });
+}
+
+export const BROWSE_PAGE_SIZE = 50;
+const BROWSE_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * One folder or one search, a page at a time. A page can come back short and
+ * still have more after it; only `next_offset` says when it ends.
+ */
+export function useSourceItems(sourceId: number, query: SourceItemsQuery) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.sources.items(sourceId, query),
+    queryFn: async ({ pageParam }) =>
+      bodyOf(
+        await api.GET("/api/sources/{source_id}/items", {
+          params: {
+            path: { source_id: sourceId },
+            query: { ...query, limit: BROWSE_PAGE_SIZE, offset: pageParam },
+          },
+        }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (page) => page.next_offset ?? undefined,
+    staleTime: BROWSE_STALE_MS,
   });
 }
 

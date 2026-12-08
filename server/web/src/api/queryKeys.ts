@@ -7,6 +7,10 @@ type ListQuery<Op extends keyof operations> = NonNullable<
 export type DeviceListQuery = ListQuery<"list_devices_api_devices_get">;
 export type MappingListQuery = ListQuery<"list_mappings_api_mappings_get">;
 export type SourceListQuery = ListQuery<"list_sources_api_sources_get">;
+export type SourceItemsQuery = Pick<
+  ListQuery<"browse_source_api_sources__source_id__items_get">,
+  "parent" | "search"
+>;
 export type UserListQuery = ListQuery<"list_users_api_users_get">;
 
 export const queryKeys = {
@@ -29,6 +33,8 @@ export const queryKeys = {
     all: ["sources"],
     list: (query: SourceListQuery) => ["sources", "list", query] as const,
     detail: (id: number) => ["sources", id] as const,
+    items: (id: number, query: SourceItemsQuery) =>
+      ["sources", id, "items", query] as const,
   },
   tags: {
     all: ["tags"],

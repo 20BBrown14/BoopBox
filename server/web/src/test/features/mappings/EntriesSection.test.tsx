@@ -1,5 +1,6 @@
 import { notifications } from "@mantine/notifications";
 import { type queries, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { App } from "../../../App";
@@ -300,4 +301,52 @@ test("a server error on an entry shows on its row and moves with it", async () =
   expect(
     within(rows(entries)[2]).queryByText("is already in this mapping"),
   ).toBeNull();
+});
+
+const entriesNow = () =>
+  within(screen.getByRole("region", { name: "Entries" }));
+
+async function rename(panel: Panel, user: UserEvent) {
+  await user.type(panel.getByRole("textbox", { name: /^Name/ }), " Songs");
+  await user.click(panel.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved.")).toBeInTheDocument();
+}
+
+test("a save that leaves entries unchecked checks them quietly", async () => {
+  const { panel, user } = await open();
+  await rename(panel, user);
+
+  expect(checks).toBe(1);
+  await waitFor(() =>
+    expect(
+      within(rows(entriesNow())[1]).getByText("Found"),
+    ).toBeInTheDocument(),
+  );
+  expect(screen.queryByText("Entries checked.")).toBeNull();
+});
+
+test("a save with every entry checked doesn't check", async () => {
+  store.mappings[0].entries = [ENTRIES[0], ENTRIES[2]];
+  const { panel, user } = await open();
+  await rename(panel, user);
+  expect(checks).toBe(0);
+});
+
+test("a check that fails after a save is silent", async () => {
+  server.use(
+    http.post("*/api/mappings/:id/check", () =>
+      HttpResponse.json(
+        { code: "source_unavailable", message: "unavailable" },
+        { status: 502 },
+      ),
+    ),
+  );
+  const { panel, user } = await open();
+  await rename(panel, user);
+
+  expect(
+    within(rows(entriesNow())[1]).getByText("Not checked"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("The media source isn't reachable.")).toBeNull();
+  expect(screen.queryByText("Something went wrong")).toBeNull();
 });
