@@ -9,8 +9,10 @@ Step 4 (Mappings) · Depends on: 14 · Size: S
 ## Changes
 
 - `app/routes/api/mappings.py`, `mappings.edit`. `MappingSort`; `search`
-  (up to 100 after cleaning) and `needs_attention` query params.
-- `MappingOut`, `MappingDetail`, `EntryOut` models.
+  (trimmed and NFC-normalized like the browse `search`, one line, up to 100
+  characters; blank means no filter) and `needs_attention` query params.
+- `MappingOut`, `MappingDetail`, `EntryOut` models. `play_order`,
+  `play_type`, entry `kind` and `status` are `Literal` types.
 - Mount; `npm run gen:api`.
 
 ## Tests

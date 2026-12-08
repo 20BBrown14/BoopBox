@@ -23,6 +23,8 @@ class ErrorCode(StrEnum):
     invalid_request = "invalid_request"
     not_found = "not_found"
     conflict = "conflict"
+    # The server isn't connected to the MQTT broker, so a command can't be sent.
+    mqtt_unavailable = "mqtt_unavailable"
 
 
 # HTTP-surfaced codes only. unknown_tag and unsupported_version are MQTT-only and
@@ -36,6 +38,7 @@ HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.invalid_request: 422,
     ErrorCode.not_found: 404,
     ErrorCode.conflict: 409,
+    ErrorCode.mqtt_unavailable: 503,
 }
 
 
@@ -59,6 +62,7 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.invalid_request: "the request is invalid",
     ErrorCode.not_found: "not found",
     ErrorCode.conflict: "already exists",
+    ErrorCode.mqtt_unavailable: "the server isn't connected to the MQTT broker",
 }
 
 

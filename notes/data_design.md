@@ -299,7 +299,7 @@ dodged with combining characters or padding.
 | other `subject` / `issuer`, `auth_identities.label` | up to 255 | length |
 | password | 12-128 characters, any characters, no composition rules | none |
 | invite code (as submitted) | up to 128 | none |
-| `devices.id` | 1-32, `a-z 0-9 _ -` | length + character set |
+| `devices.id` | 1-32, `a-z 0-9 _ -`; `all` is reserved (it would name the broadcast topic `boopbox/all/cmd`) | length + character set; the reservation is app only |
 | `devices.friendly_name`, `mqtt_account` | up to 64 | length |
 | `devices.ota_secret_hash`, `device_token_hash` | exactly 64 (SHA-256 hex) | length |
 | `devices.firmware_version` | up to 32; a longer version reply is dropped | length |

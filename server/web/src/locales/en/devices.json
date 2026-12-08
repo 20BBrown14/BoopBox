@@ -15,10 +15,11 @@
   "pages": "Pages",
   "form": {
     "id": "Device id",
-    "idHint": "Lowercase letters, numbers, _ and -, up to {{max}} characters. It can't be changed later.",
+    "idHint": "Lowercase letters, numbers, _ and -, up to {{max}} characters. \"all\" is reserved, because the server uses it to send commands to every box at once. It can't be changed later.",
     "idRequired": "Enter a device id.",
     "idCharacters": "Use only lowercase letters, numbers, _ and -.",
     "idLength": "Use at most {{max}} characters.",
+    "idReserved": "\"{{id}}\" is reserved. Choose another id.",
     "idTaken": "That id is taken. Ids of deleted devices stay taken.",
     "friendlyName": "Friendly name",
     "mqttAccount": "MQTT account",

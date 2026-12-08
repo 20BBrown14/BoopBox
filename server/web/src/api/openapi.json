@@ -338,6 +338,144 @@
         "title": "DeviceUpdate",
         "type": "object"
       },
+      "EntryOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "item",
+              "collection"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "integer"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "source_usable": {
+            "title": "Source Usable",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "unknown",
+              "ok",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Checked At"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "source_name",
+          "source_usable",
+          "item",
+          "kind",
+          "title",
+          "status",
+          "status_checked_at"
+        ],
+        "title": "EntryOut",
+        "type": "object"
+      },
+      "EntrySave": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "item",
+              "collection"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "item",
+          "kind"
+        ],
+        "title": "EntrySave",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "unknown_tag",
@@ -348,7 +486,8 @@
           "forbidden",
           "invalid_request",
           "not_found",
-          "conflict"
+          "conflict",
+          "mqtt_unavailable"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -531,6 +670,295 @@
         ],
         "title": "LoginOut",
         "type": "object"
+      },
+      "MappingCreate": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MappingCreate",
+        "type": "object"
+      },
+      "MappingDetail": {
+        "properties": {
+          "all_devices": {
+            "title": "All Devices",
+            "type": "boolean"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "device_count": {
+            "title": "Device Count",
+            "type": "integer"
+          },
+          "device_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Device Ids",
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "missing_count": {
+            "title": "Missing Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "play_order": {
+            "enum": [
+              "sequential",
+              "random"
+            ],
+            "title": "Play Order",
+            "type": "string"
+          },
+          "play_type": {
+            "enum": [
+              "one",
+              "all",
+              "all_repeat"
+            ],
+            "title": "Play Type",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "unusable_count": {
+            "title": "Unusable Count",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "all_devices",
+          "device_count",
+          "play_order",
+          "play_type",
+          "entry_count",
+          "missing_count",
+          "unusable_count",
+          "updated_at",
+          "device_ids",
+          "entries",
+          "created_at"
+        ],
+        "title": "MappingDetail",
+        "type": "object"
+      },
+      "MappingOut": {
+        "properties": {
+          "all_devices": {
+            "title": "All Devices",
+            "type": "boolean"
+          },
+          "device_count": {
+            "title": "Device Count",
+            "type": "integer"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "missing_count": {
+            "title": "Missing Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "play_order": {
+            "enum": [
+              "sequential",
+              "random"
+            ],
+            "title": "Play Order",
+            "type": "string"
+          },
+          "play_type": {
+            "enum": [
+              "one",
+              "all",
+              "all_repeat"
+            ],
+            "title": "Play Type",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "unusable_count": {
+            "title": "Unusable Count",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "all_devices",
+          "device_count",
+          "play_order",
+          "play_type",
+          "entry_count",
+          "missing_count",
+          "unusable_count",
+          "updated_at"
+        ],
+        "title": "MappingOut",
+        "type": "object"
+      },
+      "MappingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MappingOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "MappingPage",
+        "type": "object"
+      },
+      "MappingSave": {
+        "properties": {
+          "all_devices": {
+            "title": "All Devices",
+            "type": "boolean"
+          },
+          "device_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Device Ids",
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntrySave"
+            },
+            "maxItems": 999,
+            "title": "Entries",
+            "type": "array"
+          },
+          "expected_updated_at": {
+            "title": "Expected Updated At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "play_order": {
+            "enum": [
+              "sequential",
+              "random"
+            ],
+            "title": "Play Order",
+            "type": "string"
+          },
+          "play_type": {
+            "enum": [
+              "one",
+              "all",
+              "all_repeat"
+            ],
+            "title": "Play Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_updated_at",
+          "name",
+          "play_order",
+          "play_type",
+          "all_devices",
+          "device_ids",
+          "entries"
+        ],
+        "title": "MappingSave",
+        "type": "object"
+      },
+      "MappingSort": {
+        "enum": [
+          "id",
+          "name",
+          "slug",
+          "updated_at"
+        ],
+        "title": "MappingSort",
+        "type": "string"
       },
       "MeOut": {
         "properties": {
@@ -1504,6 +1932,19 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WriteTagIn": {
+        "properties": {
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id"
+        ],
+        "title": "WriteTagIn",
+        "type": "object"
       }
     }
   },
@@ -2028,6 +2469,347 @@
           }
         },
         "summary": "Redeem Invite"
+      }
+    },
+    "/api/mappings": {
+      "get": {
+        "description": "`needs_attention` keeps mappings with nothing to play, or with missing\nor unusable entries. `search` matches the name or the slug.",
+        "operationId": "list_mappings_api_mappings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "needs_attention",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Needs Attention",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MappingSort",
+              "default": "id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder",
+              "default": "asc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mappings"
+      },
+      "post": {
+        "description": "A new mapping applies to every box and has no entries. A given slug\nthat's taken is a conflict; a proposed one gets a random suffix instead.",
+        "operationId": "create_mapping_api_mappings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Mapping"
+      }
+    },
+    "/api/mappings/{mapping_id}": {
+      "delete": {
+        "description": "A hard delete: the slug stops resolving at once and is free again.",
+        "operationId": "delete_mapping_api_mappings__mapping_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mapping_id",
+            "required": true,
+            "schema": {
+              "title": "Mapping Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Mapping"
+      },
+      "get": {
+        "operationId": "get_mapping_api_mappings__mapping_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mapping_id",
+            "required": true,
+            "schema": {
+              "title": "Mapping Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Mapping"
+      },
+      "put": {
+        "description": "Replaces the whole mapping. A body equal to the current state changes\nnothing, `updated_at` included.",
+        "operationId": "save_mapping_api_mappings__mapping_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mapping_id",
+            "required": true,
+            "schema": {
+              "title": "Mapping Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Mapping"
+      }
+    },
+    "/api/mappings/{mapping_id}/check": {
+      "post": {
+        "description": "Looks every live entry up on its source. Sources are called outside\nany transaction, so a slow one doesn't hold the database.",
+        "operationId": "check_mapping_api_mappings__mapping_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mapping_id",
+            "required": true,
+            "schema": {
+              "title": "Mapping Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Mapping"
+      }
+    },
+    "/api/mappings/{mapping_id}/write-tag": {
+      "post": {
+        "description": "Sends the box `write_tag` with the slug. 202 means only that it was\nsent; the box doesn't report back.",
+        "operationId": "write_tag_api_mappings__mapping_id__write_tag_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mapping_id",
+            "required": true,
+            "schema": {
+              "title": "Mapping Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteTagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Tag"
       }
     },
     "/api/me": {

@@ -1,0 +1,377 @@
+"""Mapping routes. Everything needs `mappings.edit`; there is no read-only
+view. Writing a tag also needs `device.control` on the box."""
+
+import asyncio
+import logging
+from dataclasses import asdict
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field
+
+from app.auth import require_permission
+from app.db import devices, mappings
+from app.db.mappings import CheckResult, EntryDetail, EntryDraft, MappingDraft
+from app.db.sorting import Sort
+from app.db.timestamps import timestamp
+from app.db.users import AuthUser
+from app.errors import ApiError, ErrorCode
+from app.mappings import normalize_slug, propose_slug, slug_problem, with_suffix
+from app.mqtt import MqttNotConnected
+from app.permissions import can
+from app.routes.api.pagination import Page, PageParams, page_params
+from app.routes.api.sorting import sort_params
+from app.types.source import SourceError
+from app.validation import (
+    clean,
+    length_problem,
+    one_line,
+    require,
+    single_line_problem,
+)
+
+log = logging.getLogger(__name__)
+
+NAME_MAX = 100
+SEARCH_MAX = 100
+ITEM_MAX = 256
+TITLE_MAX = 256
+ENTRIES_MAX = 999
+# Suffixed tries after the plain proposal. Six random characters make even one
+# collision unlikely, so running out means something else is wrong.
+SUFFIX_ATTEMPTS = 10
+
+_require_edit = require_permission("mappings.edit")
+_sort = sort_params("MappingSort", ["id", "name", "slug", "updated_at"])
+
+router = APIRouter()
+
+PlayOrder = Literal["sequential", "random"]
+PlayType = Literal["one", "all", "all_repeat"]
+EntryKind = Literal["item", "collection"]
+EntryStatus = Literal["unknown", "ok", "missing"]
+
+
+class MappingOut(BaseModel):
+    id: int
+    slug: str
+    name: str
+    all_devices: bool
+    # Live boxes on the list; ignored while all_devices is true.
+    device_count: int
+    play_order: PlayOrder
+    play_type: PlayType
+    entry_count: int
+    missing_count: int
+    # Live entries whose source is deleted or disabled.
+    unusable_count: int
+    updated_at: str
+
+
+class MappingPage(Page[MappingOut]):
+    pass
+
+
+class EntryOut(BaseModel):
+    id: int
+    source_id: int
+    # Null when the source is deleted.
+    source_name: str | None
+    source_usable: bool
+    item: str
+    kind: EntryKind
+    title: str | None
+    status: EntryStatus
+    status_checked_at: str | None
+
+
+class MappingDetail(MappingOut):
+    device_ids: list[str]
+    entries: list[EntryOut]
+    created_at: str
+
+
+class MappingCreate(BaseModel):
+    name: str
+    # Absent or blank: the server proposes one from the name.
+    slug: str | None = None
+
+
+class EntrySave(BaseModel):
+    # A kept entry sends its id; a new one sends source_id instead.
+    id: int | None = None
+    source_id: int | None = None
+    item: str
+    kind: EntryKind
+    title: str | None = None
+
+
+class MappingSave(BaseModel):
+    # The updated_at the draft was based on; anything else is a conflict.
+    expected_updated_at: str
+    name: str
+    play_order: PlayOrder
+    play_type: PlayType
+    all_devices: bool
+    # Kept as sent even while all_devices is true.
+    device_ids: list[str]
+    entries: list[EntrySave] = Field(max_length=ENTRIES_MAX)
+
+
+class WriteTagIn(BaseModel):
+    device_id: str
+
+
+def _search(raw: str | None) -> str | None:
+    value = clean(raw or "")
+    if value == "":
+        return None
+    require(
+        single_line_problem(value) or length_problem(value, 1, SEARCH_MAX), "search"
+    )
+    return value
+
+
+def _name(raw: str) -> str:
+    value = clean(raw)
+    require(single_line_problem(value) or length_problem(value, 1, NAME_MAX), "name")
+    return value
+
+
+def _given_slug(raw: str | None) -> str | None:
+    value = normalize_slug(raw or "")
+    if value == "":
+        return None
+    require(slug_problem(value), "slug")
+    return value
+
+
+async def _free_slug(conn, base: str) -> str:
+    if not await mappings.slug_taken(conn, base):
+        return base
+    for _ in range(SUFFIX_ATTEMPTS):
+        candidate = with_suffix(base)
+        if not await mappings.slug_taken(conn, candidate):
+            return candidate
+    raise ApiError(ErrorCode.conflict, "couldn't find a free slug", field="slug")
+
+
+async def _detail(conn, mapping_id: int) -> MappingDetail:
+    detail = await mappings.get_detail(conn, mapping_id)
+    if detail is None:
+        raise ApiError(ErrorCode.not_found)
+    return MappingDetail(**asdict(detail))
+
+
+@router.get("/mappings", dependencies=[Depends(_require_edit)])
+async def list_mappings(
+    request: Request,
+    page: PageParams = Depends(page_params),  # noqa: B008
+    sort: Sort = Depends(_sort),  # noqa: B008
+    search: str | None = None,
+    needs_attention: bool = False,
+) -> MappingPage:
+    """`needs_attention` keeps mappings with nothing to play, or with missing
+    or unusable entries. `search` matches the name or the slug."""
+    filters = {"search": _search(search), "needs_attention": needs_attention}
+    async with request.app.state.db.read() as conn:
+        total = await mappings.count_mappings(conn, **filters)
+        rows = await mappings.list_mappings(
+            conn, sort=sort, limit=page.limit, offset=page.offset, **filters
+        )
+    return MappingPage(
+        items=[MappingOut(**asdict(row)) for row in rows],
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
+
+
+@router.get("/mappings/{mapping_id}", dependencies=[Depends(_require_edit)])
+async def get_mapping(request: Request, mapping_id: int) -> MappingDetail:
+    async with request.app.state.db.read() as conn:
+        return await _detail(conn, mapping_id)
+
+
+@router.post("/mappings", status_code=201)
+async def create_mapping(
+    request: Request,
+    body: MappingCreate,
+    actor: AuthUser = Depends(_require_edit),  # noqa: B008
+) -> MappingDetail:
+    """A new mapping applies to every box and has no entries. A given slug
+    that's taken is a conflict; a proposed one gets a random suffix instead."""
+    name = _name(body.name)
+    given = _given_slug(body.slug)
+    # Writes hold the database lock, so a slug found free stays free until
+    # the insert.
+    async with request.app.state.db.write() as conn:
+        slug = (
+            given if given is not None else await _free_slug(conn, propose_slug(name))
+        )
+        try:
+            mapping_id = await mappings.create(
+                conn, slug=slug, name=name, actor=actor.id, now=timestamp()
+            )
+        except mappings.SlugTaken:
+            raise ApiError(ErrorCode.conflict, "is taken", field="slug") from None
+        return await _detail(conn, mapping_id)
+
+
+def _entry_draft(index: int, entry: EntrySave) -> EntryDraft:
+    """`item` is the source's own id, so it's checked but never changed."""
+    field = f"entries.{index}"
+    require(
+        single_line_problem(entry.item) or length_problem(entry.item, 1, ITEM_MAX),
+        f"{field}.item",
+    )
+    title = clean(entry.title or "") or None
+    if title is not None:
+        require(
+            single_line_problem(title) or length_problem(title, 0, TITLE_MAX),
+            f"{field}.title",
+        )
+    return EntryDraft(
+        item=entry.item,
+        kind=entry.kind,
+        title=title,
+        id=entry.id,
+        source_id=entry.source_id,
+    )
+
+
+@router.put("/mappings/{mapping_id}")
+async def save_mapping(
+    request: Request,
+    mapping_id: int,
+    body: MappingSave,
+    actor: AuthUser = Depends(_require_edit),  # noqa: B008
+) -> MappingDetail:
+    """Replaces the whole mapping. A body equal to the current state changes
+    nothing, `updated_at` included."""
+    draft = MappingDraft(
+        expected_updated_at=body.expected_updated_at,
+        name=_name(body.name),
+        play_order=body.play_order,
+        play_type=body.play_type,
+        all_devices=body.all_devices,
+        device_ids=tuple(body.device_ids),
+        entries=tuple(_entry_draft(i, e) for i, e in enumerate(body.entries)),
+    )
+    async with request.app.state.db.write() as conn:
+        try:
+            await mappings.save(conn, mapping_id, draft, actor.id, timestamp())
+        except mappings.MappingMissing:
+            raise ApiError(ErrorCode.not_found) from None
+        except mappings.Stale:
+            raise ApiError(
+                ErrorCode.conflict, "the mapping changed since it was loaded"
+            ) from None
+        except mappings.EntryProblem as problem:
+            raise ApiError(
+                ErrorCode.invalid_request,
+                problem.message,
+                field=f"entries.{problem.index}.{problem.field}",
+            ) from None
+        except mappings.DeviceProblem as problem:
+            raise ApiError(
+                ErrorCode.invalid_request,
+                problem.message,
+                field=f"device_ids.{problem.index}",
+            ) from None
+        return await _detail(conn, mapping_id)
+
+
+@router.delete(
+    "/mappings/{mapping_id}", status_code=204, dependencies=[Depends(_require_edit)]
+)
+async def delete_mapping(request: Request, mapping_id: int) -> Response:
+    """A hard delete: the slug stops resolving at once and is free again."""
+    async with request.app.state.db.write() as conn:
+        if not await mappings.hard_delete(conn, mapping_id):
+            raise ApiError(ErrorCode.not_found)
+    return Response(status_code=204)
+
+
+def _source_title(raw: str) -> str | None:
+    title = one_line(raw)[:TITLE_MAX].rstrip()
+    return title or None
+
+
+async def _check_source(
+    registry, source_id: int, entries: list[EntryDetail]
+) -> list[CheckResult]:
+    """Nothing for a source that can't answer, so its entries stay as they
+    are."""
+    try:
+        source = await registry.get(source_id)
+        found = await source.lookup(list(dict.fromkeys(e.item for e in entries)))
+    except SourceError as err:
+        log.info("source %s check skipped: %s", source_id, err.log_detail or err.code)
+        return []
+    results = []
+    for entry in entries:
+        node = found.get(entry.item)
+        if node is None:
+            results.append(CheckResult(entry.id, entry.item, "missing"))
+        else:
+            results.append(
+                CheckResult(entry.id, entry.item, "ok", _source_title(node.title))
+            )
+    return results
+
+
+@router.post("/mappings/{mapping_id}/check", dependencies=[Depends(_require_edit)])
+async def check_mapping(request: Request, mapping_id: int) -> MappingDetail:
+    """Looks every live entry up on its source. Sources are called outside
+    any transaction, so a slow one doesn't hold the database."""
+    async with request.app.state.db.read() as conn:
+        detail = await mappings.get_detail(conn, mapping_id)
+    if detail is None:
+        raise ApiError(ErrorCode.not_found)
+    by_source: dict[int, list[EntryDetail]] = {}
+    for entry in detail.entries:
+        if entry.source_usable:
+            by_source.setdefault(entry.source_id, []).append(entry)
+    registry = request.app.state.sources
+    groups = await asyncio.gather(
+        *(_check_source(registry, sid, entries) for sid, entries in by_source.items())
+    )
+    async with request.app.state.db.write() as conn:
+        await mappings.record_checks(
+            conn, mapping_id, [r for group in groups for r in group], timestamp()
+        )
+        return await _detail(conn, mapping_id)
+
+
+@router.post("/mappings/{mapping_id}/write-tag", status_code=202)
+async def write_tag(
+    request: Request,
+    mapping_id: int,
+    body: WriteTagIn,
+    actor: AuthUser = Depends(_require_edit),  # noqa: B008
+) -> Response:
+    """Sends the box `write_tag` with the slug. 202 means only that it was
+    sent; the box doesn't report back."""
+    async with request.app.state.db.read() as conn:
+        detail = await mappings.get_detail(conn, mapping_id)
+        if detail is None:
+            raise ApiError(ErrorCode.not_found)
+        # Before the existence check, so it doesn't reveal which ids exist.
+        if not await can(conn, actor, "device.control", body.device_id):
+            raise ApiError(ErrorCode.forbidden)
+        device = await devices.get(conn, body.device_id)
+    if device is None or device.revoked:
+        raise ApiError(
+            ErrorCode.invalid_request,
+            "is not a box that can be sent commands",
+            field="device_id",
+        )
+    try:
+        await request.app.state.mqtt.send_write_tag(device.id, detail.slug)
+    except MqttNotConnected:
+        raise ApiError(ErrorCode.mqtt_unavailable) from None
+    log.info(
+        "user %s sent write_tag for mapping %s to %s", actor.id, mapping_id, device.id
+    )
+    return Response(status_code=202)

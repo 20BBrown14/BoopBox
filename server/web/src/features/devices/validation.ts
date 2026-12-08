@@ -5,6 +5,8 @@ export const DEVICE_ID_MAX = 32;
 export const DEVICE_TEXT_MAX = 64;
 
 const DEVICE_ID = /^[a-z0-9_-]+$/;
+// The server reserves these; `all` names the broadcast command topic.
+const RESERVED_DEVICE_IDS = new Set(["all"]);
 
 export function deviceIdProblem(
   t: TFunction<"devices">,
@@ -15,6 +17,9 @@ export function deviceIdProblem(
   if (!DEVICE_ID.test(value)) return t("form.idCharacters");
   if ([...value].length > DEVICE_ID_MAX) {
     return t("form.idLength", { max: DEVICE_ID_MAX });
+  }
+  if (RESERVED_DEVICE_IDS.has(value)) {
+    return t("form.idReserved", { id: value });
   }
   return null;
 }

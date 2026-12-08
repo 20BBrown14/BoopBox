@@ -6,10 +6,24 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from app.errors import ErrorCode
-from app.models import Boop, Cmd, CmdName, Error, FlashCmd, Play, VersionReply
+from app.models import (
+    Boop,
+    Cmd,
+    CmdName,
+    Error,
+    FlashCmd,
+    Play,
+    VersionReply,
+    WriteTagCmd,
+)
 from app.mqtt.handler import box_time, handle_boop, normalize_uid, parse_version_reply
-from app.mqtt.publish import publish_cmd, publish_flash
-from app.mqtt.service import MqttService, _build_client, device_id_from_topic
+from app.mqtt.publish import BROADCAST, publish_cmd, publish_flash, publish_write_tag
+from app.mqtt.service import (
+    MqttNotConnected,
+    MqttService,
+    _build_client,
+    device_id_from_topic,
+)
 from app.protocol import PROTOCOL_VERSION
 from app.sources import FakeSource
 from app.startup import start
@@ -448,6 +462,34 @@ async def test_send_requires_connection(svc):
     await service.send_cmd("boop-test", Cmd(cmd=CmdName.get_version))
     await service.send_flash("boop-test", flash)
     assert [t for t, _ in service.client.published] == ["boopbox/boop-test/cmd"] * 2
+
+
+async def test_send_write_tag(svc):
+    service = _service(svc)
+    with pytest.raises(MqttNotConnected):
+        await service.send_write_tag("boop-test", "boop/zelda")
+    service.client = _CapturingClient()
+
+    await service.send_write_tag("boop-test", "boop/zelda")
+
+    ((topic, payload),) = service.client.published
+    assert topic == "boopbox/boop-test/cmd"
+    assert json.loads(payload) == {
+        "v": PROTOCOL_VERSION,
+        "cmd": "write_tag",
+        "slug": "boop/zelda",
+    }
+
+
+async def test_write_tag_is_never_broadcast():
+    client = _CapturingClient()
+    with pytest.raises(ValueError):
+        await publish_write_tag(client, BROADCAST, WriteTagCmd(slug="boop/zelda"))
+    assert client.published == []
+
+
+def test_not_connected_is_still_a_runtime_error():
+    assert issubclass(MqttNotConnected, RuntimeError)
 
 
 def _version_bytes(firmware: str, chip: str, *, v: int = PROTOCOL_VERSION) -> bytes:

@@ -165,12 +165,14 @@ def add_mapping(
     all_devices: bool = True,
     play_order: str = "random",
     devices: tuple[str, ...] = (),
+    name: str | None = None,
+    updated_at: str = T,
 ) -> None:
     run_sql(
         db_path,
         "INSERT INTO mappings (id, slug, name, all_devices, play_order, created_at, "
         "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (mapping_id, slug, slug, int(all_devices), play_order, T, T),
+        (mapping_id, slug, name or slug, int(all_devices), play_order, T, updated_at),
     )
     for device_id in devices:
         run_sql(
@@ -191,12 +193,28 @@ def add_entry(
     kind: str = "item",
     position: int = 0,
     status: str = "unknown",
+    title: str | None = None,
+    created_at: str = T,
+    deleted: bool = False,
 ) -> None:
     run_sql(
         db_path,
         "INSERT INTO mapping_entries (id, mapping_id, source_id, item, kind, position, "
-        "status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (entry_id, mapping_id, source_id, item, kind, position, status, T, T),
+        "title, status, created_at, updated_at, deleted_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            entry_id,
+            mapping_id,
+            source_id,
+            item,
+            kind,
+            position,
+            title,
+            status,
+            created_at,
+            created_at,
+            T if deleted else None,
+        ),
     )
 
 

@@ -7,7 +7,7 @@ wire payload is each pydantic model's JSON.
 
 from typing import Protocol
 
-from app.models import Cmd, Error, FlashCmd, Play
+from app.models import Cmd, Error, FlashCmd, Play, WriteTagCmd
 
 BROADCAST = "all"
 
@@ -58,3 +58,12 @@ async def publish_flash(client: Publisher, device_id: str, flash: FlashCmd) -> N
     broadcast.
     """
     await client.publish(cmd_topic(device_id), flash.model_dump_json())
+
+
+async def publish_write_tag(
+    client: Publisher, device_id: str, write_tag: WriteTagCmd
+) -> None:
+    """Per-device only: a broadcast would have every box write the next tag."""
+    if device_id == BROADCAST:
+        raise ValueError("write_tag is never broadcast")
+    await client.publish(cmd_topic(device_id), write_tag.model_dump_json())

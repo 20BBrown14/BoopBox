@@ -17,6 +17,7 @@ def test_http_status_mapping():
     assert http_status_for(ErrorCode.source_unavailable) == 502
     assert http_status_for(ErrorCode.not_found) == 404
     assert http_status_for(ErrorCode.conflict) == 409
+    assert http_status_for(ErrorCode.mqtt_unavailable) == 503
 
 
 @pytest.mark.parametrize("code", [ErrorCode.unknown_tag, ErrorCode.unsupported_version])

@@ -27,6 +27,15 @@ def single_line_problem(value: str) -> str | None:
     return None
 
 
+def one_line(value: str) -> str:
+    """Line breaks and control characters as spaces, then cleaned. For text
+    from outside sources, which is fixed up rather than rejected."""
+    spaced = "".join(
+        " " if unicodedata.category(char) in _LINE_BREAKING else char for char in value
+    )
+    return clean(spaced)
+
+
 def length_problem(value: str, min: int, max: int) -> str | None:
     """Counts code points, as SQLite's length() does."""
     if min <= len(value) <= max:

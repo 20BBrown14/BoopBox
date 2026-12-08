@@ -18,17 +18,28 @@ import aiomqtt
 from app.db import boops, devices, mappings
 from app.db.engine import Database
 from app.db.timestamps import timestamp
-from app.models import Cmd, Error, FlashCmd, Play, VersionReply
+from app.models import Cmd, Error, FlashCmd, Play, VersionReply, WriteTagCmd
 from app.mqtt.handler import (
     MAX_PAYLOAD_BYTES,
     BoopResult,
     handle_boop,
     parse_version_reply,
 )
-from app.mqtt.publish import publish_cmd, publish_error, publish_flash, publish_play
+from app.mqtt.publish import (
+    publish_cmd,
+    publish_error,
+    publish_flash,
+    publish_play,
+    publish_write_tag,
+)
 from app.settings import SettingsStore
 
 logger = logging.getLogger(__name__)
+
+
+class MqttNotConnected(RuntimeError):
+    """A command was sent while the client isn't connected to the broker."""
+
 
 BOOP_TOPIC = "boopbox/+/boop"
 VERSION_TOPIC = "boopbox/+/version"
@@ -235,7 +246,7 @@ class MqttService:
         client is not currently connected.
         """
         if self.client is None:
-            raise RuntimeError("mqtt client not connected")
+            raise MqttNotConnected("mqtt client not connected")
         await publish_cmd(self.client, target, cmd)
 
     async def send_flash(self, device_id: str, flash: FlashCmd) -> None:
@@ -245,5 +256,12 @@ class MqttService:
         index. Raises if the client is not currently connected.
         """
         if self.client is None:
-            raise RuntimeError("mqtt client not connected")
+            raise MqttNotConnected("mqtt client not connected")
         await publish_flash(self.client, device_id, flash)
+
+    async def send_write_tag(self, device_id: str, slug: str) -> None:
+        """Ask one box to write `slug` onto the next tag tapped on it. Raises
+        `MqttNotConnected` if the client is not currently connected."""
+        if self.client is None:
+            raise MqttNotConnected("mqtt client not connected")
+        await publish_write_tag(self.client, device_id, WriteTagCmd(slug=slug))

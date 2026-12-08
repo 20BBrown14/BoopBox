@@ -75,8 +75,9 @@ ship.
 - **Accessibility audit** beyond Mantine's defaults.
 - **Unicode-aware sorting.** Text sorts fold ASCII only (`lower()`), except
   sources, which sort on the fully case-folded `name_key`.
-- **`POST /api/ota/update` when MQTT is down** returns 500. Write to tag uses
-  `mqtt_unavailable` (503); the OTA trigger could too.
+- **`POST /api/ota/update` when MQTT is down** returns 500. Write to tag
+  catches `MqttNotConnected` and returns `mqtt_unavailable` (503); the OTA
+  trigger could do the same.
 
 ### Translation
 

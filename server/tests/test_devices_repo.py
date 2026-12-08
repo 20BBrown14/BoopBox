@@ -249,6 +249,11 @@ def test_device_id_rejects(value):
     assert device_id_problem(value) is not None
 
 
+def test_all_is_reserved_for_the_broadcast_topic():
+    assert device_id_problem("all") == "'all' is reserved"
+    assert device_id_problem("all-1") is None
+
+
 def test_new_device_secrets_are_long_and_distinct():
     first, second = new_device_secret(), new_device_secret()
     assert first != second

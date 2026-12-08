@@ -42,14 +42,14 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 12c | Background seeding | 3 | 12b | M |
 | [x] | 12d | Index status in the source drawer | 3 | 12c, 09 | S |
 | [x] | 13 | `GET /api/sources/{id}/items` | 3 | 07, 11 | S |
-| [ ] | 14 | Mappings read repository | 4 Mappings | 01 | M |
-| [ ] | 15 | Mappings read routes | 4 | 14 | S |
-| [ ] | 16 | `POST /api/mappings` | 4 | 15 | M |
-| [ ] | 17 | Mapping save repository (the diff) | 4 | 14 | M |
-| [ ] | 18 | `PUT /api/mappings/{id}` | 4 | 16, 17 | S |
-| [ ] | 19 | `DELETE /api/mappings/{id}` | 4 | 15 | S |
-| [ ] | 20 | `POST /api/mappings/{id}/check` | 4 | 11, 15 | S |
-| [ ] | 21 | `POST /api/mappings/{id}/write-tag` | 4 | 15 | S |
+| [x] | 14 | Mappings read repository | 4 Mappings | 01 | M |
+| [x] | 15 | Mappings read routes | 4 | 14 | S |
+| [x] | 16 | `POST /api/mappings` | 4 | 15 | M |
+| [x] | 17 | Mapping save repository (the diff) | 4 | 14 | M |
+| [x] | 18 | `PUT /api/mappings/{id}` | 4 | 16, 17 | S |
+| [x] | 19 | `DELETE /api/mappings/{id}` | 4 | 15 | S |
+| [x] | 20 | `POST /api/mappings/{id}/check` | 4 | 11, 15 | S |
+| [x] | 21 | `POST /api/mappings/{id}/write-tag` | 4 | 15 | S |
 | [ ] | 22 | Mappings list and Add modal | 4 | 04, 16 | M |
 | [ ] | 23 | Mapping editor drawer | 4 | 22, 18, 19 | M |
 | [ ] | 24 | Entries section | 4 | 23, 20 | M |

@@ -424,13 +424,17 @@ keyed by type and field, so the server sends no display text.
 | POST | `/api/mappings/{id}/write-tag` | `mappings.edit` + `device.control` on the box | `{device_id}`; sends `write_tag` with the slug |
 
 - **List item** `MappingOut`: `id`, `slug`, `name`, `all_devices`,
-  `device_count`, `play_order`, `play_type`, `entry_count`, `missing_count`
+  `device_count` (live boxes on its list; soft-deleted boxes don't count),
+  `play_order`, `play_type`, `entry_count`, `missing_count`
   (live entries with `status = 'missing'`), `unusable_count` (live entries
-  whose source is deleted or disabled), `updated_at`.
+  whose source is deleted or disabled), `updated_at`. One entry can count as
+  both missing and unusable.
 - **`needs_attention=true`** keeps mappings with no live entries, or with
   `missing_count` or `unusable_count` above 0.
 - **`search`** matches the name (case-insensitive) or the slug, as a substring.
-- **Detail** `MappingDetail`: the list fields plus `device_ids`, `entries`
+  `%` and `_` are literal. Case folding covers ASCII letters only.
+- **Detail** `MappingDetail`: the list fields plus `device_ids` (live boxes,
+  by id), `entries`
   and `created_at`. Each entry: `id`, `source_id`, `source_name` (null if the
   source is deleted), `source_usable`, `item`, `kind`, `title`, `status`,
   `status_checked_at`. Entries come in `position` order.
@@ -502,13 +506,17 @@ Save. `PUT /api/mappings/{id}` takes the final state:
   - Positions are rewritten as 0, 1, 2, ... in list order.
   - Duplicate `(source_id, item)` pairs are `invalid_request` on the later
     entry. At most 999 entries.
-- **Boxes.** `device_ids` must be live devices, and is ignored (but kept as
-  sent) when `all_devices` is true. Rows are inserted and hard-deleted to match.
+- **Boxes.** `device_ids` must be live devices (revoked is fine), and is
+  ignored (but kept as sent) when `all_devices` is true. A repeated id is
+  ignored. Rows are inserted and hard-deleted to match. Rows left over for
+  deleted boxes are removed without counting as a change.
   The editor may not be able to see every listed box; it shows unknown ids as
   plain chips and sends them back unchanged.
-- **Playback progress** is deleted for the whole mapping when entries,
-  `play_order` or `play_type` change, and for each box removed from the list
-  (or for every box not listed, when `all_devices` turns false).
+- **Playback progress** is deleted for the whole mapping when the play list
+  (entries added, removed or moved, or an item or kind changed), `play_order`
+  or `play_type` change. A title, name or box change keeps it. When the new
+  `all_devices` is false, progress is also deleted for every box not on the
+  new list, since those boxes can no longer play the slug.
 - **No-op.** A body equal to the current state changes nothing and doesn't
   bump `updated_at`.
 - Returns the new detail.

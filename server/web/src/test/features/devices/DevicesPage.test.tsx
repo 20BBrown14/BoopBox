@@ -213,6 +213,13 @@ test("the id form allows any typing but blocks a bad id", async () => {
   expect(
     await dialog.findByText("Use at most 32 characters."),
   ).toBeInTheDocument();
+
+  await user.clear(id);
+  await user.type(id, "all");
+  await user.click(dialog.getByRole("button", { name: "Add device" }));
+  expect(
+    await dialog.findByText('"all" is reserved. Choose another id.'),
+  ).toBeInTheDocument();
   expect(posts).toEqual([]);
 });
 

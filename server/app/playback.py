@@ -13,18 +13,14 @@ from app.db import mappings
 from app.db.engine import Database
 from app.db.mappings import Entry
 from app.errors import ErrorCode
+from app.mappings import SLUG_MAX, normalize_slug
 from app.types.source import SourceError
 
 log = logging.getLogger(__name__)
 
-SLUG_MAX = 128
 QUEUE_CAP = 1000
 # Bounds the upstream calls one boop can make when items keep failing.
 MAX_ATTEMPTS = 5
-
-
-def normalize_slug(raw: str) -> str:
-    return raw.strip().lower()
 
 
 @dataclass
