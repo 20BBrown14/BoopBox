@@ -9,10 +9,13 @@ The save endpoint over task 17.
 ## Changes
 
 - `MappingSave` and `EntrySave` models. Validates name, the play enums,
-  `item` (1-256), `title` (up to 256, single line), at most 999 entries, and
-  `device_ids` as live devices.
-- `Stale` → `conflict` with no field. `EntryProblem` → `invalid_request` on
-  `entries.<index>.<field>`.
+  `item` (1-256, no line breaks or control characters, which also keeps task
+  17's placeholder items unique; never trimmed), `title` (trimmed and NFC,
+  blank stored as null, up to 256, single line) and at most 999 entries.
+  `device_ids` are checked as live devices by `save()`.
+- `MappingMissing` → `not_found`. `Stale` → `conflict` with no field.
+  `EntryProblem` → `invalid_request` on `entries.<index>.<field>`.
+  `DeviceProblem` → `invalid_request` on `device_ids.<index>`.
 - Returns `MappingDetail`.
 
 ## Tests

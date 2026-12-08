@@ -85,7 +85,7 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
       async ({ request }) => {
         const body = await request.json();
         const id = body.id.trim();
-        if (!/^[a-z0-9_-]{1,32}$/.test(id)) {
+        if (!/^[a-z0-9_-]{1,32}$/.test(id) || id === "all") {
           return error(422, "invalid_request", "bad id", "id");
         }
         const taken =

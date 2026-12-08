@@ -210,6 +210,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mappings
+         * @description `needs_attention` keeps mappings with nothing to play, or with missing
+         *     or unusable entries. `search` matches the name or the slug.
+         */
+        get: operations["list_mappings_api_mappings_get"];
+        put?: never;
+        /**
+         * Create Mapping
+         * @description A new mapping applies to every box and has no entries. A given slug
+         *     that's taken is a conflict; a proposed one gets a random suffix instead.
+         */
+        post: operations["create_mapping_api_mappings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mappings/{mapping_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mapping */
+        get: operations["get_mapping_api_mappings__mapping_id__get"];
+        /**
+         * Save Mapping
+         * @description Replaces the whole mapping. A body equal to the current state changes
+         *     nothing, `updated_at` included.
+         */
+        put: operations["save_mapping_api_mappings__mapping_id__put"];
+        post?: never;
+        /**
+         * Delete Mapping
+         * @description A hard delete: the slug stops resolving at once and is free again.
+         */
+        delete: operations["delete_mapping_api_mappings__mapping_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mappings/{mapping_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Mapping
+         * @description Looks every live entry up on its source. Sources are called outside
+         *     any transaction, so a slow one doesn't hold the database.
+         */
+        post: operations["check_mapping_api_mappings__mapping_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mappings/{mapping_id}/write-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Tag
+         * @description Sends the box `write_tag` with the slug. 202 means only that it was
+         *     sent; the box doesn't report back.
+         */
+        post: operations["write_tag_api_mappings__mapping_id__write_tag_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -724,11 +818,54 @@ export interface components {
             /** Revoked */
             revoked?: boolean;
         };
+        /** EntryOut */
+        EntryOut: {
+            /** Id */
+            id: number;
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "item" | "collection";
+            /** Source Id */
+            source_id: number;
+            /** Source Name */
+            source_name: string | null;
+            /** Source Usable */
+            source_usable: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unknown" | "ok" | "missing";
+            /** Status Checked At */
+            status_checked_at: string | null;
+            /** Title */
+            title: string | null;
+        };
+        /** EntrySave */
+        EntrySave: {
+            /** Id */
+            id?: number | null;
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "item" | "collection";
+            /** Source Id */
+            source_id?: number | null;
+            /** Title */
+            title?: string | null;
+        };
         /**
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict";
+        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict" | "mqtt_unavailable";
         /** GrantableDeviceOut */
         GrantableDeviceOut: {
             /** Friendly Name */
@@ -789,6 +926,120 @@ export interface components {
             /** Username */
             username: string | null;
         };
+        /** MappingCreate */
+        MappingCreate: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug?: string | null;
+        };
+        /** MappingDetail */
+        MappingDetail: {
+            /** All Devices */
+            all_devices: boolean;
+            /** Created At */
+            created_at: string;
+            /** Device Count */
+            device_count: number;
+            /** Device Ids */
+            device_ids: string[];
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** Entry Count */
+            entry_count: number;
+            /** Id */
+            id: number;
+            /** Missing Count */
+            missing_count: number;
+            /** Name */
+            name: string;
+            /**
+             * Play Order
+             * @enum {string}
+             */
+            play_order: "sequential" | "random";
+            /**
+             * Play Type
+             * @enum {string}
+             */
+            play_type: "one" | "all" | "all_repeat";
+            /** Slug */
+            slug: string;
+            /** Unusable Count */
+            unusable_count: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** MappingOut */
+        MappingOut: {
+            /** All Devices */
+            all_devices: boolean;
+            /** Device Count */
+            device_count: number;
+            /** Entry Count */
+            entry_count: number;
+            /** Id */
+            id: number;
+            /** Missing Count */
+            missing_count: number;
+            /** Name */
+            name: string;
+            /**
+             * Play Order
+             * @enum {string}
+             */
+            play_order: "sequential" | "random";
+            /**
+             * Play Type
+             * @enum {string}
+             */
+            play_type: "one" | "all" | "all_repeat";
+            /** Slug */
+            slug: string;
+            /** Unusable Count */
+            unusable_count: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** MappingPage */
+        MappingPage: {
+            /** Items */
+            items: components["schemas"]["MappingOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** MappingSave */
+        MappingSave: {
+            /** All Devices */
+            all_devices: boolean;
+            /** Device Ids */
+            device_ids: string[];
+            /** Entries */
+            entries: components["schemas"]["EntrySave"][];
+            /** Expected Updated At */
+            expected_updated_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Play Order
+             * @enum {string}
+             */
+            play_order: "sequential" | "random";
+            /**
+             * Play Type
+             * @enum {string}
+             */
+            play_type: "one" | "all" | "all_repeat";
+        };
+        /**
+         * MappingSort
+         * @enum {string}
+         */
+        MappingSort: "id" | "name" | "slug" | "updated_at";
         /** MeOut */
         MeOut: {
             /** Display Name */
@@ -1119,6 +1370,11 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WriteTagIn */
+        WriteTagIn: {
+            /** Device Id */
+            device_id: string;
         };
     };
     responses: never;
@@ -1538,6 +1794,236 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mappings_api_mappings_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                needs_attention?: boolean;
+                limit?: number;
+                offset?: number;
+                sort?: components["schemas"]["MappingSort"];
+                order?: components["schemas"]["SortOrder"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mapping_api_mappings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mapping_api_mappings__mapping_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_mapping_api_mappings__mapping_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mapping_api_mappings__mapping_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_mapping_api_mappings__mapping_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_tag_api_mappings__mapping_id__write_tag_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteTagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

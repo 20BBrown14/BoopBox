@@ -9,16 +9,31 @@ Apply a whole-mapping save as a diff, per ui_design.md "Saving a mapping".
 ## Changes
 
 - `app/db/mappings.py`: `save(conn, mapping_id, draft, actor, now)` where
-  `draft` holds name, play settings, box scope and the ordered entries.
-  Runs inside the caller's write transaction.
-- Raises `Stale` when `expected_updated_at` doesn't match, and
-  `EntryProblem(index, field, message)` for an unknown entry id, a changed
-  source, a dead source or a duplicate pair.
-- Entries: update kept ones (resetting status on item or kind change),
-  insert new ones, soft-delete dropped ones, rewrite positions.
-- Boxes: insert and hard-delete `mapping_devices` rows to match.
-- Playback progress deleted per the rules in ui_design.md.
-- Bumps the mapping's `updated_*` only if something changed.
+  `draft` holds `expected_updated_at`, name, play settings, box scope and the
+  ordered entries. Runs inside the caller's write transaction and returns
+  whether anything changed.
+- Checks run before any write, in this order: `MappingMissing`; `Stale` when
+  `expected_updated_at` doesn't match; then, in list order,
+  `EntryProblem(index, field, message)` and `DeviceProblem(index, message)`.
+  - `EntryProblem` on `id`: not a live entry of this mapping, or listed twice.
+  - On `source_id`: a kept entry sending a different source ("can't be
+    changed"); a new entry without one, or with an unknown or deleted source.
+    A disabled source is allowed.
+  - On `item`: a `(source_id, item)` pair already earlier in the list.
+  - `DeviceProblem`: not a live device. Revoked is fine; repeats are ignored.
+- Entries, in this order: soft-delete dropped ones; move kept entries whose
+  item changes to a placeholder item (`"\x01"` plus the id, since SQLite's
+  `length()` stops at a NUL); write kept
+  entries' final item, kind, title and position (resetting status on item or
+  kind change); insert new ones. Task 18 rejects control characters in
+  `item`, so a placeholder can't collide with a real item.
+- Boxes: insert and hard-delete `mapping_devices` rows to match. Rows for
+  deleted boxes are removed without counting as a change.
+- Playback progress: all of it when the play list (source, item, kind in
+  order), `play_order` or `play_type` changes; otherwise, when `all_devices`
+  is false, the rows of boxes not on the new list.
+- Bumps the mapping's `updated_*` only if something changed. Name, play
+  settings, `all_devices`, the box list and any entry change count.
 
 ## Tests
 

@@ -73,6 +73,7 @@ class Error(BaseModel):
 class CmdName(StrEnum):
     get_version = "get_version"
     flash = "flash"
+    write_tag = "write_tag"
 
 
 class Cmd(BaseModel):
@@ -102,6 +103,18 @@ class FlashCmd(BaseModel):
     cmd: CmdName = CmdName.flash
     url: str
     md5: str
+
+
+class WriteTagCmd(BaseModel):
+    """`write_tag` published to `boopbox/<id>/cmd` (per-device only).
+
+    The box writes `slug` onto the next tag tapped on it. Protocol v1 has no
+    reply, so the server never learns whether it worked.
+    """
+
+    v: int = PROTOCOL_VERSION
+    cmd: CmdName = CmdName.write_tag
+    slug: str
 
 
 class VersionReply(BaseModel):

@@ -6,6 +6,7 @@
   "conflict": "That's already taken.",
   "item_unavailable": "That item isn't available.",
   "source_unavailable": "The media source isn't reachable.",
+  "mqtt_unavailable": "The server isn't connected to the MQTT broker, so it can't reach the box.",
   "network": "Can't reach the server. Check your connection and try again.",
   "unknown": "Something went wrong. Try again.",
   "notify": {

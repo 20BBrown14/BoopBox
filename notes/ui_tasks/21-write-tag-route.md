@@ -8,13 +8,19 @@ Send a box the `write_tag` command for a mapping's slug.
 
 ## Changes
 
-- `app/protocol.py`: `write_tag` in `CmdName` and a `slug` field on the
-  command model; `MqttService` sends it on the per-device topic only.
-- `ErrorCode.mqtt_unavailable` (503), raised when the MQTT client isn't
-  connected (`send_cmd` raises `RuntimeError` today). Add it to `HTTP_STATUS`
-  and the UI's `errors` namespace.
-- Route: `mappings.edit` plus `device.control` on `device_id`. The device must
-  be live and not revoked, otherwise `invalid_request` on `device_id`.
+- `app/models.py`: `write_tag` in `CmdName` and a `WriteTagCmd(v, cmd, slug)`
+  model, like `FlashCmd`. `publish_write_tag` refuses the broadcast target,
+  and `MqttService.send_write_tag(device_id, slug)` sends on the per-device
+  topic only.
+- `MqttNotConnected(RuntimeError)`, raised by every `send_*` when the client
+  isn't connected. `ErrorCode.mqtt_unavailable` (503) in `HTTP_STATUS` and
+  the UI's `errors` namespace.
+- `all` is a reserved device id (server and the web Add device form), since
+  `boopbox/all/cmd` is the broadcast topic.
+- Route: `mappings.edit`; then the mapping exists (`not_found`); then
+  `device.control` on `device_id`, globally or on that box (403, checked
+  before existence so it doesn't reveal ids); then the device must be live
+  and not revoked, otherwise `invalid_request` on `device_id`. Logged at info.
 - Returns 202 with no body.
 
 ## Tests

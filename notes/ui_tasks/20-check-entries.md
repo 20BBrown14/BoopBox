@@ -8,11 +8,15 @@ Re-check a mapping's entries against their sources.
 
 ## Changes
 
-- Group live entries by source; for each usable source call `lookup()` with
-  its items, outside any database transaction.
-- Then one write transaction: found → `ok` and the source's title; absent →
-  `missing`; source unreachable or unusable → untouched. Telemetry, so no
-  `updated_*` bump.
+- Group live entries by usable source; call each source's `lookup()` with
+  its items in parallel (`asyncio.gather`), outside any database
+  transaction. A `SourceError` is logged and leaves that source's entries
+  alone.
+- Then one write transaction: found → `ok` and the source's title (line
+  breaks as spaces, NFC, cut to 256; a blank one leaves the title alone);
+  absent → `missing`; source unreachable or unusable → untouched. Only
+  entries still live with the item that was looked up are written. A found
+  item is `ok` even if its kind differs. Telemetry, so no `updated_*` bump.
 - Returns `MappingDetail`.
 
 ## Tests

@@ -18,8 +18,9 @@ from app.db.boops import BoopRecord
 from app.db.engine import Database
 from app.db.timestamps import timestamp
 from app.errors import ErrorCode, mqtt_error
+from app.mappings import SLUG_MAX
 from app.models import Boop, BoopRef, Error, Play, VersionReply
-from app.playback import SLUG_MAX, resolve
+from app.playback import resolve
 from app.protocol import is_supported
 from app.stream_token import mint
 from app.types.token import StreamClaims
