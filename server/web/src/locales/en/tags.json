@@ -1,0 +1,38 @@
+{
+  "title": "Tags",
+  "columns": {
+    "uid": "UID",
+    "slug": "Last slug",
+    "mapping": "Mapping",
+    "lastSeen": "Last seen"
+  },
+  "filter": {
+    "label": "Show",
+    "all": "All",
+    "unmapped": "Not set up"
+  },
+  "status": {
+    "unmapped": "Not set up",
+    "invalid": "Not a BoopBox tag"
+  },
+  "statusHint": {
+    "unmapped": "No mapping uses this tag's slug yet.",
+    "invalid": "Its slug isn't one BoopBox can use, so it can't be set up."
+  },
+  "emptySlug": "Empty",
+  "empty": "No tags seen yet. Boop a tag on a box to see it here.",
+  "allSetUp": "Every tag is set up.",
+  "pages": "Pages",
+  "detail": {
+    "title": "Tag",
+    "sightings": "Sightings",
+    "firstSeen": "First seen",
+    "lastSeen": "Last seen",
+    "box": "Box",
+    "slug": "Slug",
+    "rewritten": "This tag was rewritten since it was first seen.",
+    "mapping": "Mapping",
+    "open": "Open mapping",
+    "setUp": "Set up"
+  }
+}

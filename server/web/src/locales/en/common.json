@@ -21,6 +21,7 @@
   "nav": {
     "devices": "Devices",
     "mappings": "Mappings",
+    "tags": "Tags",
     "sources": "Sources",
     "users": "Users",
     "serverSettings": "Server settings",

@@ -218,6 +218,38 @@ def add_entry(
     )
 
 
+def add_tag(
+    db_path: str,
+    tag_id: int,
+    uid: str,
+    last_slug: str,
+    *,
+    first_slug: str | None = None,
+    device_id: str = "box",
+    first_device_id: str | None = None,
+    first_seen_at: str = T,
+    last_seen_at: str = T,
+) -> None:
+    """The devices must exist. `first_slug` and `first_device_id` default to
+    the last ones."""
+    run_sql(
+        db_path,
+        "INSERT INTO tags (id, uid, first_seen_at, first_seen_device_id, "
+        "first_slug, last_seen_at, last_seen_device_id, last_slug) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            tag_id,
+            uid,
+            first_seen_at,
+            first_device_id or device_id,
+            last_slug if first_slug is None else first_slug,
+            last_seen_at,
+            device_id,
+            last_slug,
+        ),
+    )
+
+
 def add_user(
     db_path: str,
     user_id: int,

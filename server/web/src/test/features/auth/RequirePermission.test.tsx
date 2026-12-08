@@ -19,6 +19,7 @@ describe("nav", () => {
     expect(await navLabels()).toEqual([
       "Devices",
       "Mappings",
+      "Tags",
       "Sources",
       "Users",
       "Server settings",

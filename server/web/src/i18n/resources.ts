@@ -8,6 +8,7 @@ import mappings from "../locales/en/mappings.json";
 import permissions from "../locales/en/permissions.json";
 import serverSettings from "../locales/en/serverSettings.json";
 import sources from "../locales/en/sources.json";
+import tags from "../locales/en/tags.json";
 import users from "../locales/en/users.json";
 
 /** English is bundled and is the source of truth for keys. */
@@ -22,6 +23,7 @@ export const resources = {
   permissions,
   serverSettings,
   sources,
+  tags,
   users,
 } as const;
 

@@ -12,6 +12,8 @@ import { DevicesPage } from "./features/devices/DevicesPage";
 import { InvitePage } from "./features/invite/InvitePage";
 import { MappingsPage } from "./features/mappings/MappingsPage";
 import { MappingLinkRedirect } from "./features/mappings/openMapping";
+import { TagLinkRedirect } from "./features/tags/openTag";
+import { TagsPage } from "./features/tags/TagsPage";
 import { ServerSettingsPage } from "./features/serverSettings/ServerSettingsPage";
 import { SourceLinkRedirect } from "./features/sources/openSource";
 import { SourcesPage } from "./features/sources/SourcesPage";
@@ -49,6 +51,22 @@ export function App() {
             element={
               <RequirePermission permission="mappings.edit">
                 <MappingLinkRedirect />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="tags"
+            element={
+              <RequirePermission permission="mappings.edit">
+                <TagsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="tags/:id"
+            element={
+              <RequirePermission permission="mappings.edit">
+                <TagLinkRedirect />
               </RequirePermission>
             }
           />
