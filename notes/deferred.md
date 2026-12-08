@@ -43,7 +43,6 @@ Left out of the admin-foundation and media milestones.
   before closing the drawer or switching mappings, and the browser warns on
   reload or tab close. Leaving through the nav or Back isn't guarded, because
   `useBlocker` needs a data router and the app uses `BrowserRouter`.
-- **Icons in the side nav.** Give each nav item an icon next to its label.
 
 ### Server settings
 

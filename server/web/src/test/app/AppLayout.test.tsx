@@ -35,6 +35,9 @@ test("lists the nav items and marks the current one", async () => {
     "data-active",
     "true",
   );
+  for (const link of nav.querySelectorAll("a")) {
+    expect(link.querySelector("svg[aria-hidden=true]")).not.toBeNull();
+  }
   expect(screen.getByRole("link", { name: "Users" })).not.toHaveAttribute(
     "data-active",
   );

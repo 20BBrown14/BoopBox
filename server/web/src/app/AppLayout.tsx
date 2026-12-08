@@ -44,6 +44,9 @@ export function AppLayout() {
             component={Link}
             to={item.path}
             label={t(item.label)}
+            leftSection={
+              <item.icon size={18} stroke={1.5} aria-hidden={true} />
+            }
             active={
               pathname === item.path || pathname.startsWith(`${item.path}/`)
             }
