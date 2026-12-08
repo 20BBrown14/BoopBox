@@ -81,8 +81,8 @@ bring up the bundled broker with the profile below.
 ### Web UI
 
 The UI is a React app in `server/web/`. It covers logging in, users and invites,
-permissions, devices and server settings. Media sources, mappings and history
-screens come later.
+permissions, devices, media sources, mappings, tags and server settings.
+History screens come later.
 
 **How it's served.** The server serves the built UI at `/` from the directory
 named by `BOOPBOX_WEB_DIR`. Paths under `/api`, `/stream`, `/ota`, `/firmware`,
@@ -267,7 +267,8 @@ npm run format
 5. On **Users**, add people and send each an invite link. They pick a username
    and password when they open it. Grant permissions on the user's panel; the
    owner can do everything.
-6. Add a media source and mappings (see "Media sources and mappings").
+6. Add a media source and mappings on **Sources** and **Mappings** (see
+   "Media sources and mappings").
 
 ## Testing audio
 
@@ -333,36 +334,28 @@ Configuration is split by nature of the data:
   UI's Server settings page, which needs the `server_settings.manage`
   permission. Any of them can be pinned from `.env` instead (see "Setting
   overrides"); a pinned setting is read-only in the UI.
-- **Users, devices, media sources and mappings** — rows in the database.
+- **Users, devices, media sources and mappings** — managed in the UI, stored in
+  the database.
 
 ### Media sources and mappings
 
-There is no UI or API for media sources and mappings yet. Until there is, add
-them to the database directly with `sqlite3`, then store the source's credential
-with the `boopbox` command. The server reads these rows on every boop, so no
-restart is needed.
+Sources and mappings are managed in the UI and take effect on the next boop,
+with no restart.
 
-> **Warning.** Direct SQL skips the app's own checks. Follow the rules below
-> exactly: a source's `name_key` is its name in lowercase, `base_url` has no
-> trailing slash, and a slug is lowercase `a-z 0-9 / _ -`. Stop and back up the
-> database first if you're unsure.
+1. On **Sources**, add a Jellyfin source: a name, the server's URL, an API key,
+   and the id of the Jellyfin user BoopBox browses as. BoopBox then indexes
+   the server's libraries in the background; the source's drawer shows how far
+   it has got.
+2. On **Mappings**, add a mapping. Leave the slug blank to make one from the
+   name, or give the slug a tag already carries. In its drawer, add entries
+   with the item picker, choose the playback and boxes, and save.
+3. Put the slug on a tag. **Write to tag** in the mapping's drawer sends it to
+   a box, and the next tag booped there is written with it. A tag that a box
+   has already read shows on **Tags**; "Set up" makes a mapping with its slug.
 
-The database is `BOOPBOX_DB_PATH`; under Docker Compose it's
-`server/app-data/boopbox.db` on the host. Keep the server running or stopped,
-but run `sqlite3` on the same machine (never over a network share).
-
-**1. Add a Jellyfin source.** `settings` is a JSON object; Jellyfin reads an
-optional `user_id` from it, for servers whose item lookups need a user context.
-
-```sql
-INSERT INTO media_sources (type, name, name_key, base_url, settings, created_at, updated_at)
-VALUES ('jellyfin', 'Jellyfin', 'jellyfin', 'http://jellyfin:8096', '{}',
-        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-SELECT id FROM media_sources WHERE name_key = 'jellyfin';
-```
-
-**2. Store its API key**, using the id from step 1. The command prompts for the
-key, or reads it from stdin, and stores it encrypted with `BOOPBOX_SECRET_KEY`:
+A source's credential can also be set from the command line, for example when
+scripting. The command prompts for it, or reads it from stdin, and stores it
+encrypted with `BOOPBOX_SECRET_KEY`:
 
 ```bash
 cd server
@@ -370,27 +363,7 @@ boopbox set-source-secret 1                              # bare
 docker compose exec app boopbox set-source-secret 1      # Docker Compose
 ```
 
-`--clear` removes a stored key.
-
-**3. Add a mapping** from a tag's slug (the text written to the tag, e.g.
-`boop/zelda`) to one or more entries. An entry's `item` is the opaque id on the
-source. `kind` is `item` for a single track, or `collection` for a Jellyfin
-collection, playlist or album, which the server flattens to its audio tracks.
-
-```sql
-INSERT INTO mappings (slug, name, created_at, updated_at)
-VALUES ('boop/zelda', 'Zelda', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
-        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-
-INSERT INTO mapping_entries (mapping_id, source_id, item, kind, position, created_at, updated_at)
-VALUES ((SELECT id FROM mappings WHERE slug = 'boop/zelda'), 1,
-        'REPLACE_WITH_JELLYFIN_ITEM_ID', 'collection', 0,
-        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-```
-
-A mapping plays on every box by default (`all_devices = 1`). With several
-entries, `play_order` (`random`, the default, or `sequential`) picks which one
-plays; number their `position` from 0.
+`--clear` removes a stored credential.
 
 Jellyfin credentials and URLs stay server-side: they never appear in a `play`
 command or the signed `/stream` URL, and upstream errors are returned to the box

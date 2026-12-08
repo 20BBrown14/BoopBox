@@ -975,7 +975,8 @@ lets the user fix it.
 
 - **Cached title.** `title` is the item's display name, supplied by the UI when it
   saves the entry. It lets the UI list a broken entry by name even when the
-  source can't be reached. The server never writes it. It can be NULL.
+  source can't be reached. A check refreshes it when the source returns a
+  title. It can be NULL.
 - **`status`** is `unknown` (never checked, or just edited), `ok`, or `missing`
   (the source answered and doesn't have that item). `status_checked_at` is when
   it was last set. The server sets both whenever it contacts the source about an
@@ -1088,9 +1089,10 @@ ON CONFLICT (uid) DO UPDATE SET
   A slug is arbitrary text from a physical object, so it is untrusted: shown as
   inert text, never interpolated into HTML or a query. It can be empty.
 - **Mapping lookup is by normalized slug**, with no foreign key. A tag whose
-  `last_slug` matches no mapping is an unmapped tag, which is what a future
-  "unknown tag, set it up?" screen queries. A tag is never given a mapping
-  automatically; the server only answers slugs that a user has mapped.
+  `last_slug` matches no mapping is an unmapped tag, which the UI's Tags screen
+  lists with a "Set up" action. The screen's SQL match trims the same ASCII
+  whitespace as `normalize_slug` before lowercasing. A tag is never given a
+  mapping automatically; the server only answers slugs that a user has mapped.
 - **What is recorded.** Boops the server accepts from a known, live, unrevoked
   device with a valid payload, including tags with no mapping and tags that
   aren't BoopBox tags at all, such as a transit card. Rejected payloads aren't
