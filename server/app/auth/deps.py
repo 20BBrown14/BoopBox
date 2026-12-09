@@ -1,46 +1,47 @@
-"""FastAPI auth dependencies.
+"""FastAPI auth dependencies. Each accepts only its own credential type:
 
-Three principals, strictly separated — each dependency accepts only its own
-credential type and rejects the others:
+- `require_user`: user JWT in `Authorization: Bearer`, or the session cookie
+  with a CSRF header on writes. UI/human actions.
+- `require_device_ota`: device OTA secret as the HTTP Basic password.
+- `require_device_api`: device token in `Authorization: Bearer` plus
+  `X-Device-Id`.
 
-- `require_user`        — user JWT in `Authorization: Bearer <jwt>`. UI/human
-                          actions. Never satisfied by a device credential.
-- `require_device_ota`  — per-device OTA secret as the HTTP Basic password.
-                          Firmware bin fetch only.
-- `require_device_api`  — per-device token in `Authorization: Bearer <token>`.
-                          Device API routes only.
-
-Failures use the shared error vocabulary: 401 for missing/malformed credentials,
-403 for a present-but-rejected credential (bad secret, revoked device).
+401 means a missing or malformed credential, 403 a rejected one.
 """
 
 import base64
 import binascii
 
-from fastapi import Request
+from fastapi import Depends, Request
 
 from app.auth.jwt import InvalidToken, verify_user_jwt
-from app.config import get_settings
-from app.errors import ErrorCode, http_error
+from app.auth.session import CSRF_HEADER, SESSION_COOKIE, csrf_matches
+from app.db import devices
+from app.db import users as user_rows
+from app.db.users import AuthUser
+from app.errors import ApiError, ErrorCode
+from app.permissions import can
 from app.security import verify_secret
 from app.types.device import Device
 
+_MESSAGES = {
+    ErrorCode.unauthorized: "authentication required",
+    ErrorCode.forbidden: "not allowed",
+}
 
-class AuthError(Exception):
-    """Raised by a dependency on auth failure; mapped to an HTTP error.
+_WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
-    Carries an ErrorCode so the handler reuses the 401/403 mapping and scrubbed
-    messages. `scheme` sets the WWW-Authenticate challenge where one applies.
-    """
 
+class AuthError(ApiError):
     def __init__(self, code: ErrorCode, *, scheme: str | None = None) -> None:
-        self.code = code
-        self.scheme = scheme
-        super().__init__(code)
+        super().__init__(
+            code,
+            _MESSAGES[code],
+            headers={"WWW-Authenticate": scheme} if scheme else None,
+        )
 
 
 def _bearer(request: Request) -> str:
-    """Extract a bearer token, or raise unauthorized."""
     header = request.headers.get("authorization", "")
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
@@ -49,7 +50,6 @@ def _bearer(request: Request) -> str:
 
 
 def _basic(request: Request) -> tuple[str, str]:
-    """Extract (username, password) from a Basic header, or raise unauthorized."""
     header = request.headers.get("authorization", "")
     scheme, _, encoded = header.partition(" ")
     if scheme.lower() != "basic" or not encoded.strip():
@@ -64,36 +64,80 @@ def _basic(request: Request) -> tuple[str, str]:
     return username, password
 
 
-async def require_user(request: Request) -> str:
-    """Verify a user JWT and return its subject. Rejects any non-user token."""
-    token = _bearer(request)
-    settings = get_settings()
+def _user_token(request: Request) -> tuple[str, str]:
+    """(jwt, how it arrived). Any Authorization header wins over the cookie,
+    so a malformed one fails rather than falling back."""
+    if "authorization" in request.headers:
+        return _bearer(request), "bearer"
+    cookie = request.cookies.get(SESSION_COOKIE)
+    if not cookie:
+        raise AuthError(ErrorCode.unauthorized, scheme="Bearer")
+    return cookie, "cookie"
+
+
+async def _authenticate(request: Request) -> AuthUser:
+    token, via = _user_token(request)
+    secret = await request.app.state.settings.get("secrets.auth_token")
     try:
-        return verify_user_jwt(token, secret=settings.jwt_secret)
+        user_id, version = verify_user_jwt(token, secret=secret)
     except InvalidToken:
-        # A present-but-invalid bearer (bad signature, expired, wrong audience,
-        # or a device token) is a rejection, not a malformed request.
         raise AuthError(ErrorCode.forbidden) from None
+    # A browser attaches cookies cross-site on its own, but never this header.
+    if (
+        via == "cookie"
+        and request.method in _WRITE_METHODS
+        and not csrf_matches(token, secret, request.headers.get(CSRF_HEADER))
+    ):
+        raise AuthError(ErrorCode.forbidden)
+    async with request.app.state.db.read() as conn:
+        user = await user_rows.get_active(conn, user_id)
+    if user is None or user.token_version != version:
+        raise AuthError(ErrorCode.forbidden)
+    request.state.auth_via = via
+    return user
+
+
+async def require_user_allow_password_change(request: Request) -> AuthUser:
+    """Like require_user, but also admits a user who must change their
+    password. Only the change-password route uses it."""
+    return await _authenticate(request)
+
+
+async def require_user(request: Request) -> AuthUser:
+    user = await _authenticate(request)
+    if user.must_change_password:
+        raise AuthError(ErrorCode.forbidden)
+    return user
+
+
+def require_permission(permission: str, device_param: str | None = None):
+    """Dependency factory: a user holding `permission`, globally or on the
+    device named by the `device_param` path parameter."""
+
+    async def dependency(
+        request: Request,
+        user: AuthUser = Depends(require_user),  # noqa: B008
+    ) -> AuthUser:
+        device_id = request.path_params.get(device_param) if device_param else None
+        async with request.app.state.db.read() as conn:
+            allowed = await can(conn, user, permission, device_id)
+        if not allowed:
+            raise AuthError(ErrorCode.forbidden)
+        return user
+
+    return dependency
 
 
 async def _load_live_device(request: Request, device_id: str) -> Device:
-    """Load a device and reject a missing or revoked one as forbidden.
-
-    `revoked` is the server-side kill switch: a revoked device fails immediately
-    on every credential it holds, with no box interaction.
-    """
-    device = await request.app.state.devices.get(device_id)
+    async with request.app.state.db.read() as conn:
+        device = await devices.get(conn, device_id)
     if device is None or device.revoked:
         raise AuthError(ErrorCode.forbidden)
     return device
 
 
 async def require_device_ota(request: Request) -> Device:
-    """Verify a device's OTA secret (HTTP Basic password) and return the device.
-
-    Basic username is the device id; the password is the flashed OTA secret,
-    checked against the stored hash. Guards the firmware bin fetch only.
-    """
+    """Basic username is the device id, password the flashed OTA secret."""
     device_id, secret = _basic(request)
     device = await _load_live_device(request, device_id)
     if not verify_secret(secret, device.ota_secret_hash):
@@ -102,13 +146,6 @@ async def require_device_ota(request: Request) -> Device:
 
 
 async def require_device_api(request: Request) -> Device:
-    """Verify a device API token (Authorization: Bearer) and return the device.
-
-    The device id is carried in the `X-Device-Id` header alongside the bearer
-    token; the token is checked against the stored device-token hash. This
-    header carrier is a provisional seam — the first real device API endpoint
-    pins the final convention. Guards device API routes only (never firmware).
-    """
     token = _bearer(request)
     device_id = request.headers.get("x-device-id", "").strip()
     if not device_id:
@@ -117,10 +154,3 @@ async def require_device_api(request: Request) -> Device:
     if not verify_secret(token, device.device_token_hash):
         raise AuthError(ErrorCode.forbidden, scheme="Bearer")
     return device
-
-
-def auth_error_response(err: AuthError):
-    """Build the JSON error response for an AuthError (shared by the handler)."""
-    body, status = http_error(err.code)
-    headers = {"WWW-Authenticate": err.scheme} if err.scheme else None
-    return body, status, headers

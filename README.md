@@ -7,10 +7,11 @@ MQTT client of a Mosquitto broker for the control channel, and serves audio over
 HTTP by proxying from media sources (Jellyfin first). A box reads an NFC tag,
 publishes a boop over MQTT, and the server resolves the tag to media and returns
 a signed stream URL the box plays. The server also hosts OTA firmware updates for
-the fleet.
+the fleet, and a web UI for managing users, devices and server settings.
 
-The Python server lives under [`server/`](server/). The box ↔ server MQTT message
-contract is documented in [`server/docs/mqtt.md`](server/docs/mqtt.md).
+The Python server lives under [`server/`](server/) and the web UI under
+[`server/web/`](server/web/). The box ↔ server MQTT message contract is
+documented in [`server/docs/mqtt.md`](server/docs/mqtt.md).
 
 ## Development Guide
 
@@ -19,7 +20,9 @@ All commands run from the `server/` directory unless noted.
 ### Prerequisites
 
 - Python 3.12
+- Node 26 (the version is pinned in [`server/web/.nvmrc`](server/web/.nvmrc))
 - Docker and Docker Compose (for the containerized run)
+
 ### Install dependencies
 
 Create a virtual environment and install the project with its dev extras.
@@ -29,6 +32,14 @@ cd server
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e '.[dev]'
+```
+
+Install the web UI's dependencies:
+
+```bash
+cd server/web
+nvm use        # or any Node 26
+npm ci
 ```
 
 ### Run locally (bare)
@@ -45,6 +56,9 @@ health endpoint:
 curl http://127.0.0.1:9685/health
 ```
 
+Run bare like this, the server answers the API only. See "Web UI" below for the
+UI.
+
 ### Run via Docker Compose
 
 ```bash
@@ -58,9 +72,59 @@ The container binds `0.0.0.0:9685` and Compose maps it to host port `9685`:
 curl http://127.0.0.1:9685/health
 ```
 
+The image builds the web UI and serves it at `http://<host>:9685/`.
+
 This runs the app alone. The app is always just an MQTT **client**; it never
 starts a broker. Point it at a broker with the `BOOPBOX_MQTT_*` settings, or
 bring up the bundled broker with the profile below.
+
+### Web UI
+
+The UI is a React app in `server/web/`. It covers logging in, users and invites,
+permissions, devices and server settings. Media sources, mappings and history
+screens come later.
+
+**How it's served.** The server serves the built UI at `/` from the directory
+named by `BOOPBOX_WEB_DIR`. Paths under `/api`, `/stream`, `/ota`, `/firmware`,
+`/health` and the API docs are never answered with the UI. When
+`BOOPBOX_WEB_DIR` is unset the server runs API-only and logs that the UI is not
+served. The Docker image builds the UI and sets `BOOPBOX_WEB_DIR` itself.
+
+To serve a local build from a bare server:
+
+```bash
+cd server/web
+npm run build
+cd ..
+BOOPBOX_WEB_DIR=web/dist uvicorn app.main:create_app --factory --port 9685
+```
+
+**Developing.** Run the server and the Vite dev server side by side:
+
+```bash
+# terminal 1
+cd server
+uvicorn app.main:create_app --factory --port 9685
+
+# terminal 2
+cd server/web
+npm run dev
+```
+
+Open the address Vite prints (port 5173 by default). Vite proxies `/api` to
+`http://127.0.0.1:9685`, so the browser sees one origin and the session cookie
+and CSRF checks behave as they do in production.
+
+**After changing a server route**, regenerate the UI's API types:
+
+```bash
+cd server/web
+npm run gen:api
+```
+
+It runs the server's Python from `server/.venv`. Set `BOOPBOX_PYTHON` to use a
+different interpreter. `npm run check` fails while the generated files are out
+of date.
 
 ### MQTT broker: bundled vs external
 
@@ -96,7 +160,7 @@ docker compose up
 ```
 
 No bundled broker starts. Point `BOOPBOX_MQTT_*` in `server/.env` at the admin's
-broker and its credentials.
+broker and its credentials, or set them on the Server settings page.
 
 #### Ports: local vs TLS
 
@@ -143,9 +207,7 @@ Generate the password file (hashed; keep it out of git):
 cd server
 # Server account (must match BOOPBOX_MQTT_USERNAME)
 mosquitto_passwd -c mosquitto/password_file boopbox-server
-# Seed box account (username = BOOPBOX_SEED_DEVICE_ID, e.g. boop-test)
-mosquitto_passwd mosquitto/password_file boop-test
-# Each additional box, by device id
+# Each box, by the device id it was added with in the UI
 mosquitto_passwd mosquitto/password_file <device-id>
 ```
 
@@ -160,6 +222,14 @@ cd server
 pytest
 ```
 
+```bash
+cd server/web
+npm run check
+```
+
+`npm run check` runs the web UI's format check, the generated-API check, the
+type check, lint and the Vitest tests, and prints a summary.
+
 ### Lint and format
 
 ```bash
@@ -170,6 +240,34 @@ ruff format
 
 Ruff handles both linting and formatting. Use `ruff format --check` to verify
 formatting without writing changes.
+
+For the web UI:
+
+```bash
+cd server/web
+npm run lint
+npm run format
+```
+
+## First run
+
+1. Copy `server/.env.example` to `server/.env`. Set `BOOPBOX_SECRET_KEY` (see
+   "Generating `BOOPBOX_SECRET_KEY`") and the owner's
+   `BOOPBOX_DEFAULT_USERNAME` / `BOOPBOX_DEFAULT_PASSWORD`.
+2. Start the server and open the UI at `http://<host>:9685/`. Log in as the
+   owner. The server asks for a new password before anything else; the
+   `BOOPBOX_DEFAULT_*` values are ignored once the owner exists.
+3. On **Server settings**, set **Public address** (`public_base_url`) to the
+   address boxes and browsers use to reach the server. Invite links and stream
+   URLs are built on it, so the default `http://127.0.0.1:9685` only works on the
+   server's own machine. Set the MQTT settings here too, unless they come from
+   `.env`. MQTT changes take effect after a restart.
+4. On **Devices**, add each box. Its OTA secret and device token are shown once;
+   put them in the box's firmware (see "Provisioning a box").
+5. On **Users**, add people and send each an invite link. They pick a username
+   and password when they open it. Grant permissions on the user's panel; the
+   owner can do everything.
+6. Add a media source and mappings (see "Media sources and mappings").
 
 ## Testing audio
 
@@ -227,79 +325,72 @@ Ogg Vorbis. HTTPS URLs and redirects work too.
 
 Configuration is split by nature of the data:
 
-- `config.yaml` — structured, human-edited configuration. No secrets. Committed.
-  A sample lives at [`server/config.yaml`](server/config.yaml).
-- `.env` — secrets and deploy-specific values. Gitignored, never committed. Copy
+- `.env` — secrets and deploy-specific values that must exist before the
+  database opens. Gitignored, never committed. Copy
   [`server/.env.example`](server/.env.example) to `server/.env` and fill it in.
+- **Server settings** — everything else (MQTT, public address, sign-in limits,
+  retention, backups, OTA version). Stored in the database and edited on the
+  UI's Server settings page, which needs the `server_settings.manage`
+  permission. Any of them can be pinned from `.env` instead (see "Setting
+  overrides"); a pinned setting is read-only in the UI.
+- **Users, devices, media sources and mappings** — rows in the database.
 
-### `config.yaml` schema
+### Media sources and mappings
 
-```yaml
-sources:                       # array of media sources
-  - id: jellyfin-main          # unique source id, referenced by mappings and API-key env var
-    type: jellyfin             # source backend type
-    base_url: http://jellyfin:8096
-    user_id: ""                # optional
+There is no UI or API for media sources and mappings yet. Until there is, add
+them to the database directly with `sqlite3`, then store the source's credential
+with the `boopbox` command. The server reads these rows on every boop, so no
+restart is needed.
 
-mappings:                      # slug -> list of entries; server picks one to play
-  "boop/example":
-    - source: jellyfin-main    # must reference a sources[].id
-      item: "REPLACE_WITH_SOURCE_ITEM_ID"   # opaque source-internal id
-      kind: item               # item | collection; default item
-  "boop/soundtracks":
-    - source: jellyfin-main
-      item: "REPLACE_WITH_COLLECTION_ID"    # a collection/album id
-      kind: collection         # a collection expands to its member items
-    - source: jellyfin-main
-      item: "REPLACE_WITH_SOURCE_ITEM_ID"
-      kind: item
+> **Warning.** Direct SQL skips the app's own checks. Follow the rules below
+> exactly: a source's `name_key` is its name in lowercase, `base_url` has no
+> trailing slash, and a slug is lowercase `a-z 0-9 / _ -`. Stop and back up the
+> database first if you're unsure.
 
-streaming:
-  mode: proxy                  # proxy | redirect; default proxy. redirect is not yet functional
-  pause_budget_seconds: 1800   # default 1800
+The database is `BOOPBOX_DB_PATH`; under Docker Compose it's
+`server/app-data/boopbox.db` on the host. Keep the server running or stopped,
+but run `sqlite3` on the same machine (never over a network share).
 
-ota:
-  manifest_version: "0.1.0"    # default "0.1.0"
+**1. Add a Jellyfin source.** `settings` is a JSON object; Jellyfin reads an
+optional `user_id` from it, for servers whose item lookups need a user context.
+
+```sql
+INSERT INTO media_sources (type, name, name_key, base_url, settings, created_at, updated_at)
+VALUES ('jellyfin', 'Jellyfin', 'jellyfin', 'http://jellyfin:8096', '{}',
+        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+SELECT id FROM media_sources WHERE name_key = 'jellyfin';
 ```
 
-| Key | Type | Default | Notes |
-|-----|------|---------|-------|
-| `sources[].id` | string | — | Unique id; referenced by mappings and the API-key env var. |
-| `sources[].type` | string | — | Source backend type (e.g. `jellyfin`). |
-| `sources[].base_url` | string | — | Source base URL. |
-| `sources[].user_id` | string | `null` | Optional. |
-| `mappings.<slug>` | list | — | A list of entries; the server picks one to play. |
-| `mappings.<slug>[].source` | string | — | Must reference a `sources[].id`; an unknown id is rejected at startup. |
-| `mappings.<slug>[].item` | string | — | Opaque source-internal id. An item for `kind: item`, a collection/album for `kind: collection`. |
-| `mappings.<slug>[].kind` | `item` \| `collection` | `item` | `collection` points at a set (e.g. a Jellyfin collection, a Spotify album later) that expands to its member items; the server picks one item at random to play. |
-| `streaming.mode` | `proxy` \| `redirect` | `proxy` | `redirect` is accepted but not yet functional. |
-| `streaming.pause_budget_seconds` | int | `1800` | Added to item duration for stream-token expiry. |
-| `ota.manifest_version` | string | `0.1.0` | Single source of truth for the OTA target version: drives both the hosted `manifest.json` `version` and the version the server locates on disk and pushes to boxes. Not derived from a filename. |
+**2. Store its API key**, using the id from step 1. The command prompts for the
+key, or reads it from stdin, and stores it encrypted with `BOOPBOX_SECRET_KEY`:
 
-The config file path defaults to `config.yaml` relative to the working directory;
-override with `BOOPBOX_CONFIG_PATH`.
-
-### Media sources
-
-#### Jellyfin (`type: jellyfin`)
-
-```yaml
-sources:
-  - id: jellyfin-main                 # referenced by mappings and the API-key env var
-    type: jellyfin
-    base_url: http://jellyfin:8096    # Jellyfin server URL
-    user_id: ""                       # optional
+```bash
+cd server
+boopbox set-source-secret 1                              # bare
+docker compose exec app boopbox set-source-secret 1      # Docker Compose
 ```
 
-- The API key is read from the environment, not `config.yaml`:
-  `BOOPBOX_SOURCE_<ID>_API_KEY` (for `id: jellyfin-main`,
-  `BOOPBOX_SOURCE_JELLYFIN_MAIN_API_KEY`). See the `.env` reference for the `<ID>` naming rule.
-- `base_url` points at the Jellyfin server reachable from the BoopBox server.
-- `user_id` is optional; set it if item metadata lookups require a user context.
-- A `mapping` entry of `kind: collection` may point at a Jellyfin collection,
-  playlist, or album id. The server flattens it to playable audio tracks —
-  expanding any album or sub-collection it contains to that container's tracks —
-  then plays one at random.
+`--clear` removes a stored key.
+
+**3. Add a mapping** from a tag's slug (the text written to the tag, e.g.
+`boop/zelda`) to one or more entries. An entry's `item` is the opaque id on the
+source. `kind` is `item` for a single track, or `collection` for a Jellyfin
+collection, playlist or album, which the server flattens to its audio tracks.
+
+```sql
+INSERT INTO mappings (slug, name, created_at, updated_at)
+VALUES ('boop/zelda', 'Zelda', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+INSERT INTO mapping_entries (mapping_id, source_id, item, kind, position, created_at, updated_at)
+VALUES ((SELECT id FROM mappings WHERE slug = 'boop/zelda'), 1,
+        'REPLACE_WITH_JELLYFIN_ITEM_ID', 'collection', 0,
+        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+```
+
+A mapping plays on every box by default (`all_devices = 1`). With several
+entries, `play_order` (`random`, the default, or `sequential`) picks which one
+plays; number their `position` from 0.
 
 Jellyfin credentials and URLs stay server-side: they never appear in a `play`
 command or the signed `/stream` URL, and upstream errors are returned to the box
@@ -326,7 +417,8 @@ Layout the admin must follow:
   matches `ota.manifest_version` in each chip dir.
 
 To publish a build: drop the new bin in the chip subdir and set
-`ota.manifest_version` to its version.
+`ota.manifest_version` to its version, either as **Firmware version for boxes**
+on the Server settings page or with `BOOPBOX_OTA_MANIFEST_VERSION`.
 
 The hosted `/firmware/manifest.json` is generated from these bins and exists for
 **browser-based provisioning** (ESP-Web-Tools flashing a fresh box over USB).
@@ -336,40 +428,40 @@ The bin fetch at `/firmware/<chip>/boopbox-<version>.bin` requires **per-device
 HTTP Basic auth**: the username is the device id and the password is the device's
 OTA secret (checked against a stored hash; a revoked device is refused). The
 generated `/firmware/manifest.json` stays **public** — it is USB-side
-provisioning metadata, not a box-authenticated fetch. See the Authentication
-section for how device secrets are provisioned.
+provisioning metadata, not a box-authenticated fetch. See "Provisioning a box"
+for where device secrets come from.
 
 #### Testing OTA end to end
 
-The box firmware (`firmware/BoopBox_v0.1.0.yaml`) handles `get_version` and
+The box firmware (`firmware/BoopBox_v0.3.3.yaml`) handles `get_version` and
 `flash` on `boopbox/<id>/cmd`, and `get_version` on `boopbox/all/cmd`. On
 `flash` it downloads `${server_base_url}<url>` over HTTP Basic (device id plus
 the OTA secret) and verifies the md5 before rebooting.
 
 Setup, with `<server>` as the host the box can reach:
 
-1. Set `BOOPBOX_SEED_DEVICE_OTA_SECRET` in `server/.env` and put the same value
-   in `firmware/secrets.yaml` as `boopbox_ota_secret` (gitignored).
+1. Add the box on the UI's Devices page with the same id as the firmware's
+   `device_id` substitution, and put its OTA secret in `firmware/secrets.yaml`
+   as `boopbox_ota_secret` (gitignored).
 2. Build the baseline and the target from the same YAML, overriding the
    substitutions as needed (`mqtt_broker`, `mqtt_port`, `server_base_url`,
    `firmware_version`). The target must be the OTA-format bin
    (`firmware.ota.bin`), not the factory image.
-   e.g. `esphome -s firmware_version 0.2.0 compile BoopBox_v0.1.0.yaml`, then
+   e.g. `esphome -s firmware_version 0.4.0 compile BoopBox_v0.3.3.yaml`, then
    take `.esphome/build/boopbox/.pioenvs/boopbox/firmware.ota.bin`.
 3. Put the target at `server/firmware-bins/esp32s3/boopbox-<target>.bin` (bins
    there are gitignored; compose mounts the dir at `/firmware-bins`) and set
-   `ota.manifest_version` in `config.yaml` to `<target>`. Restart the app so the
-   index picks it up.
+   `ota.manifest_version` to `<target>` (see above). No restart is needed.
 4. Flash the baseline over USB once. It reports its version on connect, which
    already triggers the flash if it is stale.
 5. To re-trigger manually, run `server/scripts/ota_trigger.sh [device_id]`
    (reads the login from `.env`; `BASE=` overrides the URL), or:
 
 ```
-TOKEN=$(curl -s -X POST http://<server>:9685/auth/token \
+TOKEN=$(curl -s -X POST http://<server>:9685/api/auth/token \
   -H 'Content-Type: application/json' \
   -d '{"username":"<user>","password":"<pass>"}' | jq -r .access_token)
-curl -X POST http://<server>:9685/ota/update \
+curl -X POST http://<server>:9685/api/ota/update \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"device_id":"boop-test"}'
 ```
@@ -384,15 +476,32 @@ surface. A credential for one principal is never valid for another.
 
 | Principal | Credential | Presented as | Guards |
 |-----------|-----------|--------------|--------|
-| User (UI/API) | JWT | `Authorization: Bearer <jwt>` | Human/UI actions (e.g. `POST /ota/update`). |
+| User (UI/API) | JWT from `POST /api/auth/login` (browser) or `POST /api/auth/token` (scripts) | Session cookie plus `X-CSRF-Token` header, or `Authorization: Bearer <jwt>` | Every human route under `/api`. |
 | Device — OTA | Per-device OTA secret | HTTP Basic password (username = device id) | Firmware bin fetch (`/firmware/<chip>/…bin`). |
-| Device — API | Per-device API token | `Authorization: Bearer <token>` (+ `X-Device-Id`) | Device-facing API routes. |
+| Device — API | Per-device device token | `Authorization: Bearer <token>` (+ `X-Device-Id`) | Device-facing API routes. |
 
-**User auth.** `POST /auth/token` with `{"username", "password"}` checks the
-configured `BOOPBOX_AUTH_USERNAME` / `BOOPBOX_AUTH_PASSWORD` and returns a
-short-lived JWT signed with `BOOPBOX_JWT_SECRET` (HS256). Present it as a bearer
-token on user routes. Wrong or unconfigured credentials return `401`. The JWT
-secret must be at least 32 bytes when set; a shorter one fails startup.
+**User auth.** Users are stored in the SQLite database. On first run, while no
+user exists, the server creates the owner account from
+`BOOPBOX_DEFAULT_USERNAME` / `BOOPBOX_DEFAULT_PASSWORD`; both are ignored after
+that. The owner must change that password at first login. Everyone else joins
+through an invite link from the Users page.
+
+- The UI logs in with `POST /api/auth/login`, which sets an httpOnly session
+  cookie holding the JWT. Every write from the browser also sends the
+  `X-CSRF-Token` header, copied from the `boopbox_csrf` cookie.
+- Scripts use `POST /api/auth/token` with `{"username", "password"}`, which
+  returns a JWT and `must_change_password`. Present it as a bearer token. Any
+  failure is the same generic `401`.
+- `POST /api/auth/password` with `{"current_password", "new_password"}` changes
+  your own password. Until it is called, a user who must change their password
+  gets `403` on every other user route.
+- Tokens are HS256, signed with the generated `secrets.auth_token` setting, and
+  last `auth.token_lifetime_hours` (8 by default). A password change revokes the
+  user's other tokens, and `POST /api/auth/logout-all` revokes them all.
+- After `auth.lockout_threshold` wrong passwords (5 by default) within
+  `auth.lockout_minutes` (15), the login is locked for `auth.lockout_minutes`.
+- What a user can do is set by permissions granted on their panel in the UI.
+  The owner holds every permission.
 
 **Device auth.** Each device holds two independent secrets, stored server-side
 only as SHA-256 hashes on the device row and checked in constant time. A revoked
@@ -400,10 +509,20 @@ device (`revoked` flag) is refused on both immediately, server-side, with no box
 interaction. The two secrets are deliberately distinct so a leak of one (the OTA
 secret is the more log-exposed) cannot authorize the other.
 
-**Provisioning.** There is no provisioning flow yet. The seed
-device's secrets are supplied via `BOOPBOX_SEED_DEVICE_OTA_SECRET` and
-`BOOPBOX_SEED_DEVICE_API_TOKEN`, hashed onto its row at startup. Generate secrets
-the same way as the stream secret (e.g. `openssl rand -hex 32`).
+#### Provisioning a box
+
+1. On the UI's Devices page, add the box with its device id. The id must match
+   the firmware's `device_id` substitution and can't be changed later.
+2. The UI shows the box's OTA secret and device token once. Put them in
+   `firmware/secrets.yaml` as `boopbox_ota_secret` and `boopbox_device_token`
+   (see `firmware/secrets.yaml.example`). The firmware doesn't read
+   `boopbox_device_token` yet, but keep it for when it does.
+3. Create the box's broker account with the device id as its username (see
+   "Broker accounts & ACLs").
+4. Flash the box.
+
+A lost secret can't be shown again. Regenerate it from the box's panel and
+reflash. Revoking a box in the panel refuses both of its secrets at once.
 
 Transport security (HTTPS/mTLS) is out of scope for now and is expected to be
 terminated ahead of the server. Keep reverse-proxy and application logs from
@@ -412,36 +531,43 @@ capturing the `Authorization` header, since the OTA secret rides in it.
 ### `.env` reference
 
 All variables use the `BOOPBOX_` prefix. Values tagged **(secret)** must never be
-committed — keep them in `.env`, not `config.yaml`.
+committed. Keep them in `.env`. Everything else is a server setting stored in the
+database and edited on the Server settings page.
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `BOOPBOX_STREAM_SECRET` | — (required) | **(secret)** HMAC signing secret for stream tokens. |
-| `BOOPBOX_AUTH_USERNAME` | empty | User-auth login name. Empty disables login (no token can be issued). |
-| `BOOPBOX_AUTH_PASSWORD` | empty | **(secret)** User-auth password. Empty disables login. |
-| `BOOPBOX_JWT_SECRET` | empty | **(secret)** HS256 signing key for user JWTs. Must be **≥32 bytes when set** (startup fails otherwise). Empty disables login. |
-| `BOOPBOX_JWT_TTL_SECONDS` | `3600` | Lifetime of an issued user JWT. |
-| `BOOPBOX_CONFIG_PATH` | `config.yaml` | Path to `config.yaml`. |
-| `BOOPBOX_DB_PATH` | `devices.db` | SQLite file path. |
-| `BOOPBOX_FIRMWARE_DIR` | `firmware-bins` | Non-secret, deploy-specific. Directory of built OTA `.bin` files the `/firmware` host serves. See the OTA firmware directory section for layout. Distinct from the repo's `firmware/` ESPHome-source dir. |
-| `BOOPBOX_MQTT_HOST` | `localhost` | Broker host the server connects to at startup. |
+| `BOOPBOX_SECRET_KEY` | — (required unless `BOOPBOX_SECRET_KEYS_FILE` is set) | **(secret)** Encrypts the secrets stored in the database. 32 random bytes, base64url; `boopbox generate-key` prints one. Keep a copy outside the database. |
+| `BOOPBOX_SECRET_KEYS_FILE` | empty | Alternative to `BOOPBOX_SECRET_KEY`: a file with one key per line, the first active. Wins when both are set. |
+| `BOOPBOX_DEFAULT_USERNAME` | empty | Owner username, used only on first run while no user exists. Required then. |
+| `BOOPBOX_DEFAULT_PASSWORD` | empty | **(secret)** Owner's first-login password (12–128 characters), used only on first run. Must be changed at first login. |
+| `BOOPBOX_DB_PATH` | `boopbox.db` | SQLite file path. |
+| `BOOPBOX_FIRMWARE_DIR` | `firmware-bins` | Directory of built OTA `.bin` files the `/firmware` host serves. See the OTA firmware directory section for layout. Distinct from the repo's `firmware/` ESPHome-source dir. |
+| `BOOPBOX_WEB_DIR` | empty | Directory of the built web UI. Empty runs API-only. The Docker image sets it. |
+| `BOOPBOX_LOG_LEVEL` | `INFO` | Python log level for the server. |
+| `BOOPBOX_BROKER_HOST_PORT` | `1884` | Host port for the bundled broker. Read by Docker Compose, not the server. |
+
+**Setting overrides.** Any server setting can be pinned from the environment as
+`BOOPBOX_` plus its key upper-cased with `.` replaced by `_` (`mqtt.host` is
+`BOOPBOX_MQTT_HOST`). The environment wins over the database, and the UI shows
+a pinned setting as read-only with the variable's name. An empty value counts
+as unset, and an invalid one fails startup. The ones most often set:
+
+| Variable | Default | Notes |
+|----------|---------|-------|
+| `BOOPBOX_MQTT_HOST` | `localhost` | Broker host the server connects to. |
 | `BOOPBOX_MQTT_PORT` | `1883` | Broker port. |
 | `BOOPBOX_MQTT_USERNAME` | empty | Broker username; empty connects anonymously. |
-| `BOOPBOX_MQTT_PASSWORD` | empty | **(secret)** Broker password. |
+| `BOOPBOX_MQTT_PASSWORD` | empty | **(secret)** Broker password. Held in memory only when set here. |
 | `BOOPBOX_MQTT_TLS` | `false` | Enable TLS to the broker. |
-| `BOOPBOX_MQTT_TLS_CA` | empty | Path to a CA bundle when TLS is on. |
-| `BOOPBOX_PUBLIC_BASE_URL` | `http://127.0.0.1:9685` | URL boxes use to reach the server; used verbatim to build signed `/stream` URLs. |
-| `BOOPBOX_SOURCE_<ID>_API_KEY` | empty | **(secret)** API key per source. `<ID>` is the source id uppercased with non-alphanumeric runs replaced by `_` (e.g. `jellyfin-main` → `BOOPBOX_SOURCE_JELLYFIN_MAIN_API_KEY`). |
-| `BOOPBOX_SEED_DEVICE_ID` | `boop-test` | Seed device, upserted at startup. |
-| `BOOPBOX_SEED_DEVICE_MQTT_PASSWORD` | empty | **(secret)** Provisioned at the broker; never stored in the database. |
-| `BOOPBOX_SEED_DEVICE_OTA_SECRET` | empty | **(secret)** Stand-in for provisioning. Hashed onto the seed device row at startup; presented as the HTTP Basic password on the firmware bin fetch. |
-| `BOOPBOX_SEED_DEVICE_API_TOKEN` | empty | **(secret)** Stand-in for provisioning. Hashed onto the seed device row at startup; presented as an `Authorization: Bearer` token on device API routes. |
+| `BOOPBOX_MQTT_TLS_CA` | empty | PEM text of the broker's CA certificate when TLS is on. |
+| `BOOPBOX_PUBLIC_BASE_URL` | `http://127.0.0.1:9685` | URL boxes and browsers use to reach the server; used verbatim to build signed `/stream` URLs and invite links. |
+| `BOOPBOX_OTA_MANIFEST_VERSION` | empty | Target firmware version. No manifest is served while empty. |
 
-The `BOOPBOX_MQTT_*` variables are live runtime config: the server opens an MQTT
-connection to the broker at startup and subscribes to `boopbox/+/boop`, so the
-broker must be reachable with these settings for boops to be answered.
-`BOOPBOX_PUBLIC_BASE_URL` is consumed to build the signed stream URL returned in
-each `play`.
+The MQTT settings are live runtime config: the server opens an MQTT connection to
+the broker at startup and subscribes to `boopbox/+/boop`, so the broker must be
+reachable with these settings for boops to be answered. A change to them takes
+effect at the next restart. `public_base_url` is used to build the signed stream
+URL returned in each `play`.
 
 For the **bundled** broker, set `BOOPBOX_MQTT_HOST=mosquitto` (the Compose
 service name), `BOOPBOX_MQTT_PORT=1883`, and the server account
@@ -450,25 +576,26 @@ service name), `BOOPBOX_MQTT_PORT=1883`, and the server account
 admin's broker and set its credentials (and `BOOPBOX_MQTT_TLS` + CA if it fronts
 TLS). See "MQTT broker: bundled vs external" above.
 
-#### Generating `BOOPBOX_STREAM_SECRET`
+#### Generating `BOOPBOX_SECRET_KEY`
 
-Use a 32-byte (256-bit) random value, the right size for the HMAC-SHA256 signing
-key. Generate one with either:
+The key is 32 random bytes, base64url-encoded. Generate one with either:
 
 ```bash
-openssl rand -base64 32
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
 ```bash
-head -c 32 /dev/urandom | base64
+docker compose run --rm app boopbox generate-key
 ```
 
-Paste the output into `BOOPBOX_STREAM_SECRET` in `.env`. Rotating the secret
-invalidates all outstanding stream tokens.
+Paste the output into `BOOPBOX_SECRET_KEY` in `.env`. Without it the secrets
+stored in the database can't be decrypted, so keep a copy somewhere safe. The
+stream and login-token signing secrets are generated by the server and stored
+encrypted with this key.
 
 ### Database
 
-Device metadata is stored in a SQLite database at `BOOPBOX_DB_PATH` (default
-`devices.db`), created at startup. Keep this file on a **local** filesystem:
+Users, devices, settings and history are stored in a SQLite database at
+`BOOPBOX_DB_PATH` (default `boopbox.db`), created at startup. Keep this file on a **local** filesystem:
 SQLite WAL mode relies on local file locking and can corrupt or misbehave on a
 networked filesystem (NFS, SMB).

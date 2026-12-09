@@ -1,133 +1,266 @@
-from dataclasses import replace
-from datetime import UTC, datetime
+from dataclasses import dataclass
 
-import aiosqlite
+from sqlalchemy import Select, delete, exists, func, insert, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.security import hash_secret
+from app.db.tables import devices as t
+from app.db.tables import playback_progress
+from app.db.tables import user_device_permissions as grants
 from app.types.device import Device
 
 
-def _utcnow() -> str:
-    return datetime.now(UTC).isoformat()
+class DeviceIdTaken(Exception):
+    """The id belongs to another device, live or deleted."""
 
 
-class DeviceRepository:
-    def __init__(self, conn: aiosqlite.Connection) -> None:
-        self._conn = conn
-
-    async def get(self, device_id: str) -> Device | None:
-        async with self._conn.execute(
-            "SELECT id, friendly_name, mqtt_account, revoked, ota_secret_hash, "
-            "device_token_hash, last_seen_at, firmware_version, created_at, "
-            "updated_at FROM devices WHERE id = ?",
-            (device_id,),
-        ) as cursor:
-            row = await cursor.fetchone()
-        if row is None:
-            return None
-        return Device(
-            id=row["id"],
-            friendly_name=row["friendly_name"],
-            mqtt_account=row["mqtt_account"],
-            revoked=bool(row["revoked"]),
-            ota_secret_hash=row["ota_secret_hash"],
-            device_token_hash=row["device_token_hash"],
-            last_seen_at=row["last_seen_at"],
-            firmware_version=row["firmware_version"],
-            created_at=row["created_at"],
-            updated_at=row["updated_at"],
+async def get(conn: AsyncConnection, device_id: str) -> Device | None:
+    """A live (not deleted) device, revoked or not."""
+    row = (
+        await conn.execute(
+            select(
+                t.c.id,
+                t.c.friendly_name,
+                t.c.mqtt_account,
+                t.c.revoked,
+                t.c.ota_secret_hash,
+                t.c.device_token_hash,
+                t.c.last_seen_at,
+                t.c.firmware_version,
+            ).where(t.c.id == device_id, t.c.deleted_at.is_(None))
         )
-
-    async def upsert(self, device: Device) -> None:
-        """Insert or update. Sets created_at on insert only; always refreshes
-        updated_at."""
-        now = _utcnow()
-        await self._conn.execute(
-            """
-            INSERT INTO devices (
-                id, friendly_name, mqtt_account, revoked,
-                ota_secret_hash, device_token_hash,
-                last_seen_at, firmware_version, created_at, updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                friendly_name = excluded.friendly_name,
-                mqtt_account = excluded.mqtt_account,
-                revoked = excluded.revoked,
-                ota_secret_hash = excluded.ota_secret_hash,
-                device_token_hash = excluded.device_token_hash,
-                last_seen_at = excluded.last_seen_at,
-                firmware_version = excluded.firmware_version,
-                updated_at = excluded.updated_at
-            """,
-            (
-                device.id,
-                device.friendly_name,
-                device.mqtt_account,
-                int(device.revoked),
-                device.ota_secret_hash,
-                device.device_token_hash,
-                device.last_seen_at,
-                device.firmware_version,
-                now,
-                now,
-            ),
-        )
-        await self._conn.commit()
-
-    async def update_last_seen(
-        self, device_id: str, firmware_version: str | None = None
-    ) -> None:
-        """Stamp last_seen_at (and firmware_version when provided)."""
-        now = _utcnow()
-        if firmware_version is not None:
-            await self._conn.execute(
-                "UPDATE devices SET last_seen_at = ?, firmware_version = ?, "
-                "updated_at = ? WHERE id = ?",
-                (now, firmware_version, now, device_id),
-            )
-        else:
-            await self._conn.execute(
-                "UPDATE devices SET last_seen_at = ?, updated_at = ? WHERE id = ?",
-                (now, now, device_id),
-            )
-        await self._conn.commit()
+    ).first()
+    if row is None:
+        return None
+    return Device(**{**row._mapping, "revoked": bool(row.revoked)})
 
 
-async def seed_device(
-    repo: DeviceRepository,
+@dataclass(frozen=True)
+class DeviceName:
+    id: str
+    friendly_name: str | None
+    revoked: bool
+
+
+async def list_names(conn: AsyncConnection) -> list[DeviceName]:
+    """Every live device, revoked or not, by id."""
+    rows = await conn.execute(
+        select(t.c.id, t.c.friendly_name, t.c.revoked)
+        .where(t.c.deleted_at.is_(None))
+        .order_by(t.c.id)
+    )
+    return [DeviceName(row.id, row.friendly_name, bool(row.revoked)) for row in rows]
+
+
+@dataclass(frozen=True)
+class DeviceSummary:
+    id: str
+    friendly_name: str | None
+    mqtt_account: str | None
+    revoked: bool
+    last_seen_at: str | None
+    firmware_version: str | None
+    ota_secret_set: bool
+    device_token_set: bool
+    created_at: str
+    updated_at: str
+
+
+def _summary_select() -> Select:
+    return select(
+        t.c.id,
+        t.c.friendly_name,
+        t.c.mqtt_account,
+        t.c.revoked,
+        t.c.last_seen_at,
+        t.c.firmware_version,
+        t.c.ota_secret_hash.is_not(None).label("ota_secret_set"),
+        t.c.device_token_hash.is_not(None).label("device_token_set"),
+        t.c.created_at,
+        t.c.updated_at,
+    ).where(t.c.deleted_at.is_(None))
+
+
+def _summary(row) -> DeviceSummary:
+    return DeviceSummary(
+        **{
+            **row._mapping,
+            "revoked": bool(row.revoked),
+            "ota_secret_set": bool(row.ota_secret_set),
+            "device_token_set": bool(row.device_token_set),
+        }
+    )
+
+
+def _viewable_by(user_id: int):
+    return exists().where(
+        grants.c.user_id == user_id,
+        grants.c.device_id == t.c.id,
+        grants.c.permission_id == "device.view",
+    )
+
+
+async def list_all(
+    conn: AsyncConnection, *, limit: int, offset: int
+) -> list[DeviceSummary]:
+    """A page of live devices, revoked or not, by id."""
+    rows = await conn.execute(
+        _summary_select().order_by(t.c.id).limit(limit).offset(offset)
+    )
+    return [_summary(row) for row in rows]
+
+
+async def count_all(conn: AsyncConnection) -> int:
+    return await conn.scalar(
+        select(func.count()).select_from(t).where(t.c.deleted_at.is_(None))
+    )
+
+
+async def list_for_user(
+    conn: AsyncConnection, user_id: int, *, limit: int, offset: int
+) -> list[DeviceSummary]:
+    """Like `list_all`, limited to devices with a per-device `device.view` grant.
+    Global grants and the owner aren't considered; callers pick `list_all` then."""
+    rows = await conn.execute(
+        _summary_select()
+        .where(_viewable_by(user_id))
+        .order_by(t.c.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [_summary(row) for row in rows]
+
+
+async def count_for_user(conn: AsyncConnection, user_id: int) -> int:
+    return await conn.scalar(
+        select(func.count())
+        .select_from(t)
+        .where(t.c.deleted_at.is_(None), _viewable_by(user_id))
+    )
+
+
+async def get_summary(conn: AsyncConnection, device_id: str) -> DeviceSummary | None:
+    """A live device, revoked or not. No visibility check."""
+    row = (await conn.execute(_summary_select().where(t.c.id == device_id))).first()
+    return None if row is None else _summary(row)
+
+
+async def touch(
+    conn: AsyncConnection,
     device_id: str,
-    *,
-    ota_secret: str = "",
-    device_token: str = "",
+    now: str,
+    firmware_version: str | None = None,
 ) -> None:
-    """Upsert the seed device. Idempotent: an existing row keeps its created_at.
-    The MQTT password is a broker concern and is not stored here.
+    """Telemetry: never bumps updated_*, never touches a revoked device."""
+    values: dict = {"last_seen_at": now}
+    if firmware_version is not None:
+        values["firmware_version"] = firmware_version
+    await conn.execute(
+        update(t)
+        .where(t.c.id == device_id, t.c.revoked == 0, t.c.deleted_at.is_(None))
+        .values(**values)
+    )
 
-    `ota_secret`/`device_token` are the stand-in for provisioning. A
-    non-empty value is the source of truth and replaces a stale stored hash, so
-    setting or rotating it in .env takes effect on restart. An empty value never
-    clears an existing hash.
-    """
-    ota_hash = hash_secret(ota_secret) if ota_secret else None
-    token_hash = hash_secret(device_token) if device_token else None
 
-    existing = await repo.get(device_id)
-    if existing is None:
-        await repo.upsert(
-            Device(
+async def create(
+    conn: AsyncConnection,
+    device_id: str,
+    friendly_name: str | None,
+    mqtt_account: str | None,
+    ota_hash: str | None,
+    token_hash: str | None,
+    actor: int,
+    now: str,
+) -> None:
+    try:
+        await conn.execute(
+            insert(t).values(
                 id=device_id,
-                friendly_name="Seed test device",
+                friendly_name=friendly_name,
+                mqtt_account=mqtt_account,
                 ota_secret_hash=ota_hash,
                 device_token_hash=token_hash,
+                created_at=now,
+                created_by=actor,
+                updated_at=now,
+                updated_by=actor,
             )
         )
-        return
+    except IntegrityError as err:
+        # CHECK failures are IntegrityErrors too; only the primary key is a clash.
+        if "UNIQUE constraint failed: devices.id" in str(err.orig):
+            raise DeviceIdTaken from err
+        raise
 
-    updates = {}
-    if ota_hash is not None and existing.ota_secret_hash != ota_hash:
-        updates["ota_secret_hash"] = ota_hash
-    if token_hash is not None and existing.device_token_hash != token_hash:
-        updates["device_token_hash"] = token_hash
-    if updates:
-        await repo.upsert(replace(existing, **updates))
+
+@dataclass(frozen=True)
+class DeviceChanges:
+    """Fields to set on a device; None leaves that field alone. Clearing a text
+    field is `""`, stored as NULL."""
+
+    friendly_name: str | None = None
+    mqtt_account: str | None = None
+    revoked: bool | None = None
+
+
+async def update_device(
+    conn: AsyncConnection, device_id: str, changes: DeviceChanges, actor: int, now: str
+) -> None:
+    """Apply what differs from the stored values on a live device, stamping
+    `updated_*` only if something does."""
+    current = (
+        await conn.execute(
+            select(t.c.friendly_name, t.c.mqtt_account, t.c.revoked).where(
+                t.c.id == device_id, t.c.deleted_at.is_(None)
+            )
+        )
+    ).first()
+    if current is None:
+        return
+    values: dict = {}
+    for name in ("friendly_name", "mqtt_account"):
+        wanted = getattr(changes, name)
+        if wanted is not None and (wanted or None) != getattr(current, name):
+            values[name] = wanted or None
+    if changes.revoked is not None and changes.revoked != bool(current.revoked):
+        values["revoked"] = int(changes.revoked)
+    if values:
+        await _stamp(conn, device_id, values, actor, now)
+
+
+async def soft_delete(
+    conn: AsyncConnection, device_id: str, actor: int, now: str
+) -> None:
+    """Soft delete by hand, since ON DELETE CASCADE only fires on a real delete.
+    Grants stay; nothing reads a deleted device's grants."""
+    result = await conn.execute(
+        update(t)
+        .where(t.c.id == device_id, t.c.deleted_at.is_(None))
+        .values(deleted_at=now, deleted_by=actor)
+    )
+    if result.rowcount:
+        await conn.execute(
+            delete(playback_progress).where(playback_progress.c.device_id == device_id)
+        )
+
+
+async def set_ota_secret_hash(
+    conn: AsyncConnection, device_id: str, ota_hash: str, actor: int, now: str
+) -> None:
+    await _stamp(conn, device_id, {"ota_secret_hash": ota_hash}, actor, now)
+
+
+async def set_device_token_hash(
+    conn: AsyncConnection, device_id: str, token_hash: str, actor: int, now: str
+) -> None:
+    await _stamp(conn, device_id, {"device_token_hash": token_hash}, actor, now)
+
+
+async def _stamp(
+    conn: AsyncConnection, device_id: str, values: dict, actor: int, now: str
+) -> None:
+    await conn.execute(
+        update(t)
+        .where(t.c.id == device_id, t.c.deleted_at.is_(None))
+        .values(**values, updated_at=now, updated_by=actor)
+    )

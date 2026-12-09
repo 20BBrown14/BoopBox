@@ -1,0 +1,21 @@
+{
+  "welcome": "Welcome, {{name}}",
+  "intro": "Choose a username and password to finish setting up your login.",
+  "switchAccount": "You're logged in as {{name}}. Finishing this logs you out of that account and into the new one.",
+  "invalid": {
+    "title": "Invite not valid",
+    "message": "This invite link is invalid or has expired. Ask whoever invited you for a new one."
+  },
+  "form": {
+    "username": "Username",
+    "usernameHint": "Lowercase letters, numbers, dots, dashes and underscores.",
+    "usernameRule": "Use {{min}} to {{max}} characters: a-z, 0-9, \".\", \"_\" or \"-\".",
+    "usernameTaken": "That username is taken.",
+    "password": "Password",
+    "passwordHint": "At least {{min}} characters.",
+    "passwordLength": "Use {{min}} to {{max}} characters.",
+    "confirm": "Confirm password",
+    "mismatch": "The passwords don't match.",
+    "submit": "Create login"
+  }
+}
