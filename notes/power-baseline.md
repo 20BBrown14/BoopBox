@@ -103,7 +103,7 @@ Stream tokens expire at the item duration plus `pause_budget_seconds`, so a
    ```bash
    esphome -s mqtt_broker 192.168.68.64 -s mqtt_port 1883 \
      -s server_base_url http://192.168.68.72:9685 \
-     logs BoopBox_v0.4.0.yaml --device <box-ip> | tee capture_raw.log
+     logs BoopBox_v0.4.1.yaml --device <box-ip> | tee capture_raw.log
    ```
 4. Start the logger:
    ```bash

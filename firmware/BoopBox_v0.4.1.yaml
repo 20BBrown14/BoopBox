@@ -2,7 +2,7 @@
 # MAX98357A I2S amp. Wiring: hardware/boopbox-proto (KiCad).
 
 substitutions:
-  firmware_version: 0.4.0
+  firmware_version: 0.4.1
 
   name: boopbox
   friendly_name: BoopBox
@@ -33,15 +33,23 @@ substitutions:
   btn_play_pin: GPIO14         # Feather A4
   # A0 on the Feather ESP32-S3 = GPIO18. NeoPixel ring data line.
   led_ring_pin: GPIO18
+  # Feather D10. High turns on Q1, the switched BAT rail (SW_BAT) that feeds
+  # the amp and the ring. R5 holds it off during boot and whenever EN is low.
+  rail_en_pin: GPIO10
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   on_boot:
+    # SW_BAT first: the amp and ring are unpowered until it's on. C3/R3 ramp
+    # it over ~10 ms, before the ring's first frame at default priority.
     # GPIO7 powers the Feather's STEMMA QT / I2C port; must be high before the
     # bus scan or the PN532 is unpowered.
-    - priority: 800
+    # Keep this below 800: gpio outputs set up at 800 and drive their pin low,
+    # which would undo a turn_on that ran first.
+    - priority: 700
       then:
+        - output.turn_on: rail_en
         - output.turn_on: i2c_power
     # Default priority: runs once the light is set up. ring_tick ends the spinner.
     - then:
@@ -62,6 +70,12 @@ output:
   - platform: gpio
     id: i2c_power
     pin: GPIO7
+  # Switched BAT rail for the amp and ring. Before ever turning this off in
+  # firmware (deep sleep), stop I2S and hold the ring data line low, or they
+  # back-power the unpowered amp and ring.
+  - platform: gpio
+    id: rail_en
+    pin: ${rail_en_pin}
 
 logger:
   level: DEBUG

@@ -3621,7 +3621,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.4.0.yaml. If this sheet disagrees, the YAML wins.\n- Q1/Q2 switch SW_BAT (amp + ring) from BAT; enable on GPIO10, firmware TODO.\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
+	(text "NOTES\n- Wiring checklist and gotchas: notes/wiring.md. Rationale and history: notes/hardware_notes.md.\n- GPIO numbers: substitutions in firmware/BoopBox_v0.4.1.yaml. If this sheet disagrees, the YAML wins.\n- Q1/Q2 switch SW_BAT (amp + ring) from BAT; enable on GPIO10, on at boot since firmware 0.4.1.\n- JP1 (open by default) links GPIO12 to amp SD for mute. Drive it open-drain, never high.\n- Off-board, excluded from board and BOM: U2 (PN532), U4 (ring). J1-J4 are JST-XH."
 		(exclude_from_sim no)
 		(at 152.4 99.06 0)
 		(effects
@@ -5766,7 +5766,7 @@
 		(pin "1" (uuid "d28ee78c-51a9-403e-86e9-bf52c2137f72"))
 		(instances (project "boopbox-proto" (path "/cf3ae905-5af5-44db-b9d8-9bea9527c364" (reference "#PWR29") (unit 1))))
 	)
-	(text "Switched rail SW_BAT: amp VIN + LED ring (J2). Q1 is off whenever the ESP32 is off (EN low)\nor GPIO10 (RAIL_EN) is low. C3/R3 slow turn-on to limit inrush into C1/C2.\nFirmware enable on GPIO10: TODO." (exclude_from_sim no) (at 60.96 22.86 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "88c05da9-2811-4b5a-a387-73af073b35d3"))
+	(text "Switched rail SW_BAT: amp VIN + LED ring (J2). Q1 is off whenever the ESP32 is off (EN low)\nor GPIO10 (RAIL_EN) is low. C3/R3 slow turn-on to limit inrush into C1/C2.\nFirmware 0.4.1 turns GPIO10 on early in boot." (exclude_from_sim no) (at 60.96 22.86 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "88c05da9-2811-4b5a-a387-73af073b35d3"))
 	(wire (pts (xy 124.46 92.71) (xy 129.54 92.71)) (stroke (width 0) (type default)) (uuid "2a7ef016-1b23-41a4-8974-dbaa859989ef"))
 	(label "RAIL_EN" (at 129.54 92.71 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8da2b32f-f5b8-48d6-8cae-1474b9064a97"))
 	(sheet

@@ -4,7 +4,7 @@ Bench checklist for building or rewiring a box: Feather ESP32-S3 + MAX98357A amp
 PN532 NFC, three touch pads, a NeoPixel Ring 12 and a LiPo. Battery build.
 
 **Which source wins:**
-- **GPIO numbers:** the `substitutions:` in `firmware/BoopBox_v0.4.0.yaml`. If
+- **GPIO numbers:** the `substitutions:` in `firmware/BoopBox_v0.4.1.yaml`. If
   anything disagrees with them, they win; fix the others.
 - **Drawing:** the KiCad schematic in `hardware/boopbox-proto/`.
 - **This doc:** the hands-on checklist, plus the gotchas.
@@ -100,7 +100,7 @@ Why things are wired this way (the I2S move, BAT instead of USB, touch tuning) i
 
 ## Switched rail (SW_BAT)
 
-Drawn in the schematic (2026-12-03), not yet on the breadboard: the AO3401s are on order.
+Drawn in the schematic (2026-12-03). Breadboarded and verified 2026-12-12 with generic AO3401s (marked A19T, on a breakout): SW_BAT follows GPIO10. Firmware 0.4.1 turns GPIO10 on early in boot, so older firmware leaves the amp and ring unpowered.
 
 | Part | Connection | Notes |
 |---|---|---|
@@ -119,14 +119,16 @@ Drawn in the schematic (2026-12-03), not yet on the breadboard: the AO3401s are 
 
 ## Planned, not built
 
-- **Firmware for the switched rail:** GPIO10 output, turned on early in boot. Until
-  then, a box wired with the switched rail has no amp or ring. Before switching
-  the rail off in firmware (deep sleep later), hold the ring data line low and
-  stop I2S, so they don't back-power the unpowered ring and amp.
+- **Switching the rail off in firmware** (deep sleep, later). Firmware 0.4.1
+  only turns GPIO10 on at boot. Before turning it off, hold the ring data line
+  low and stop I2S, so they don't back-power the unpowered ring and amp.
 - Firmware for GPIO12 → amp SD (mute/sleep): open-drain, never driven high.
 
 ## Gotchas
 
+- **SW_BAT reads 0V?** Check GPIO10 first. If it's low, the box isn't running 0.4.1,
+  or the `on_boot` block that turns `rail_en` on runs at priority 800 or higher: a gpio
+  output's own setup (also 800) drives its pin low, undoing it. 0.4.1 uses 700.
 - **Speaker outputs are bridge-tied.** Never connect SPK+ or SPK− to GND, including a
   scope ground clip.
 - **Don't drive SD high from a GPIO.** A solid 3.3V selects the LEFT channel only. For
