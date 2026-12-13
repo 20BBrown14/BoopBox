@@ -433,7 +433,7 @@ for where device secrets come from.
 
 #### Testing OTA end to end
 
-The box firmware (`firmware/BoopBox_v0.3.3.yaml`) handles `get_version` and
+The box firmware (`firmware/BoopBox_v0.4.1.yaml`) handles `get_version` and
 `flash` on `boopbox/<id>/cmd`, and `get_version` on `boopbox/all/cmd`. On
 `flash` it downloads `${server_base_url}<url>` over HTTP Basic (device id plus
 the OTA secret) and verifies the md5 before rebooting.
@@ -447,8 +447,8 @@ Setup, with `<server>` as the host the box can reach:
    substitutions as needed (`mqtt_broker`, `mqtt_port`, `server_base_url`,
    `firmware_version`). The target must be the OTA-format bin
    (`firmware.ota.bin`), not the factory image.
-   e.g. `esphome -s firmware_version 0.4.0 compile BoopBox_v0.3.3.yaml`, then
-   take `.esphome/build/boopbox/.pioenvs/boopbox/firmware.ota.bin`.
+   e.g. `esphome -s firmware_version 0.4.2 compile BoopBox_v0.4.1.yaml`, then
+   take `.esphome/build/boopbox/build/firmware.ota.bin`.
 3. Put the target at `server/firmware-bins/esp32s3/boopbox-<target>.bin` (bins
    there are gitignored; compose mounts the dir at `/firmware-bins`) and set
    `ota.manifest_version` to `<target>` (see above). No restart is needed.

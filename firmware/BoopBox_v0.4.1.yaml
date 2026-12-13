@@ -2,7 +2,7 @@
 # MAX98357A I2S amp. Wiring: hardware/boopbox-proto (KiCad).
 
 substitutions:
-  firmware_version: 0.3.3
+  firmware_version: 0.4.1
 
   name: boopbox
   friendly_name: BoopBox
@@ -26,21 +26,30 @@ substitutions:
   i2s_bclk_pin: GPIO38        # Feather RX
   i2s_lrclk_pin: GPIO39       # Feather TX
   i2s_dout_pin: GPIO37        # Feather MI
-  # Capacitive touch pads (ESP32-S3 native touch; GPIO1-14 are touch-capable).
-  touch_vol_up_pin: GPIO5      # Feather D5
-  touch_vol_down_pin: GPIO6    # Feather D6
-  touch_play_pin: GPIO14       # Feather A4
+  # Arcade buttons (v1), each a momentary switch to GND. Same pins the touch
+  # pads used; touch firmware is 0.3.3 in git history.
+  btn_vol_up_pin: GPIO5        # Feather D5
+  btn_vol_down_pin: GPIO6      # Feather D6
+  btn_play_pin: GPIO14         # Feather A4
   # A0 on the Feather ESP32-S3 = GPIO18. NeoPixel ring data line.
   led_ring_pin: GPIO18
+  # Feather D10. High turns on Q1, the switched BAT rail (SW_BAT) that feeds
+  # the amp and the ring. R5 holds it off during boot and whenever EN is low.
+  rail_en_pin: GPIO10
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   on_boot:
+    # SW_BAT first: the amp and ring are unpowered until it's on. C3/R3 ramp
+    # it over ~10 ms, before the ring's first frame at default priority.
     # GPIO7 powers the Feather's STEMMA QT / I2C port; must be high before the
     # bus scan or the PN532 is unpowered.
-    - priority: 800
+    # Keep this below 800: gpio outputs set up at 800 and drive their pin low,
+    # which would undo a turn_on that ran first.
+    - priority: 700
       then:
+        - output.turn_on: rail_en
         - output.turn_on: i2c_power
     # Default priority: runs once the light is set up. ring_tick ends the spinner.
     - then:
@@ -61,6 +70,12 @@ output:
   - platform: gpio
     id: i2c_power
     pin: GPIO7
+  # Switched BAT rail for the amp and ring. Before ever turning this off in
+  # firmware (deep sleep), stop I2S and hold the ring data line low, or they
+  # back-power the unpowered amp and ring.
+  - platform: gpio
+    id: rail_en
+    pin: ${rail_en_pin}
 
 logger:
   level: DEBUG
@@ -223,7 +238,7 @@ mqtt:
             }
 
 # Nothing connects to the native API (the box talks MQTT), so disable its
-# default 15 min no-client reboot, which also turns Touch Setup Mode off.
+# default 15 min no-client reboot.
 api:
   reboot_timeout: 0s
 http_request:
@@ -309,27 +324,6 @@ i2c:
   frequency: 100kHz
   id: bus_a
 
-# Native touch hub. On S2/S3 the hardware tracks each pad's untouched baseline
-# ("benchmark") itself; a pad reads touched when smooth - benchmark > threshold,
-# so each sensor's threshold is a delta, not an absolute reading. setup_mode
-# logs value/benchmark/difference ~4x/s for calibration: set each threshold to
-# ~50-70% of the touched difference, then turn setup_mode off (it costs CPU).
-# setup_mode is toggled at runtime by the "Touch Setup Mode" switch; see
-# notes/touch_tuning.md. Default 8ms measurement is too long for the S3.
-esp32_touch:
-  id: touch_hub
-  setup_mode: false
-  measurement_duration: 0.25ms
-  sleep_duration: 0.5ms
-  # Enabled 2026-11-28: S3 hardware denoise channel. It subtracts an internal
-  # padless reference from every pad, cancelling common-mode supply noise. On
-  # battery, amp start shifted Vol Up/Down by +2-4k untouched and false-fired
-  # Vol Down; with denoise the shift settled to ~±500 within ~2-10 s. Re-tune
-  # thresholds if denoise settings change.
-  # BIT12/L4 is Espressif's example starting point.
-  denoise_grade: BIT12
-  denoise_cap_level: L4
-
 # Battery fuel gauge: the Feather ESP32-S3 has a MAX17048 at I2C 0x36 on the
 # STEMMA QT bus (GPIO7-powered). ESPHome's max17043 driver covers the MAX17048.
 sensor:
@@ -384,99 +378,84 @@ binary_sensor:
       sorting_weight: 10
     icon: mdi:nfc-tap
   
-  # Capacitive transport controls. PROVISIONAL thresholds from the 2026-11-28
-  # proto board run on battery with denoise on: weakest held touch Vol Down
-  # 4.4k, Vol Up 5.2k, Play 2.6k (Play loses ~half its delta while playing on
-  # battery; open hardware issue). Untouched: idle |diff| < ~500, amp-start
-  # blip up to +2.3k on Vol Down, so Vol Down's margin is thin. Confirm with
-  # repeated battery Run Bs. Re-tune per notes/touch_tuning.md
-  # after any pad/wiring change. delayed_off rides out the brief ~500 ms dips
-  # seen while a pad is held (a 30 ms filter let Play/Pause re-fire every
-  # 0.5 s). They act on boop_player like the web UI buttons do.
-  - platform: esp32_touch
-    name: "Touch Vol Up"
-    id: touch_vol_up
-    pin: ${touch_vol_up_pin}
-    threshold: 3000
+  # Arcade buttons: momentary switches to GND with the internal pull-ups, so
+  # pressed reads low. The 20 ms filters debounce the microswitch. They act on
+  # boop_player like the web UI buttons do.
+  - platform: gpio
+    name: "Button Vol Up"
+    id: btn_vol_up
+    pin:
+      number: ${btn_vol_up_pin}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
     web_server:
       sorting_group_id: grp_controls
       sorting_weight: 10
     icon: mdi:volume-plus
     filters:
-      - delayed_on: 30ms
-      - delayed_off: 150ms
+      - delayed_on: 20ms
+      - delayed_off: 20ms
     on_press:
-      # Skip presses during the amp-stop lockout (see touch_lockout_until).
-      - if:
-          condition:
-            lambda: 'return (int32_t) (millis() - id(touch_lockout_until)) >= 0;'
-          then:
-            - logger.log: "touch: vol up"
-            - media_player.volume_up: boop_player
-            - script.execute: show_volume
-          else:
-            - logger.log: "touch: vol up ignored (amp-stop lockout)"
+      - logger.log: "button: vol up"
+      - media_player.volume_up: boop_player
+      - script.execute: show_volume
 
-  - platform: esp32_touch
-    name: "Touch Vol Down"
-    id: touch_vol_down
-    pin: ${touch_vol_down_pin}
-    threshold: 3000
+  - platform: gpio
+    name: "Button Vol Down"
+    id: btn_vol_down
+    pin:
+      number: ${btn_vol_down_pin}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
     web_server:
       sorting_group_id: grp_controls
       sorting_weight: 20
     icon: mdi:volume-minus
     filters:
-      - delayed_on: 30ms
-      - delayed_off: 150ms
+      - delayed_on: 20ms
+      - delayed_off: 20ms
     on_press:
-      # Skip presses during the amp-stop lockout (see touch_lockout_until).
-      - if:
-          condition:
-            lambda: 'return (int32_t) (millis() - id(touch_lockout_until)) >= 0;'
-          then:
-            - logger.log: "touch: vol down"
-            - media_player.volume_down: boop_player
-            - script.execute: show_volume
-          else:
-            - logger.log: "touch: vol down ignored (amp-stop lockout)"
+      - logger.log: "button: vol down"
+      - media_player.volume_down: boop_player
+      - script.execute: show_volume
 
-  - platform: esp32_touch
-    name: "Touch Play Pause"
-    id: touch_play
-    pin: ${touch_play_pin}
-    threshold: 1500
+  - platform: gpio
+    name: "Button Play Pause"
+    id: btn_play
+    pin:
+      number: ${btn_play_pin}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
     web_server:
       sorting_group_id: grp_controls
       sorting_weight: 30
     icon: mdi:play-pause
     filters:
-      - delayed_on: 30ms
-      - delayed_off: 150ms
+      - delayed_on: 20ms
+      - delayed_off: 20ms
     on_press:
-      # Skip presses during the amp-stop lockout (see touch_lockout_until).
+      - logger.log: "button: play/pause"
+      # Toggle play<->pause; ignored when nothing is playing or paused
+      # (idle/announcing), so a stray press can't start playback from idle.
       - if:
           condition:
-            lambda: 'return (int32_t) (millis() - id(touch_lockout_until)) >= 0;'
+            media_player.is_playing:
           then:
-            - logger.log: "touch: play/pause"
-            # Toggle play<->pause; ignored when nothing is playing or paused
-            # (idle/announcing), so a stray touch can't start playback from idle.
+            - media_player.pause:
+                id: boop_player
+          else:
             - if:
                 condition:
-                  media_player.is_playing:
+                  media_player.is_paused:
                 then:
-                  - media_player.pause:
+                  - media_player.play:
                       id: boop_player
-                else:
-                  - if:
-                      condition:
-                        media_player.is_paused:
-                      then:
-                        - media_player.play:
-                            id: boop_player
-          else:
-            - logger.log: "touch: play/pause ignored (amp-stop lockout)"
 
 # Mute is volume 0 with the previous level remembered: the MAX98357A has no
 # mute pin wired and there's no audio_dac, so there's no hardware mute. State is
@@ -503,26 +482,6 @@ switch:
           id: boop_player
           volume: !lambda 'return id(premute_volume);'
       - script.execute: show_volume
-
-  # Calibration: logs value/benchmark/difference for every touch pad ~4x/s
-  # (serial and web UI log). Off at boot. The hub disables its own loop when
-  # setup mode is off, so turning it on must re-enable the loop.
-  - platform: template
-    name: "Touch Setup Mode"
-    id: touch_setup_mode
-    icon: mdi:gesture-tap
-    entity_category: diagnostic
-    web_server:
-      sorting_group_id: grp_device
-      sorting_weight: 40
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    turn_on_action:
-      - lambda: |-
-          id(touch_hub).set_setup_mode(true);
-          id(touch_hub).enable_loop();
-    turn_off_action:
-      - lambda: 'id(touch_hub).set_setup_mode(false);'
 
 # Write staged payload to the next NDEF-capable tag tapped (NTAG21x/Ultralight).
 text:
@@ -909,13 +868,6 @@ button:
 # Hand-off from the cmd lambda to the flash script: the action's templatable
 # fields can't take the trigger's `x` from a separate script.
 globals:
-  # millis() deadline before which touch presses are ignored. Set on pause and
-  # idle: the I2S speaker stops ~1 s later and the MAX98357A shutting down
-  # steps every pad up together, which false-fired all three pads on battery
-  # (2026-11-28). Compare with signed wrap-safe math.
-  - id: touch_lockout_until
-    type: uint32_t
-    initial_value: '0'
   - id: ota_flash_url
     type: std::string
   - id: ota_flash_md5
@@ -1426,12 +1378,10 @@ media_player:
           id: act_set
           state: "playing"
     on_idle:
-      - lambda: 'id(touch_lockout_until) = millis() + 2000;'
       - script.execute:
           id: act_set
           state: ""
     on_pause:
-      - lambda: 'id(touch_lockout_until) = millis() + 2000;'
       - script.execute:
           id: act_set
           state: "paused"

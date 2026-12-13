@@ -88,7 +88,7 @@ dead. This is a power-path decision, not a firmware one.
 - Its connector polarity matches the Feather, so no extra protection is needed.
 - It's rated for about 1C (2 A continuous). The amp (about 0.7 A peak) plus a ring at capped brightness fits under that.
 - The Feather charger stops at 4.2V. Don't add a second charger.
-- Optional firmware low-battery shutdown: the MAX17048 fuel gauge is now in `BoopBox_v0.3.3.yaml`. Stopping audio and going to deep sleep below about 3.4V or 5% is gentler on the cell than the protection circuit's hard cutoff.
+- Optional firmware low-battery shutdown: the MAX17048 fuel gauge is now in `BoopBox_v0.4.1.yaml`. Stopping audio and going to deep sleep below about 3.4V or 5% is gentler on the cell than the protection circuit's hard cutoff.
 
 **LED ring power: BAT direct + MOSFET switch (decision 2026-11-11):**
 - The ring runs straight off BAT, with no boost converter. On 2026-11-11 it worked well enough for now.
@@ -360,12 +360,78 @@ Setup: board D0:CF:13:0A:A3:4C (Feather ESP32-S3), no breadboard; 20 mm copper-t
 - Skipped: the STEMMA QT cable (the PN532 is wired directly).
 - Touch pad resistors: none in the current build. 470 Ω was tried, but on the breadboard the resistors had to sit next to the amp, so they were removed.
 
+### Planning for v1, the Christmas 2026 boxes (2026-12-02)
+The target is to hand the first boxes to the kids at Christmas 2026, about 3 weeks out.
+
+**Off switch: keep the EN slider as designed.**
+- Pulling EN to GND turns off the 3.3V regulator (ESP32 and PN532). The charger
+  runs from USB, so the box still charges when switched off.
+- The amp and the ring stay on BAT. Switched off, they still draw an estimated
+  **5–15 mA**, mostly the ring idling dark. That's a shelf life of about **5–14
+  days** before the cell's protection circuit cuts out.
+- **Upgrade, if the team wants it:** put the amp and ring on one switched BAT rail,
+  using the planned AO3401 + 2N7000 switch with its gate pulled low.
+  - When EN goes low, the GPIO dies and the rail turns off with it, without any
+    firmware involved.
+  - The off-state draw drops to about 30–50 µA (mostly the fuel gauge), so
+    shelf life becomes months. Parts cost about $0.50.
+  - **Watch inrush:** about 2000 µF of bulk capacitance after the switch can dip
+    BAT at turn-on. Slow the gate down, or keep the amp's cap on the cell side.
+  - Decide after test A measures the real off-state current.
+- **Found 2026-12-03: the ring freezes lit when EN is pulled low.** The WS2812Bs
+  latch their last frame and keep showing it as long as BAT is up. The ESP32 dies
+  instantly, so firmware can't blank the ring first. The switched-off draw is
+  then the ring's *lit* current (tens of mA or more, depending on the last frame),
+  not its 5–12 mA dark idle. A box switched off mid-animation could go flat in
+  a day or two. The switched BAT rail fixes this. Stopgap for the bench: a PNP
+  (2N2907/BC327) driven by an NPN on the ring's VCC only.
+
+**Power: get baselines; no power-management work planned for v1.** Estimates
+(about 1.8 Ah usable down to 3.3 V):
+
+| State | Draw | Runtime |
+|---|---|---|
+| Off, unplugged | 5–15 mA | 5–14 days |
+| On, idle | 70–145 mA | 12–24 h: left on, dead by the next day |
+| Playing, medium | 140–290 mA | 6–13 h |
+| Playing, loud | 210–410 mA | 4.5–8.5 h |
+
+- The ring is cheap when lit: ESPHome's gamma correction (2.8) turns 30%
+  brightness into about 3% duty cycle. Its dark idle draw costs more.
+- The PN532 polling every 500 ms (estimated 20–60 mA) is the biggest unknown.
+- **The charge current is unconfirmed (200 mA assumed).** If it's right, the
+  cell charges slowly while idle on USB. During loud playback it still runs down
+  on USB, so "plugged in plays forever" isn't safe to promise.
+- Procedure: [power-baseline.md](power-baseline.md), tests A–F. Logger:
+  `firmware/tools/battery_log.py`.
+- Power management if needed later:
+  - Tier 1: an idle timeout into deep sleep. This needs the switched rail, plus
+    the PN532's PowerDown command or its own switch.
+  - Tier 2: Wi-Fi power save, slower NFC polling while idle, muting the amp
+    through GPIO12 → SD.
+
+**Buttons: v1 ships with arcade buttons** (agreed with the lead).
+- Touch hasn't converged on battery after three weeks:
+  - Starting the amp swings the readings.
+  - Stopping the amp false-fires all three pads.
+  - Play/Pause loses about half its touch while playing.
+- Panel-mount arcade buttons need only round holes in the FreeCAD shell. Check
+  the depth behind the panel: arcade microswitches need about 30 mm or more.
+  Screw-in buttons are more forgiving of wall thickness than snap-in ones.
+- Same pins (D5, D6, A4) as GPIO inputs with internal pull-ups. Buttons also make
+  waking from deep sleep easy (ext0/ext1).
+- Touch continues as a side project, off the v1 critical path. A pad PCB with
+  hatched ground would replace the copper tape and flying leads. If a driven
+  shield is tried, move Play/Pause off GPIO14: T14 is, I believe, the S3's
+  dedicated shield channel, so check that first.
+
 ### Open items
-- Touch (2026-11-28 build): verify the 2 s amp-stop lockout; repeat battery Run B to confirm denoise; fix Play/Pause losing ~half its touch while playing on battery (reroute its lead away from the amp/speaker, then re-test); Vol Down's margin over the amp-start blip is thin.
+- **v1 (2026-12-02):** update the FreeCAD shell for arcade buttons; run power-baseline tests A–F; confirm the Feather's charge current; generate the 12 h test MP3; switched BAT rail drawn in the schematic (2026-12-03), breadboarded and verified 2026-12-12; firmware 0.4.1 turns the GPIO10 rail enable on early in boot.
+- Touch (side project, not v1; 2026-11-28 build): verify the 2 s amp-stop lockout; repeat battery Run B to confirm denoise; fix Play/Pause losing ~half its touch while playing on battery (reroute its lead away from the amp/speaker, then re-test); Vol Down's margin over the amp-start blip is thin.
 - Rewire Branden's box: amp I2S to RX/TX/MI.
 - PN532 sometimes fails at boot with `SCL is held LOW` (seen after reconnecting the touch coils).
 - Touch UX: auto-repeat while vol± is held.
-- Power switch design for the battery build (see above).
+- Power switch for the battery build: EN slider kept for v1; switched BAT rail pending test A (see "Planning for v1").
 - LED ring size (12 vs 16) and placement. If it goes around the NFC tap zone, check read range with the ring mounted.
 - Touch pad placement: away from the tap zone. The pads go behind 1 mm sections of the wall (decided 2026-11-10). Check NFC read range with pads mounted.
 - Click sound clip.
