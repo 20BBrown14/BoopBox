@@ -1,4 +1,5 @@
 import base64
+import json
 import os
 import sqlite3
 
@@ -9,6 +10,10 @@ from app.auth.passwords import _hasher
 from app.config import get_env
 from app.errors import ErrorCode
 from app.main import create_app
+from app.models import DeviceStatus
+from app.mqtt import MqttNotConnected
+from app.mqtt.status import StatusStore
+from app.protocol import PROTOCOL_VERSION
 from app.security import hash_secret
 from app.startup import start
 from app.types.source import SourceError
@@ -388,3 +393,27 @@ class StubSources:
 
     async def aclose(self) -> None:
         pass
+
+
+class StubMqtt:
+    """Stands in for `MqttService` in API tests. `sent` lists (device id, wire
+    payload) and `cleared` the ids whose status was cleared."""
+
+    def __init__(self) -> None:
+        self.statuses = StatusStore()
+        self.connected = True
+        self.sent: list[tuple[str, dict]] = []
+        self.cleared: list[str] = []
+
+    def report(self, device_id: str, **fields) -> None:
+        status = DeviceStatus(v=PROTOCOL_VERSION, **fields)
+        self.statuses.report(device_id, status, T)
+
+    async def send_device_cmd(self, device_id: str, cmd) -> None:
+        if not self.connected:
+            raise MqttNotConnected("mqtt client not connected")
+        self.sent.append((device_id, json.loads(cmd.model_dump_json())))
+
+    async def clear_status(self, device_id: str) -> None:
+        self.statuses.forget(device_id)
+        self.cleared.append(device_id)

@@ -21,11 +21,11 @@ const heightOf = (grabber: HTMLElement) =>
 
 test("the arrow keys resize it within its limits", async () => {
   const { user, grabber } = await renderPanel();
-  expect(heightOf(grabber)).toBe(60);
+  expect(heightOf(grabber)).toBe(75);
   grabber.focus();
 
   await user.keyboard("{ArrowUp}");
-  expect(heightOf(grabber)).toBe(65);
+  expect(heightOf(grabber)).toBe(80);
   await user.keyboard("{End}{ArrowUp}");
   expect(heightOf(grabber)).toBe(90);
   await user.keyboard("{Home}{ArrowDown}");
@@ -43,11 +43,11 @@ test("dragging the grabber up makes it taller", async () => {
     { target: grabber, coords: { clientY: 500 - tenPercent } },
     { keys: "[/MouseLeft]", target: grabber },
   ]);
-  expect(heightOf(grabber)).toBe(70);
+  expect(heightOf(grabber)).toBe(85);
 
   // Released, so moving no longer resizes.
   await user.pointer({ target: grabber, coords: { clientY: 0 } });
-  expect(heightOf(grabber)).toBe(70);
+  expect(heightOf(grabber)).toBe(85);
 });
 
 test("opening doesn't take focus from a field clicked while it slid up", async () => {
@@ -92,8 +92,8 @@ test("the height applies to the panel and the page's spacer", async () => {
   await user.keyboard("{ArrowDown}");
 
   const panel = screen.getByRole("region", { name: "Panel" });
-  expect(panel.style.height).toBe("55dvh");
+  expect(panel.style.height).toBe("70dvh");
   const spacer = panel.previousElementSibling as HTMLElement;
   expect(spacer).toHaveAttribute("aria-hidden", "true");
-  expect(spacer.style.height).toBe("55dvh");
+  expect(spacer.style.height).toBe("70dvh");
 });

@@ -25,6 +25,10 @@ class ErrorCode(StrEnum):
     conflict = "conflict"
     # The server isn't connected to the MQTT broker, so a command can't be sent.
     mqtt_unavailable = "mqtt_unavailable"
+    # The box isn't connected, or hasn't reported a status yet.
+    device_offline = "device_offline"
+    # The box's firmware doesn't list the command.
+    command_unsupported = "command_unsupported"
 
 
 # HTTP-surfaced codes only. unknown_tag and unsupported_version are MQTT-only and
@@ -39,6 +43,8 @@ HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.not_found: 404,
     ErrorCode.conflict: 409,
     ErrorCode.mqtt_unavailable: 503,
+    ErrorCode.device_offline: 409,
+    ErrorCode.command_unsupported: 409,
 }
 
 
@@ -63,6 +69,8 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.not_found: "not found",
     ErrorCode.conflict: "already exists",
     ErrorCode.mqtt_unavailable: "the server isn't connected to the MQTT broker",
+    ErrorCode.device_offline: "the box is offline",
+    ErrorCode.command_unsupported: "the box doesn't support that command",
 }
 
 

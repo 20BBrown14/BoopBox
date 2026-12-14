@@ -16,7 +16,8 @@ Left out of the admin-foundation and media milestones.
 - **OTA management UI** (`ota.manage`): manifest version, firmware status per
   box, check-now.
 - **Device commands** (`device.control`): check-now nudge per box, play from the
-  UI.
+  UI. Status and the transport controls are planned in
+  [box_control_design.md](box_control_design.md).
 - **Google and Jellyfin login**, including invite redemption with them.
 - **Self-service profile**: change own display name without `users.manage`
   (also an open question in data_design.md).

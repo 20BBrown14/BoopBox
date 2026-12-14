@@ -132,6 +132,26 @@ export interface paths {
         patch: operations["update_device_api_devices__device_id__patch"];
         trace?: never;
     };
+    "/api/devices/{device_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Command
+         * @description 202 means only that it was sent; the box's next status shows the effect.
+         */
+        post: operations["send_command_api_devices__device_id__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{device_id}/device-token": {
         parameters: {
             query?: never;
@@ -790,6 +810,15 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** CommandIn */
+        CommandIn: {
+            /** Args */
+            args?: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
         /** DeviceCreate */
         DeviceCreate: {
             /** Friendly Name */
@@ -827,6 +856,7 @@ export interface components {
             ota_secret_set: boolean;
             /** Revoked */
             revoked: boolean;
+            status: components["schemas"]["DeviceStatusOut"] | null;
             /** Updated At */
             updated_at: string;
         };
@@ -846,6 +876,31 @@ export interface components {
          * @enum {string}
          */
         DeviceSort: "id" | "name" | "last_seen_at";
+        /** DeviceStatusOut */
+        DeviceStatusOut: {
+            /** Battery */
+            battery: number | null;
+            /** Commands */
+            commands: string[];
+            /** Muted */
+            muted: boolean | null;
+            /** Online */
+            online: boolean;
+            /** Player */
+            player: ("idle" | "playing" | "paused") | null;
+            /** Pos */
+            pos: number | null;
+            /** Reported At */
+            reported_at: string;
+            /** Rssi */
+            rssi: number | null;
+            /** Slug */
+            slug: string | null;
+            /** Uptime */
+            uptime: number | null;
+            /** Volume */
+            volume: number | null;
+        };
         /** DeviceUpdate */
         DeviceUpdate: {
             /** Friendly Name */
@@ -902,7 +957,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict" | "mqtt_unavailable";
+        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict" | "mqtt_unavailable" | "device_offline" | "command_unsupported";
         /** GrantableDeviceOut */
         GrantableDeviceOut: {
             /** Friendly Name */
@@ -1755,6 +1810,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_command_api_devices__device_id__commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

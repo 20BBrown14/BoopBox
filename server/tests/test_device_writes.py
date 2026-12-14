@@ -11,6 +11,7 @@ from app.auth.passwords import _hasher
 from app.main import create_app
 from app.types.device import Device
 from tests.conftest import (
+    StubMqtt,
     T,
     add_device,
     add_identity,
@@ -242,6 +243,18 @@ def test_delete_hides_the_device_and_drops_progress(client):
     assert query(client.db_path, "SELECT * FROM playback_progress") == []
     assert _ota_status(client, "kitchen", secrets["ota_secret"]) == 403
     assert _api_status(client, "kitchen", secrets["device_token"]) == 403
+
+
+def test_delete_clears_the_status(client):
+    mqtt = StubMqtt()
+    client.app.state.mqtt = mqtt
+    _create(client)
+    mqtt.report("kitchen", online=True)
+
+    assert client.delete("/api/devices/kitchen").status_code == 204
+
+    assert mqtt.cleared == ["kitchen"]
+    assert mqtt.statuses.get("kitchen") is None
 
 
 @pytest.mark.parametrize("device_id", ["gone", "missing"])

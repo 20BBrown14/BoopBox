@@ -43,6 +43,10 @@
     "control": {
       "label": "Control boxes",
       "description": "Send commands to every box."
+    },
+    "manage": {
+      "label": "Administer boxes",
+      "description": "Update and administer every box."
     }
   },
   "section": {

@@ -21,10 +21,18 @@ from app.mqtt.handler import (
     handle_boop,
     normalize_uid,
     parse_finished,
+    parse_status,
     parse_version_reply,
 )
-from app.mqtt.publish import BROADCAST, publish_cmd, publish_flash, publish_write_tag
+from app.mqtt.publish import (
+    BROADCAST,
+    publish_cmd,
+    publish_device_cmd,
+    publish_flash,
+    publish_write_tag,
+)
 from app.mqtt.service import (
+    SUBSCRIPTIONS,
     MqttNotConnected,
     MqttService,
     _build_client,
@@ -785,3 +793,190 @@ async def test_no_cross_talk_boop_vs_version(svc):
     )
     assert version.published == []
     assert seen == ["boop-test"]
+
+
+# --- status ---
+
+FULL_STATUS = {
+    "v": PROTOCOL_VERSION,
+    "online": True,
+    "player": "playing",
+    "volume": 0.4,
+    "muted": False,
+    "slug": "boop/zelda",
+    "pos": 2,
+    "battery": 81,
+    "rssi": -63,
+    "uptime": 5321,
+    "commands": ["resume", "pause", "stop", "volume_up", "volume_down"],
+}
+WILL = {"v": PROTOCOL_VERSION, "online": False}
+
+
+def _status_bytes(**changes) -> bytes:
+    return json.dumps({**FULL_STATUS, **changes}).encode()
+
+
+def test_parse_status():
+    status = parse_status(DEVICE, _status_bytes())
+    assert status.model_dump() == FULL_STATUS
+
+
+def test_parse_status_will_only():
+    status = parse_status(DEVICE, json.dumps(WILL).encode())
+    assert status.online is False
+    assert (status.player, status.battery, status.commands) == (None, None, None)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"\xff not json",
+        _status_bytes(v=PROTOCOL_VERSION + 1),
+        json.dumps({"online": True}).encode(),
+        json.dumps({"v": PROTOCOL_VERSION}).encode(),
+        _status_bytes(player="rewinding"),
+        _status_bytes(volume=1.5),
+        _status_bytes(battery=101),
+        _status_bytes(commands="pause"),
+        _status_bytes(uptime=-1),
+    ],
+    ids=[
+        "json",
+        "version",
+        "no-v",
+        "no-online",
+        "player",
+        "volume",
+        "battery",
+        "commands",
+        "uptime",
+    ],
+)
+def test_parse_status_drops_bad_reports(raw):
+    assert parse_status(DEVICE, raw) is None
+
+
+def _last_seen(svc, device_id=DEVICE):
+    return query(
+        svc.env.db_path, "SELECT last_seen_at FROM devices WHERE id = ?", (device_id,)
+    )
+
+
+async def test_status_is_stored_and_touches_the_box(svc):
+    service = _service(svc)
+    client = await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes())
+    assert client.published == []
+    stored = service.statuses.get(DEVICE)
+    assert stored.status.model_dump() == FULL_STATUS
+    assert stored.reported_at is not None
+    assert _last_seen(svc) == [(stored.reported_at,)]
+
+
+async def test_will_keeps_the_last_known_fields(svc):
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes())
+    seen = _last_seen(svc)
+
+    await _dispatch(service, f"boopbox/{DEVICE}/status", json.dumps(WILL).encode())
+
+    stored = service.statuses.get(DEVICE)
+    assert stored.status.model_dump() == {**FULL_STATUS, "online": False}
+    assert _last_seen(svc) == seen
+
+
+async def test_will_with_no_earlier_report(svc):
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{DEVICE}/status", json.dumps(WILL).encode())
+    assert service.statuses.get(DEVICE).status.online is False
+    assert _last_seen(svc) == [(None,)]
+
+
+async def test_a_newer_report_replaces_the_old(svc):
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes())
+    await _dispatch(service, f"boopbox/{DEVICE}/status", json.dumps(WILL).encode())
+    await _dispatch(
+        service, f"boopbox/{DEVICE}/status", _status_bytes(player="idle", slug=None)
+    )
+    status = service.statuses.get(DEVICE).status
+    assert (status.online, status.player, status.slug) == (True, "idle", None)
+
+
+async def test_bad_status_keeps_the_old_one(svc):
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes())
+    await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes(volume=7))
+    assert service.statuses.get(DEVICE).status.volume == 0.4
+
+
+@pytest.mark.parametrize(
+    "device",
+    [
+        {"device_id": "boop-revoked", "revoked": True},
+        {"device_id": "boop-gone", "deleted": True},
+        None,
+    ],
+    ids=["revoked", "deleted", "unknown"],
+)
+async def test_status_from_inactive_devices_is_dropped(svc, device):
+    device_id = device["device_id"] if device else "boop-stranger"
+    if device:
+        add_device(svc.env.db_path, **device)
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{device_id}/status", _status_bytes())
+    assert service.statuses.get(device_id) is None
+    assert _last_seen(svc, device_id) in ([], [(None,)])
+
+
+class _RetainCapture:
+    def __init__(self) -> None:
+        self.published: list[tuple[str, object, bool]] = []
+
+    async def publish(self, topic, payload=None, *, retain=False) -> None:
+        self.published.append((topic, payload, retain))
+
+
+async def test_clear_status_forgets_and_clears_the_retained_topic(svc):
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes())
+    service.client = _RetainCapture()
+
+    await service.clear_status(DEVICE)
+
+    assert service.statuses.get(DEVICE) is None
+    assert service.client.published == [(f"boopbox/{DEVICE}/status", b"", True)]
+
+
+async def test_clear_status_without_a_broker_still_forgets(svc):
+    service = _service(svc)
+    await _dispatch(service, f"boopbox/{DEVICE}/status", _status_bytes())
+    await service.clear_status(DEVICE)
+    assert service.statuses.get(DEVICE) is None
+
+
+def test_status_is_subscribed():
+    assert "boopbox/+/status" in SUBSCRIPTIONS
+
+
+# --- device commands ---
+
+
+async def test_send_device_cmd(svc):
+    service = _service(svc)
+    with pytest.raises(MqttNotConnected):
+        await service.send_device_cmd(DEVICE, Cmd(cmd=CmdName.pause))
+    service.client = _CapturingClient()
+
+    await service.send_device_cmd(DEVICE, Cmd(cmd=CmdName.pause))
+
+    ((topic, payload),) = service.client.published
+    assert topic == f"boopbox/{DEVICE}/cmd"
+    assert json.loads(payload) == {"v": PROTOCOL_VERSION, "cmd": "pause"}
+
+
+async def test_device_cmd_is_never_broadcast():
+    client = _CapturingClient()
+    with pytest.raises(ValueError):
+        await publish_device_cmd(client, BROADCAST, Cmd(cmd=CmdName.stop))
+    assert client.published == []

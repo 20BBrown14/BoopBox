@@ -220,30 +220,38 @@ def test_deleted_device(client):
     _rejected(r, "devices.attic")
 
 
-def test_control_without_view(client):
-    r = _put(client, _admin(client), KID, devices={"kitchen": ["device.control"]})
+@pytest.mark.parametrize("perm_id", ["device.control", "device.manage"])
+def test_needs_view_without_view(client, perm_id):
+    r = _put(client, _admin(client), KID, devices={"kitchen": [perm_id]})
     _rejected(r, "devices.kitchen")
+    assert r.json()["message"] == f"{perm_id} needs device.view on the same device"
 
 
-def test_control_with_view_on_the_device(client):
+@pytest.mark.parametrize("perm_id", ["device.control", "device.manage"])
+def test_needs_view_with_view_on_the_device(client, perm_id):
     r = _put(
         client,
         _admin(client),
         KID,
-        devices={"kitchen": ["device.view", "device.control"]},
+        devices={"kitchen": ["device.view", perm_id]},
     )
     assert r.status_code == 200
 
 
-def test_control_with_view_everywhere(client):
+@pytest.mark.parametrize("perm_id", ["device.control", "device.manage"])
+def test_needs_view_with_view_everywhere(client, perm_id):
     r = _put(
         client,
         _admin(client),
         KID,
         ["device.view"],
-        {"kitchen": ["device.control"]},
+        {"kitchen": [perm_id]},
     )
     assert r.status_code == 200
+
+
+def test_device_manage_is_in_the_catalog():
+    assert CATALOG["device.manage"] == ("both", "update and administer a box")
 
 
 def test_rules_run_in_order(client):

@@ -2,7 +2,8 @@
 
 Topics: play/error are per-device under `boopbox/<id>/{play,error}`; cmd targets
 either a device (`boopbox/<id>/cmd`) or the broadcast (`boopbox/all/cmd`). The
-wire payload is each pydantic model's JSON.
+server only writes `boopbox/<id>/status` to clear it. The wire payload is each
+pydantic model's JSON.
 """
 
 from typing import Protocol
@@ -15,7 +16,9 @@ BROADCAST = "all"
 class Publisher(Protocol):
     """The subset of the aiomqtt client the helpers need (eases testing)."""
 
-    async def publish(self, topic: str, payload: object) -> None: ...
+    async def publish(
+        self, topic: str, payload: object, *, retain: bool = False
+    ) -> None: ...
 
 
 def play_topic(device_id: str) -> str:
@@ -32,6 +35,10 @@ def cmd_topic(target: str) -> str:
 
 def version_topic(device_id: str) -> str:
     return f"boopbox/{device_id}/version"
+
+
+def status_topic(device_id: str) -> str:
+    return f"boopbox/{device_id}/status"
 
 
 async def publish_play(client: Publisher, device_id: str, play: Play) -> None:
@@ -67,3 +74,15 @@ async def publish_write_tag(
     if device_id == BROADCAST:
         raise ValueError("write_tag is never broadcast")
     await client.publish(cmd_topic(device_id), write_tag.model_dump_json())
+
+
+async def publish_device_cmd(client: Publisher, device_id: str, cmd: Cmd) -> None:
+    """A thin command from the registry, which only ever targets one box."""
+    if device_id == BROADCAST:
+        raise ValueError("device commands are never broadcast")
+    await client.publish(cmd_topic(device_id), cmd.model_dump_json())
+
+
+async def clear_status(client: Publisher, device_id: str) -> None:
+    """An empty retained payload, so the broker stops handing out the last one."""
+    await client.publish(status_topic(device_id), b"", retain=True)

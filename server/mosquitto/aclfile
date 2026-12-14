@@ -7,10 +7,13 @@
 #     "boop-test" authenticates as user "boop-test".
 #
 # Topic contract (must match app/mqtt/publish.py + app/mqtt/service.py):
-#   box  pub : boopbox/<id>/boop, boopbox/<id>/version, boopbox/<id>/finished
+#   box  pub : boopbox/<id>/boop, boopbox/<id>/version, boopbox/<id>/finished,
+#              boopbox/<id>/status (retained, also the box's last will)
 #   box  sub : boopbox/<id>/{play,error,cmd}, boopbox/all/cmd (read-only)
-#   srv  pub : boopbox/<id>/{play,error,cmd}, boopbox/all/cmd
-#   srv  sub : boopbox/+/boop, boopbox/+/version, boopbox/+/finished
+#   srv  pub : boopbox/<id>/{play,error,cmd}, boopbox/all/cmd, and an empty
+#              retained boopbox/<id>/status when a box is deleted
+#   srv  sub : boopbox/+/boop, boopbox/+/version, boopbox/+/finished,
+#              boopbox/+/status
 
 # --- Server account ---------------------------------------------------------
 # Replace "boopbox-server" with the real server username (BOOPBOX_MQTT_USERNAME).
@@ -21,13 +24,14 @@ topic readwrite boopbox/#
 
 # --- Per-device boxes -------------------------------------------------------
 # A box is confined to its own subtree boopbox/%u/#. Split by direction so a box
-# can only publish its own boop/version/finished and only read its own
-# play/error/cmd.
+# can only publish its own boop/version/finished/status and only read its own
+# play/error/cmd. Mosquitto checks a box's last will against these rules too.
 # The publish restriction is the security priority: without it a leaked box
 # credential could inject commands to other devices or the cmd channel.
 pattern write boopbox/%u/boop
 pattern write boopbox/%u/version
 pattern write boopbox/%u/finished
+pattern write boopbox/%u/status
 pattern read boopbox/%u/play
 pattern read boopbox/%u/error
 pattern read boopbox/%u/cmd

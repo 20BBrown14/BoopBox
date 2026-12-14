@@ -58,3 +58,19 @@ with its goal, changes, tests and the points worth checking in review.
 | [x] | 27 | Tags repository and routes | 5 Tags | 01 | M |
 | [x] | 28 | Tags screen and Set up | 5 | 27, 22 | M |
 | [x] | 29 | README, deferred.md and data_design.md | 6 Docs | all | S |
+
+## Box status and controls
+
+From [box_control_design.md](../box_control_design.md). Same task shape as
+above; the firmware task is checked on the box instead of with tests.
+
+| Done | # | Task | Step | Depends on | Size |
+|------|---|------|------|------------|------|
+| [x] | 30 | Box status: topic, store and device reads | 7 Status and controls | — | M |
+| [x] | 31 | Command registry, `device.manage` and the commands route | 7 | 30 | M |
+| [ ] | 32 | Firmware: status, last will and the control commands | 7 | 30, 31 | M |
+| [ ] | 33 | Mock box: status and control commands | 7 | 30, 31 | S |
+| [ ] | 34 | Status in the device drawer and list | 7 | 30 | M |
+| [ ] | 35 | Controls in the device drawer | 7 | 31, 34 | S |
+| [ ] | 36 | "Administer box" in the permissions editor | 7 | 31 | S |
+| [ ] | 37 | Docs for box status and controls | 7 | 30–36 | S |

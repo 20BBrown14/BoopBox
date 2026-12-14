@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import classes from "./BottomPanel.module.css";
 
 /** Heights are percentages of the viewport height. */
-const DEFAULT_HEIGHT = 60;
+const DEFAULT_HEIGHT = 75;
 const MIN_HEIGHT = 25;
 const MAX_HEIGHT = 90;
 const KEY_STEP = 5;

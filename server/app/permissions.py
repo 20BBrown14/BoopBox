@@ -19,6 +19,7 @@ CATALOG: dict[str, tuple[str, str]] = {
     "server_settings.manage": ("global", "edit server settings"),
     "device.view": ("both", "see a box"),
     "device.control": ("both", "send commands to a box"),
+    "device.manage": ("both", "update and administer a box"),
 }
 
 

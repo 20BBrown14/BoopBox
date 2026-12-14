@@ -2,8 +2,9 @@
 
 Owns one background task that connects, subscribes the box topics, and
 dispatches each boop through `handle_boop` to exactly one publish, and each
-finished report to at most one. A reconnect loop keeps a broker blip from
-permanently ending message handling. Start/stop are driven by the app lifespan.
+finished report to at most one. It also keeps each box's latest status. A
+reconnect loop keeps a broker blip from permanently ending message handling.
+Start/stop are driven by the app lifespan.
 """
 
 import asyncio
@@ -25,16 +26,20 @@ from app.mqtt.handler import (
     MAX_PAYLOAD_BYTES,
     handle_boop,
     parse_finished,
+    parse_status,
     parse_version_reply,
     play_for,
 )
 from app.mqtt.publish import (
+    clear_status,
     publish_cmd,
+    publish_device_cmd,
     publish_error,
     publish_flash,
     publish_play,
     publish_write_tag,
 )
+from app.mqtt.status import StatusStore
 from app.playback import advance
 from app.settings import SettingsStore
 
@@ -48,7 +53,8 @@ class MqttNotConnected(RuntimeError):
 BOOP_TOPIC = "boopbox/+/boop"
 VERSION_TOPIC = "boopbox/+/version"
 FINISHED_TOPIC = "boopbox/+/finished"
-SUBSCRIPTIONS = (BOOP_TOPIC, VERSION_TOPIC, FINISHED_TOPIC)
+STATUS_TOPIC = "boopbox/+/status"
+SUBSCRIPTIONS = (BOOP_TOPIC, VERSION_TOPIC, FINISHED_TOPIC, STATUS_TOPIC)
 # boopbox/<id>/<suffix> -> capture (<id>, <suffix>). <id> excludes '/' so the
 # segment is exact; suffix routing happens in _dispatch.
 _TOPIC_RE = re.compile(r"^boopbox/([^/]+)/([^/]+)$")
@@ -123,6 +129,7 @@ class MqttService:
         self._last_play: dict[str, tuple[float, int]] = {}
         self._clock = time.monotonic
         self._pass_guard = pass_guard
+        self.statuses = StatusStore()
 
     def start(self) -> None:
         if self._task is not None:
@@ -191,7 +198,7 @@ class MqttService:
         if len(raw) > MAX_PAYLOAD_BYTES:
             logger.warning("mqtt: %d-byte payload on %r, dropping", len(raw), topic)
             return
-        if suffix not in ("boop", "version", "finished"):
+        if suffix not in ("boop", "version", "finished", "status"):
             logger.warning("mqtt: unexpected topic suffix %r, ignoring", topic)
             return
 
@@ -206,6 +213,8 @@ class MqttService:
             await self._handle_boop(client, device_id, raw)
         elif suffix == "finished":
             await self._handle_finished(client, device_id, raw)
+        elif suffix == "status":
+            await self._handle_status(device_id, raw)
         else:
             await self._handle_version(device_id, raw)
 
@@ -296,6 +305,21 @@ class MqttService:
                 await boops.record(conn, record, now)
             await devices.touch(conn, device_id, now)
 
+    async def _handle_status(self, device_id: str, raw: bytes) -> None:
+        report = parse_status(device_id, raw)
+        if report is None:
+            return
+        now = timestamp()
+        self.statuses.report(device_id, report, now)
+        # The last will comes from the broker, so it isn't the box being seen.
+        if not report.online:
+            return
+        try:
+            async with self._db.write() as conn:
+                await devices.touch(conn, device_id, now)
+        except Exception:
+            logger.exception("mqtt: touching %s for a status failed", device_id)
+
     async def _handle_version(self, device_id: str, raw: bytes) -> None:
         """Never publishes; the flash decision lives behind on_version_reply."""
         reply = parse_version_reply(device_id, raw)
@@ -338,3 +362,26 @@ class MqttService:
         if self.client is None:
             raise MqttNotConnected("mqtt client not connected")
         await publish_write_tag(self.client, device_id, WriteTagCmd(slug=slug))
+
+    async def send_device_cmd(self, device_id: str, cmd: Cmd) -> None:
+        """Send a registry command to one box. Raises `MqttNotConnected` if the
+        client is not currently connected."""
+        if self.client is None:
+            raise MqttNotConnected("mqtt client not connected")
+        await publish_device_cmd(self.client, device_id, cmd)
+
+    async def clear_status(self, device_id: str) -> None:
+        """Forget a deleted box's status, here and on the broker. Best effort:
+        a broker that's down is logged."""
+        self.statuses.forget(device_id)
+        if self.client is None:
+            logger.warning(
+                "mqtt: not connected, %s keeps its retained status", device_id
+            )
+            return
+        try:
+            await clear_status(self.client, device_id)
+        except aiomqtt.MqttError as err:
+            logger.warning(
+                "mqtt: clearing the retained status of %s failed (%s)", device_id, err
+            )

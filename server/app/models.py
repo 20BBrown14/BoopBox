@@ -1,5 +1,5 @@
 """Pydantic v2 payload models for the MQTT contract: boop, play, error, cmd,
-finished.
+finished, status.
 
 Every model carries `v`. Inbound `Boop` reads `v` from the wire (no default so
 the server version-checks it). Outbound models (`Play`, `Error`, `Cmd`) default
@@ -8,10 +8,12 @@ site doing so.
 """
 
 from enum import StrEnum
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
 from app.errors import ErrorCode
+from app.mappings import SLUG_MAX
 from app.protocol import PROTOCOL_VERSION
 
 
@@ -78,6 +80,11 @@ class CmdName(StrEnum):
     get_version = "get_version"
     flash = "flash"
     write_tag = "write_tag"
+    resume = "resume"
+    pause = "pause"
+    stop = "stop"
+    volume_up = "volume_up"
+    volume_down = "volume_down"
 
 
 class Cmd(BaseModel):
@@ -128,6 +135,23 @@ class Finished(BaseModel):
     v: int
     boop: BoopRef
     pos: int | None = None
+
+
+class DeviceStatus(BaseModel):
+    """Inbound, retained, on `boopbox/<id>/status`. The last will carries only
+    `v` and `online: false`, so everything else is optional."""
+
+    v: int
+    online: bool
+    player: Literal["idle", "playing", "paused"] | None = None
+    volume: float | None = Field(default=None, ge=0, le=1)
+    muted: bool | None = None
+    slug: str | None = Field(default=None, max_length=SLUG_MAX)
+    pos: int | None = Field(default=None, ge=0)
+    battery: int | None = Field(default=None, ge=0, le=100)
+    rssi: int | None = None
+    uptime: int | None = Field(default=None, ge=0)
+    commands: list[Annotated[str, Field(max_length=32)]] | None = None
 
 
 class VersionReply(BaseModel):

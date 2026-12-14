@@ -123,6 +123,24 @@
         "title": "CheckOut",
         "type": "object"
       },
+      "CommandIn": {
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CommandIn",
+        "type": "object"
+      },
       "DeviceCreate": {
         "properties": {
           "friendly_name": {
@@ -246,6 +264,16 @@
             "title": "Revoked",
             "type": "boolean"
           },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updated_at": {
             "title": "Updated At",
             "type": "string"
@@ -261,7 +289,8 @@
           "ota_secret_set",
           "device_token_set",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "status"
         ],
         "title": "DeviceOut",
         "type": "object"
@@ -305,6 +334,133 @@
         ],
         "title": "DeviceSort",
         "type": "string"
+      },
+      "DeviceStatusOut": {
+        "properties": {
+          "battery": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery"
+          },
+          "commands": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
+          "muted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Muted"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "player": {
+            "anyOf": [
+              {
+                "enum": [
+                  "idle",
+                  "playing",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player"
+          },
+          "pos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pos"
+          },
+          "reported_at": {
+            "title": "Reported At",
+            "type": "string"
+          },
+          "rssi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "uptime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uptime"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "online",
+          "player",
+          "volume",
+          "muted",
+          "slug",
+          "pos",
+          "battery",
+          "rssi",
+          "uptime",
+          "commands",
+          "reported_at"
+        ],
+        "title": "DeviceStatusOut",
+        "type": "object"
       },
       "DeviceUpdate": {
         "properties": {
@@ -487,7 +643,9 @@
           "invalid_request",
           "not_found",
           "conflict",
-          "mqtt_unavailable"
+          "mqtt_unavailable",
+          "device_offline",
+          "command_unsupported"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -2442,6 +2600,54 @@
           }
         },
         "summary": "Update Device"
+      }
+    },
+    "/api/devices/{device_id}/commands": {
+      "post": {
+        "description": "202 means only that it was sent; the box's next status shows the effect.",
+        "operationId": "send_command_api_devices__device_id__commands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Command"
       }
     },
     "/api/devices/{device_id}/device-token": {

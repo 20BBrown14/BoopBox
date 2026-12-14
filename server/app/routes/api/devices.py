@@ -1,18 +1,23 @@
 """Device routes for the UI. Reads follow device visibility; writes need
-`devices.manage`."""
+`devices.manage`; commands need the permission the registry names."""
 
+import logging
 from dataclasses import asdict
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.auth import require_permission, require_user
+from app.commands import REGISTRY
 from app.db import devices
 from app.db.sorting import Sort
 from app.db.timestamps import timestamp
 from app.db.users import AuthUser
 from app.devices import device_id_problem, new_device_secret
 from app.errors import ApiError, ErrorCode
+from app.mqtt import MqttNotConnected
+from app.mqtt.status import StatusStore, StoredStatus
 from app.permissions import can
 from app.routes.api.pagination import Page, PageParams, page_params
 from app.routes.api.sorting import sort_params
@@ -21,10 +26,26 @@ from app.validation import clean, length_problem, require, single_line_problem
 
 TEXT_MAX = 64
 
+log = logging.getLogger(__name__)
+
 _require_manage = require_permission("devices.manage")
 _sort = sort_params("DeviceSort", ["id", "name", "last_seen_at"])
 
 router = APIRouter()
+
+
+class DeviceStatusOut(BaseModel):
+    online: bool
+    player: Literal["idle", "playing", "paused"] | None
+    volume: float | None
+    muted: bool | None
+    slug: str | None
+    pos: int | None
+    battery: int | None
+    rssi: int | None
+    uptime: int | None
+    commands: list[str]
+    reported_at: str
 
 
 class DeviceOut(BaseModel):
@@ -38,6 +59,7 @@ class DeviceOut(BaseModel):
     device_token_set: bool
     created_at: str
     updated_at: str
+    status: DeviceStatusOut | None
 
 
 class DevicePage(Page[DeviceOut]):
@@ -67,6 +89,11 @@ class SecretOut(BaseModel):
     secret: str
 
 
+class CommandIn(BaseModel):
+    name: str
+    args: dict[str, object] = Field(default_factory=dict)
+
+
 def _text(raw: str | None, field: str) -> str:
     """The cleaned value, or "" for none."""
     value = clean(raw or "")
@@ -81,8 +108,20 @@ async def _summary(conn, device_id: str) -> devices.DeviceSummary:
     return device
 
 
-def _out(device: devices.DeviceSummary) -> DeviceOut:
-    return DeviceOut(**asdict(device))
+def _status_out(stored: StoredStatus | None) -> DeviceStatusOut | None:
+    if stored is None:
+        return None
+    fields = stored.status.model_dump(exclude={"v"})
+    fields["commands"] = fields["commands"] or []
+    return DeviceStatusOut(**fields, reported_at=stored.reported_at)
+
+
+def _statuses(request: Request) -> StatusStore:
+    return request.app.state.mqtt.statuses
+
+
+def _out(device: devices.DeviceSummary, statuses: StatusStore) -> DeviceOut:
+    return DeviceOut(**asdict(device), status=_status_out(statuses.get(device.id)))
 
 
 @router.get("/devices")
@@ -104,7 +143,7 @@ async def list_devices(
                 conn, user.id, limit=page.limit, offset=page.offset, sort=sort
             )
     return DevicePage(
-        items=[_out(row) for row in rows],
+        items=[_out(row, _statuses(request)) for row in rows],
         total=total,
         limit=page.limit,
         offset=page.offset,
@@ -118,7 +157,7 @@ async def list_devices(
 )
 async def get_device(request: Request, device_id: str) -> DeviceOut:
     async with request.app.state.db.read() as conn:
-        return _out(await _summary(conn, device_id))
+        return _out(await _summary(conn, device_id), _statuses(request))
 
 
 @router.post("/devices", status_code=201)
@@ -151,7 +190,9 @@ async def create_device(
         device = await _summary(conn, device_id)
     response.headers["Cache-Control"] = "no-store"
     return DeviceCreated(
-        device=_out(device), ota_secret=ota_secret, device_token=device_token
+        device=_out(device, _statuses(request)),
+        ota_secret=ota_secret,
+        device_token=device_token,
     )
 
 
@@ -175,7 +216,7 @@ async def update_device(
     async with request.app.state.db.write() as conn:
         await _summary(conn, device_id)
         await devices.update_device(conn, device_id, changes, actor.id, timestamp())
-        return _out(await _summary(conn, device_id))
+        return _out(await _summary(conn, device_id), _statuses(request))
 
 
 @router.delete("/devices/{device_id}", status_code=204)
@@ -187,6 +228,7 @@ async def delete_device(
     async with request.app.state.db.write() as conn:
         await _summary(conn, device_id)
         await devices.soft_delete(conn, device_id, actor.id, timestamp())
+    await request.app.state.mqtt.clear_status(device_id)
     return Response(status_code=204)
 
 
@@ -223,3 +265,44 @@ async def regenerate_device_token(
     return await _regenerate(
         request, response, device_id, actor, devices.set_device_token_hash
     )
+
+
+@router.post("/devices/{device_id}/commands", status_code=202)
+async def send_command(
+    request: Request,
+    device_id: str,
+    body: CommandIn,
+    actor: AuthUser = Depends(require_user),  # noqa: B008
+) -> Response:
+    """202 means only that it was sent; the box's next status shows the effect."""
+    command = REGISTRY.get(body.name)
+    if command is None:
+        raise ApiError(ErrorCode.invalid_request, "unknown command", field="name")
+    async with request.app.state.db.read() as conn:
+        # Before the existence check, so it doesn't reveal which ids exist.
+        if not await can(conn, actor, command.permission, device_id):
+            raise ApiError(ErrorCode.forbidden)
+        device = await devices.get(conn, device_id)
+    if device is None:
+        raise ApiError(ErrorCode.not_found)
+    if device.revoked:
+        raise ApiError(
+            ErrorCode.invalid_request, "the box is revoked", field="device_id"
+        )
+    try:
+        args = command.args.model_validate(body.args)
+    except ValidationError:
+        raise ApiError(ErrorCode.invalid_request, field="args") from None
+
+    mqtt = request.app.state.mqtt
+    stored = mqtt.statuses.get(device.id)
+    if stored is None or not stored.status.online:
+        raise ApiError(ErrorCode.device_offline)
+    if command.name not in (stored.status.commands or []):
+        raise ApiError(ErrorCode.command_unsupported)
+    try:
+        await mqtt.send_device_cmd(device.id, command.build(args))
+    except MqttNotConnected:
+        raise ApiError(ErrorCode.mqtt_unavailable) from None
+    log.info("user %s sent %s to %s", actor.id, command.name, device.id)
+    return Response(status_code=202)

@@ -19,7 +19,15 @@ from app.db.engine import Database
 from app.db.timestamps import timestamp
 from app.errors import ErrorCode, mqtt_error
 from app.mappings import SLUG_MAX
-from app.models import Boop, BoopRef, Error, Finished, Play, VersionReply
+from app.models import (
+    Boop,
+    BoopRef,
+    DeviceStatus,
+    Error,
+    Finished,
+    Play,
+    VersionReply,
+)
 from app.playback import Resolution, resolve
 from app.protocol import is_supported
 from app.stream_token import mint
@@ -198,6 +206,23 @@ def parse_finished(device_id: str, raw: bytes) -> Finished | None:
         logger.debug("finished from %s: not part of a pass", device_id)
         return None
     return report
+
+
+def parse_status(device_id: str, raw: bytes) -> DeviceStatus | None:
+    """A `/status` report, or None if it should be dropped."""
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        logger.warning("status from %s: undecodable payload, dropping", device_id)
+        return None
+    if not _supported_version(payload):
+        logger.warning("status from %s: unsupported or missing v, dropping", device_id)
+        return None
+    try:
+        return DeviceStatus.model_validate(payload)
+    except ValidationError:
+        logger.warning("status from %s: invalid structure, dropping", device_id)
+        return None
 
 
 def parse_version_reply(device_id: str, raw: bytes) -> VersionReply | None:

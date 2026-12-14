@@ -18,7 +18,9 @@ _require_manage = require_permission("users.manage")
 
 router = APIRouter(dependencies=[Depends(_require_manage)])
 
-DEVICE_VIEW, DEVICE_CONTROL = "device.view", "device.control"
+DEVICE_VIEW = "device.view"
+# Granted on a device, these need view there or everywhere.
+NEEDS_VIEW = ("device.control", "device.manage")
 
 
 class PermissionOut(BaseModel):
@@ -128,11 +130,14 @@ def _check(
 
     views_everywhere = DEVICE_VIEW in global_ids
     for device_id, ids in device_grants.items():
-        if DEVICE_CONTROL in ids and DEVICE_VIEW not in ids and not views_everywhere:
-            raise _invalid(
-                f"{DEVICE_CONTROL} needs {DEVICE_VIEW} on the same device",
-                f"devices.{device_id}",
-            )
+        if DEVICE_VIEW in ids or views_everywhere:
+            continue
+        for perm_id in NEEDS_VIEW:
+            if perm_id in ids:
+                raise _invalid(
+                    f"{perm_id} needs {DEVICE_VIEW} on the same device",
+                    f"devices.{device_id}",
+                )
 
 
 @router.get("/users/{user_id}/permissions")
