@@ -176,7 +176,9 @@ no earlier report leaves the other fields null and `commands` empty.
 
 Version 0.5.0.
 
-- **Last will** in the `mqtt:` block, retained, on the status topic.
+- **Last will** in the `mqtt:` block, retained, on the status topic. The
+  `shutdown_message` publishes the same payload on a clean reboot, such as
+  after an update, which skips the will.
 - **`publish_status` script**, retained. An interval every second compares
   `player`, `volume`, `muted`, `slug` and `pos` with the last report and
   publishes when one changed, which also throttles bursts like holding a
@@ -188,7 +190,9 @@ Version 0.5.0.
 ## Mock box
 
 - Connects with the same last will and publishes a full status on connect,
-  with `player` following its download and queue state.
+  with `player` following its download and queue state. Pausing stops reading
+  the stream. Quitting publishes the offline status, since a clean disconnect
+  skips the will.
 - Prompts before acting on each new command, like it does for `play`, and
   publishes a status after acting.
 - A `status` command already exists for local state; a new `report` command

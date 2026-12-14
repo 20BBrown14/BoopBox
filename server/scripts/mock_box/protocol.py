@@ -9,6 +9,9 @@ from dataclasses import dataclass
 
 PROTOCOL_VERSION = 1
 ALL_CMD = "boopbox/all/cmd"
+# The cmd names the box acts on beyond get_version, flash and write_tag. The
+# status lists them so the server knows what it can send.
+COMMANDS = ("resume", "pause", "stop", "volume_up", "volume_down")
 
 _MD5 = re.compile(r"[0-9a-fA-F]{32}")
 _BIN_VERSION = re.compile(r"-(\d+\.\d+\.\d+[0-9A-Za-z.+-]*)\.bin$")
@@ -19,6 +22,7 @@ class Topics:
     boop: str
     version: str
     finished: str
+    status: str
     play: str
     error: str
     cmd: str
@@ -30,6 +34,7 @@ class Topics:
             boop=f"{base}/boop",
             version=f"{base}/version",
             finished=f"{base}/finished",
+            status=f"{base}/status",
             play=f"{base}/play",
             error=f"{base}/error",
             cmd=f"{base}/cmd",
@@ -67,7 +72,12 @@ class Ignored:
     reason: str
 
 
-Action = Play | GetVersion | Flash | Ignored
+@dataclass(frozen=True)
+class Control:
+    name: str
+
+
+Action = Play | GetVersion | Flash | Control | Ignored
 
 
 def uid_for(slug: str) -> str:
@@ -95,6 +105,36 @@ def finished_message(play: Play, pos: int | None = None) -> dict:
         "boop": {"id": play.boop_id, "slug": play.slug},
         "pos": play.pos if pos is None else pos,
     }
+
+
+def status_message(
+    *,
+    player: str,
+    volume: float,
+    slug: str | None,
+    pos: int | None,
+    battery: int | None,
+    rssi: int | None,
+    uptime: int,
+) -> dict:
+    return {
+        "v": PROTOCOL_VERSION,
+        "online": True,
+        "player": player,
+        "volume": volume,
+        "muted": volume <= 0.001,
+        "slug": slug,
+        "pos": pos,
+        "battery": battery,
+        "rssi": rssi,
+        "uptime": uptime,
+        "commands": list(COMMANDS),
+    }
+
+
+def offline_message() -> dict:
+    """The last will, and what the box publishes when it disconnects cleanly."""
+    return {"v": PROTOCOL_VERSION, "online": False}
 
 
 def version_from_bin(path: str) -> str | None:
@@ -175,4 +215,6 @@ def _cmd(message: dict, *, broadcast: bool) -> Action:
         return Flash(url=url, md5=md5.lower())
     if cmd == "write_tag":
         return Ignored("write_tag isn't supported by the mock")
+    if cmd in COMMANDS:
+        return Control(cmd)
     return Ignored(f"unknown cmd {cmd!r}")

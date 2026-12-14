@@ -2,7 +2,7 @@
 # MAX98357A I2S amp. Wiring: hardware/boopbox-proto (KiCad).
 
 substitutions:
-  firmware_version: 0.4.2
+  firmware_version: 0.5.0
 
   name: boopbox
   friendly_name: BoopBox
@@ -146,9 +146,20 @@ mqtt:
   discovery: false
   topic_prefix: null
   idf_send_async: true
+  # Marks the box offline when it drops off (will) or reboots cleanly
+  # (shutdown), retained like the status it replaces.
+  will_message:
+    topic: boopbox/${device_id}/status
+    payload: '{"v":1,"online":false}'
+    retain: true
+  shutdown_message:
+    topic: boopbox/${device_id}/status
+    payload: '{"v":1,"online":false}'
+    retain: true
   on_connect:
-    # Report firmware/chip on every (re)connect: the server's OTA policy keys
-    # off this unsolicited version report and the reply to get_version.
+    # Report firmware/chip and the status on every (re)connect: the server's
+    # OTA policy keys off this unsolicited version report and the reply to
+    # get_version, and the retained status replaces the last will.
     # on_connect fires before the client counts as connected, so an immediate
     # publish is silently dropped. The delay lets the cmd subscription land
     # before the server's flash reply.
@@ -159,6 +170,7 @@ mqtt:
           timeout: 10s
       - delay: 1s
       - script.execute: publish_version
+      - script.execute: publish_status
   on_json_message:
     # play — server → boopbox/<id>/play. The answer to a boop: stream `url`
     # through the media pipeline so the transport buttons can pause/resume it.
@@ -222,15 +234,36 @@ mqtt:
 
     # cmd — server → boopbox/<id>/cmd. get_version re-reports; flash pulls the
     # bin over authenticated HTTP. The device-id topic is the only one that may
-    # flash.
+    # flash. The controls act like the box's own buttons, and the next status
+    # shows the effect.
     - topic: boopbox/${device_id}/cmd
       then:
         - lambda: |-
             if (!x.containsKey("cmd")) return;
             std::string cmd = x["cmd"].as<std::string>();
             ESP_LOGI("boopbox", "cmd=%s", cmd.c_str());
+            auto state = id(boop_player).state;
             if (cmd == "get_version") {
               id(publish_version)->execute();
+            } else if (cmd == "resume") {
+              if (state == media_player::MEDIA_PLAYER_STATE_PAUSED) {
+                id(boop_player)->make_call()
+                    .set_command(media_player::MEDIA_PLAYER_COMMAND_PLAY).perform();
+              }
+            } else if (cmd == "pause") {
+              if (state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+                id(boop_player)->make_call()
+                    .set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+              }
+            } else if (cmd == "stop") {
+              id(stop_button)->press();
+            } else if (cmd == "volume_up" || cmd == "volume_down") {
+              id(boop_player)->make_call()
+                  .set_command(cmd == "volume_up"
+                                   ? media_player::MEDIA_PLAYER_COMMAND_VOLUME_UP
+                                   : media_player::MEDIA_PLAYER_COMMAND_VOLUME_DOWN)
+                  .perform();
+              id(show_volume)->execute();
             } else if (cmd == "flash") {
               std::string url = x["url"] | "";
               std::string md5 = x["md5"] | "";
@@ -321,6 +354,26 @@ interval:
   - interval: 500ms
     then:
       - script.execute: ring_tick
+
+  # Status: within a second of a change to what the server shows (which also
+  # throttles a held volume button), and a full report every minute for
+  # battery, signal and uptime.
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(mqtt_client).is_connected()) return;
+          if ((int) id(boop_player).state != id(st_state) ||
+              id(boop_player).volume != id(st_volume) ||
+              id(pass_slug) != id(st_slug) || id(cur_pos) != id(st_pos)) {
+            id(publish_status)->execute();
+          }
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            mqtt.connected:
+          then:
+            - script.execute: publish_status
 
   # Reports the current item 3s before its end so the next deferred play is
   # queued in time. Counts only while playing, so pauses don't count, but a
@@ -1023,6 +1076,19 @@ globals:
   - id: stop_requested
     type: bool
     initial_value: 'false'
+  # What the last status report was built from, so the 1s check publishes only
+  # on a change. -2 never matches, so the first check always publishes.
+  - id: st_state
+    type: int
+    initial_value: '-2'
+  - id: st_volume
+    type: float
+    initial_value: '-1'
+  - id: st_slug
+    type: std::string
+  - id: st_pos
+    type: int
+    initial_value: '-2'
 
 script:
   # run_ota_flash — HTTP Basic: username = device id, password = OTA secret.
@@ -1423,6 +1489,61 @@ script:
           } else {
             ESP_LOGW("boopbox", "version publish failed");
           }
+
+  # status — box → boopbox/<id>/status, retained. The last will and the
+  # shutdown message replace it with {"v":1,"online":false}. `commands` lists
+  # the cmds the server may send from the UI.
+  - id: publish_status
+    then:
+      - lambda: |-
+          auto state = id(boop_player).state;
+          float volume = id(boop_player).volume;
+          std::string slug = id(pass_slug);
+          int pos = id(cur_pos);
+          bool active = state == media_player::MEDIA_PLAYER_STATE_PLAYING ||
+                        state == media_player::MEDIA_PLAYER_STATE_PAUSED;
+          const char *player =
+              !active ? "idle"
+              : state == media_player::MEDIA_PLAYER_STATE_PAUSED ? "paused"
+                                                                 : "playing";
+          bool has_battery = id(battery_level).has_state() &&
+                             !std::isnan(id(battery_level).state);
+          int battery = has_battery ? (int) roundf(id(battery_level).state) : 0;
+          int rssi = wifi::global_wifi_component->wifi_rssi();
+          uint32_t uptime = millis() / 1000;
+          bool ok = id(mqtt_client).publish_json(
+            "boopbox/${device_id}/status",
+            [=](JsonObject root) {
+              root["v"] = 1;
+              root["online"] = true;
+              root["player"] = player;
+              root["volume"] = roundf(volume * 100.0f) / 100.0f;
+              root["muted"] = volume <= 0.001f;
+              if (active && !slug.empty()) root["slug"] = slug;
+              else root["slug"] = nullptr;
+              if (active && pos >= 0) root["pos"] = pos;
+              else root["pos"] = nullptr;
+              if (has_battery) root["battery"] = battery;
+              else root["battery"] = nullptr;
+              root["rssi"] = rssi;
+              root["uptime"] = uptime;
+              JsonArray commands = root["commands"].to<JsonArray>();
+              commands.add("resume");
+              commands.add("pause");
+              commands.add("stop");
+              commands.add("volume_up");
+              commands.add("volume_down");
+            },
+            0, true);
+          if (!ok) {
+            ESP_LOGW("boopbox", "status publish failed");
+            return;
+          }
+          id(st_state) = (int) state;
+          id(st_volume) = volume;
+          id(st_slug) = slug;
+          id(st_pos) = pos;
+          ESP_LOGD("boopbox", "status reported: %s", player);
 
   # boop — box → boopbox/<id>/boop. One per tap; the server answers with a
   # single play or error. `slug` is the tag's NDEF payload; `uid` and `ts` are

@@ -7,7 +7,8 @@ Run from server/:
 
 `flash` also needs BOOPBOX_OTA_SECRET. A `play` isn't played: the stream is
 downloaded and its timing reported, and the download ending stands in for the
-item ending. A deferred play queues behind it.
+item ending. A deferred play queues behind it. Pausing stops reading the
+stream. The status is retained, with the same last will as the firmware.
 """
 
 import argparse
@@ -30,17 +31,24 @@ import aiomqtt
 import httpx2 as httpx
 
 from . import protocol
-from .protocol import Flash, GetVersion, Ignored, Play
+from .protocol import Control, Flash, GetVersion, Ignored, Play
 
 log = logging.getLogger("mock_box")
 
 RECONNECT_SECONDS = 3
+# Like the firmware: a changed status goes out within a second, and a full one
+# every minute regardless.
+STATUS_CHECK_SECONDS = 1
+STATUS_HEARTBEAT_SECONDS = 60
+# ESPHome's speaker media player steps volume by 0.05.
+VOLUME_STEP = 0.05
 
 HELP = """Commands:
   boop [slug] [uid]  Send a boop. Slug defaults to the last one, uid to one
                      derived from the slug.
   finish [pos]       Send finished for the last play. Pos defaults to its own.
   version            Send a version report.
+  report             Send a status report.
   stop               Stop the download and clear the queue.
   status             Show the mock's state.
   help               Show this.
@@ -117,12 +125,21 @@ class MockBox:
         self.last_play: Play | None = None
         self.queue: deque[Play] = deque()
         self.pass_boop_id: str | None = None
+        self.volume = 0.4
+        self.paused = False
+        self.unpaused = asyncio.Event()
+        self.unpaused.set()
+        self.started = time.monotonic()
+        self._reported: tuple | None = None
         self._tasks: set[asyncio.Task] = set()
 
     # ---- MQTT ----
 
     async def run_mqtt(self) -> None:
         password = os.environ.get("BOOPBOX_MOCK_PASSWORD")
+        will = aiomqtt.Will(
+            self.topics.status, _json(protocol.offline_message()), retain=True
+        )
         while True:
             try:
                 async with aiomqtt.Client(
@@ -131,6 +148,7 @@ class MockBox:
                     username=self.args.username or self.args.device_id,
                     password=password,
                     identifier=self.args.device_id,
+                    will=will,
                 ) as client:
                     log.info(
                         "MQTT connected to %s:%s as %s",
@@ -142,10 +160,17 @@ class MockBox:
                         await client.subscribe(topic)
                         log.debug("subscribed to %s", topic)
                     self.client = client
-                    # The firmware reports its version on every connect.
+                    # The firmware reports its version and status on every connect.
                     await self.publish_version()
-                    async for message in client.messages:
-                        self.on_message(message.topic.value, _payload_bytes(message))
+                    await self.publish_status()
+                    reporter = asyncio.create_task(self._report_status())
+                    try:
+                        async for message in client.messages:
+                            self.on_message(
+                                message.topic.value, _payload_bytes(message)
+                            )
+                    finally:
+                        reporter.cancel()
             except aiomqtt.MqttError as err:
                 log.warning(
                     "MQTT disconnected: %s. Retrying in %ss", err, RECONNECT_SECONDS
@@ -154,22 +179,64 @@ class MockBox:
                 self.client = None
             await asyncio.sleep(RECONNECT_SECONDS)
 
-    async def publish(self, topic: str, message: dict) -> None:
-        text = json.dumps(message, separators=(",", ":"))
+    async def publish(self, topic: str, message: dict, *, retain: bool = False) -> None:
+        text = _json(message)
         if self.client is None:
             log.warning("MQTT not connected, dropping -> %s %s", topic, text)
             return
         try:
-            await self.client.publish(topic, text)
+            await self.client.publish(topic, text, retain=retain)
         except aiomqtt.MqttError as err:
             log.error("publish failed -> %s %s: %s", topic, text, err)
             return
-        log.info("-> %s %s", topic, text)
+        log.info("-> %s %s%s", topic, text, " (retained)" if retain else "")
 
     async def publish_version(self) -> None:
         await self.publish(
             self.topics.version, protocol.version_message(self.firmware, self.args.chip)
         )
+
+    @property
+    def player(self) -> str:
+        if self.current is None:
+            return "idle"
+        return "paused" if self.paused else "playing"
+
+    def status(self) -> dict:
+        return protocol.status_message(
+            player=self.player,
+            volume=self.volume,
+            slug=self.current.slug if self.current else None,
+            pos=self.current.pos if self.current else None,
+            battery=self.args.battery,
+            rssi=self.args.rssi,
+            uptime=int(time.monotonic() - self.started),
+        )
+
+    def _changes(self, status: dict) -> tuple:
+        return tuple(status[k] for k in ("player", "volume", "slug", "pos"))
+
+    async def publish_status(self) -> None:
+        status = self.status()
+        self._reported = self._changes(status)
+        await self.publish(self.topics.status, status, retain=True)
+
+    async def report_if_changed(self) -> None:
+        if self._changes(self.status()) != self._reported:
+            await self.publish_status()
+
+    async def publish_offline(self) -> None:
+        await self.publish(self.topics.status, protocol.offline_message(), retain=True)
+
+    async def _report_status(self) -> None:
+        last_full = time.monotonic()
+        while True:
+            await asyncio.sleep(STATUS_CHECK_SECONDS)
+            if time.monotonic() - last_full >= STATUS_HEARTBEAT_SECONDS:
+                last_full = time.monotonic()
+                await self.publish_status()
+            else:
+                await self.report_if_changed()
 
     def on_message(self, topic: str, payload: bytes) -> None:
         log.info("<- %s %s", topic, payload.decode(errors="replace"))
@@ -184,6 +251,8 @@ class MockBox:
                 )
             case Flash():
                 self._ask_yes(f"Flash {action.url}? [y/N]", lambda: self.flash(action))
+            case Control(name):
+                self._ask_yes(f"Run {name}? [y/N]", lambda: self.control(name))
             case Play(deferred=True):
                 reason = protocol.deferred_mismatch(action, self.pass_boop_id)
                 if reason:
@@ -259,6 +328,7 @@ class MockBox:
     async def _play_item(self, action: Play) -> None:
         """The download stands in for playing. A cancelled one never ends."""
         self.current = self.last_play = action
+        self._set_paused(False)
         try:
             await self.fetch(action)
         except asyncio.CancelledError:
@@ -303,6 +373,36 @@ class MockBox:
         self.queue.clear()
         self.current = None
         self.pass_boop_id = None
+        self._set_paused(False)
+
+    def _set_paused(self, paused: bool) -> None:
+        self.paused = paused
+        if paused:
+            self.unpaused.clear()
+        else:
+            self.unpaused.set()
+
+    async def control(self, name: str) -> None:
+        """Acts like the box's own buttons, then reports right away."""
+        if name == "resume":
+            if self.player == "paused":
+                self._set_paused(False)
+                log.info("resumed")
+            else:
+                log.info("resume ignored: %s", self.player)
+        elif name == "pause":
+            if self.player == "playing":
+                self._set_paused(True)
+                log.info("paused")
+            else:
+                log.info("pause ignored: %s", self.player)
+        elif name == "stop":
+            await self.stop()
+        elif name in ("volume_up", "volume_down"):
+            step = VOLUME_STEP if name == "volume_up" else -VOLUME_STEP
+            self.volume = round(min(1.0, max(0.0, self.volume + step)), 2)
+            log.info("volume %.2f", self.volume)
+        await self.report_if_changed()
 
     async def fetch(self, action: Play) -> None:
         await self.stop_fetch(quiet=True)
@@ -325,6 +425,7 @@ class MockBox:
                         log.error("fetch failed: %s", body.decode(errors="replace"))
                         return
                     async for chunk in response.aiter_bytes():
+                        await self.unpaused.wait()
                         if size == 0:
                             log.info(
                                 "first audio byte after %.2fs",
@@ -454,19 +555,23 @@ class MockBox:
             await self.finish(args)
         elif name == "version":
             await self.publish_version()
+        elif name == "report":
+            await self.publish_status()
         elif name == "stop":
             await self.stop()
         elif name == "status":
             downloading = self.fetch_task is not None and not self.fetch_task.done()
             log.info(
                 "device=%s mqtt=%s firmware=%s chip=%s last_slug=%r downloading=%s "
-                "playing_pos=%s queued=%s pass_boop=%s",
+                "player=%s volume=%.2f playing_pos=%s queued=%s pass_boop=%s",
                 self.args.device_id,
                 "connected" if self.client else "disconnected",
                 self.firmware,
                 self.args.chip,
                 self.last_slug,
                 downloading,
+                self.player,
+                self.volume,
                 self.current.pos if self.current else None,
                 [play.pos for play in self.queue],
                 self.pass_boop_id,
@@ -478,6 +583,10 @@ class MockBox:
         else:
             log.warning("Unknown command %r. Type help for commands", name)
         return True
+
+
+def _json(message: dict) -> str:
+    return json.dumps(message, separators=(",", ":"))
 
 
 def _payload_bytes(message: aiomqtt.Message) -> bytes:
@@ -521,6 +630,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--server-base-url", default="http://192.168.86.76:9685")
     parser.add_argument("--firmware", default="0.3.3")
     parser.add_argument("--chip", default="esp32s3")
+    parser.add_argument("--battery", type=int, default=81, help="reported percent")
+    parser.add_argument("--rssi", type=int, default=-60, help="reported dBm")
     parser.add_argument("--slug", default="boop/example", help="first boop's slug")
     parser.add_argument("--log-file", help="also log here, with debug detail")
     return parser.parse_args(argv)
@@ -536,6 +647,8 @@ async def _run(args: argparse.Namespace) -> None:
     try:
         await box.repl()
     finally:
+        # A clean disconnect skips the will, so say offline first.
+        await box.publish_offline()
         mqtt.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await mqtt

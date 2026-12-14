@@ -69,7 +69,7 @@ above; the firmware task is checked on the box instead of with tests.
 | [x] | 30 | Box status: topic, store and device reads | 7 Status and controls | — | M |
 | [x] | 31 | Command registry, `device.manage` and the commands route | 7 | 30 | M |
 | [ ] | 32 | Firmware: status, last will and the control commands | 7 | 30, 31 | M |
-| [ ] | 33 | Mock box: status and control commands | 7 | 30, 31 | S |
+| [x] | 33 | Mock box: status and control commands | 7 | 30, 31 | S |
 | [ ] | 34 | Status in the device drawer and list | 7 | 30 | M |
 | [ ] | 35 | Controls in the device drawer | 7 | 31, 34 | S |
 | [ ] | 36 | "Administer box" in the permissions editor | 7 | 31 | S |

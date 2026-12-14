@@ -7,8 +7,16 @@ import re
 
 import pytest
 
+from app.models import DeviceStatus
 from scripts.mock_box import app, protocol
-from scripts.mock_box.protocol import ALL_CMD, Flash, GetVersion, Ignored, Play
+from scripts.mock_box.protocol import (
+    ALL_CMD,
+    Control,
+    Flash,
+    GetVersion,
+    Ignored,
+    Play,
+)
 
 TOPICS = protocol.Topics.for_device("boop-mock")
 MD5 = "d41d8cd98f00b204e9800998ecf8427e"
@@ -29,10 +37,13 @@ class _Console:
 def box(monkeypatch):
     mock = app.MockBox(app.parse_args(["--device-id", "boop-mock"]), _Console())
     mock.published = []
+    mock.retained = []
     mock.fetched = []
 
-    async def publish(topic, message):
+    async def publish(topic, message, *, retain=False):
         mock.published.append((topic, message))
+        if retain:
+            mock.retained.append(topic)
 
     async def fetch(action):
         mock.fetched.append(action.pos)
@@ -95,6 +106,7 @@ def test_topics():
     assert TOPICS.boop == "boopbox/boop-mock/boop"
     assert TOPICS.version == "boopbox/boop-mock/version"
     assert TOPICS.finished == "boopbox/boop-mock/finished"
+    assert TOPICS.status == "boopbox/boop-mock/status"
     assert TOPICS.subscriptions == (
         "boopbox/boop-mock/play",
         "boopbox/boop-mock/error",
@@ -263,3 +275,125 @@ def test_unknown_cmd_is_ignored():
     assert parse(TOPICS.cmd, {"v": 1, "cmd": "reboot"}) == Ignored(
         "unknown cmd 'reboot'"
     )
+
+
+# --- status and controls ---
+
+CONTROLS = ["resume", "pause", "stop", "volume_up", "volume_down"]
+
+
+@pytest.mark.parametrize("name", CONTROLS)
+def test_control_commands(name):
+    assert parse(TOPICS.cmd, {"v": 1, "cmd": name}) == Control(name)
+    assert isinstance(parse(ALL_CMD, {"v": 1, "cmd": name}), Ignored)
+
+
+def test_offline_message():
+    assert protocol.offline_message() == {"v": 1, "online": False}
+
+
+def test_idle_status(box):
+    status = box.status()
+    assert isinstance(status.pop("uptime"), int)
+    assert status == {
+        "v": 1,
+        "online": True,
+        "player": "idle",
+        "volume": 0.4,
+        "muted": False,
+        "slug": None,
+        "pos": None,
+        "battery": 81,
+        "rssi": -60,
+        "commands": CONTROLS,
+    }
+
+
+async def _playing(box):
+    await box.play_now(Play(url="http://s/0", boop_id="a1", slug="boop/x", pos=2))
+
+
+async def test_status_follows_the_play(box):
+    await _playing(box)
+    status = box.status()
+    assert (status["player"], status["slug"], status["pos"]) == ("playing", "boop/x", 2)
+
+
+async def test_the_server_accepts_the_status(box):
+    assert DeviceStatus.model_validate(protocol.offline_message()).online is False
+    await _playing(box)
+    sent = box.status()
+    assert DeviceStatus.model_validate(sent).model_dump() == sent
+
+
+async def test_status_is_retained(box):
+    await box.command("report")
+    assert box.published == [(TOPICS.status, box.status())]
+    assert box.retained == [TOPICS.status]
+
+
+async def test_report_only_when_something_changed(box):
+    await box.publish_status()
+    await box.report_if_changed()
+    assert len(box.published) == 1
+    await _playing(box)
+    await box.report_if_changed()
+    assert box.published[-1][1]["player"] == "playing"
+    assert box.retained == [TOPICS.status, TOPICS.status]
+
+
+def test_a_control_prompts_first(box):
+    box.on_message(TOPICS.cmd, json.dumps({"v": 1, "cmd": "pause"}).encode())
+    assert box.console.prompts[0].question == "Run pause? [y/N]"
+
+
+async def test_pause_and_resume(box):
+    await _playing(box)
+    await box.control("pause")
+    assert box.published[-1][1]["player"] == "paused"
+    assert not box.unpaused.is_set()
+
+    await box.control("resume")
+    assert box.published[-1][1]["player"] == "playing"
+    assert box.unpaused.is_set()
+
+
+async def test_pause_and_resume_are_ignored_when_they_dont_apply(box):
+    await box.control("pause")
+    assert box.player == "idle"
+    await _playing(box)
+    await box.control("resume")
+    assert box.player == "playing"
+
+
+async def test_a_new_play_starts_unpaused(box):
+    await _playing(box)
+    await box.control("pause")
+    await _playing(box)
+    assert box.player == "playing"
+
+
+async def test_stop_control(box):
+    await _playing(box)
+    await box.control("pause")
+    await box.control("stop")
+    assert box.published[-1][1]["player"] == "idle"
+    assert box.pass_boop_id is None
+    assert box.unpaused.is_set()
+
+
+@pytest.mark.parametrize(
+    ("start", "name", "expected", "muted"),
+    [
+        (0.4, "volume_up", 0.45, False),
+        (0.4, "volume_down", 0.35, False),
+        (0.98, "volume_up", 1.0, False),
+        (0.05, "volume_down", 0.0, True),
+        (0.0, "volume_down", 0.0, True),
+    ],
+)
+async def test_volume_steps(box, start, name, expected, muted):
+    box.volume = start
+    await box.control(name)
+    status = box.published[-1][1]
+    assert (status["volume"], status["muted"]) == (expected, muted)
