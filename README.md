@@ -406,7 +406,7 @@ for where device secrets come from.
 
 #### Testing OTA end to end
 
-The box firmware (`firmware/BoopBox_v0.4.1.yaml`) handles `get_version` and
+The box firmware (`firmware/BoopBox.yaml`) handles `get_version` and
 `flash` on `boopbox/<id>/cmd`, and `get_version` on `boopbox/all/cmd`. On
 `flash` it downloads `${server_base_url}<url>` over HTTP Basic (device id plus
 the OTA secret) and verifies the md5 before rebooting.
@@ -420,7 +420,7 @@ Setup, with `<server>` as the host the box can reach:
    substitutions as needed (`mqtt_broker`, `mqtt_port`, `server_base_url`,
    `firmware_version`). The target must be the OTA-format bin
    (`firmware.ota.bin`), not the factory image.
-   e.g. `esphome -s firmware_version 0.4.2 compile BoopBox_v0.4.1.yaml`, then
+   e.g. `esphome -s firmware_version 0.4.3 compile BoopBox.yaml`, then
    take `.esphome/build/boopbox/build/firmware.ota.bin`.
 3. Put the target at `server/firmware-bins/esp32s3/boopbox-<target>.bin` (bins
    there are gitignored; compose mounts the dir at `/firmware-bins`) and set
@@ -517,6 +517,7 @@ database and edited on the Server settings page.
 | `BOOPBOX_FIRMWARE_DIR` | `firmware-bins` | Directory of built OTA `.bin` files the `/firmware` host serves. See the OTA firmware directory section for layout. Distinct from the repo's `firmware/` ESPHome-source dir. |
 | `BOOPBOX_WEB_DIR` | empty | Directory of the built web UI. Empty runs API-only. The Docker image sets it. |
 | `BOOPBOX_LOG_LEVEL` | `INFO` | Python log level for the server. |
+| `BOOPBOX_PASS_GUARD` | `false` | Ends an `all` or `all_repeat` pass after 3 items in a row finish within 5 seconds of their play. Off, the server only logs a warning. |
 | `BOOPBOX_BROKER_HOST_PORT` | `1884` | Host port for the bundled broker. Read by Docker Compose, not the server. |
 
 **Setting overrides.** Any server setting can be pinned from the environment as

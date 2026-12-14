@@ -1,17 +1,20 @@
 """Slug -> one concrete (source, item) to play, per the mapping's settings.
 
-`all` and `all_repeat` currently play like `one`: how a box advances through a
-queue is still undecided, so no playback_progress is kept yet.
+`random` + `one` picks fresh on every boop. Every other pair keeps its play
+order in playback_progress: `sequential` + `one` moves one item per boop, and
+`all` / `all_repeat` move when the box reports an item finishing.
 """
 
 import logging
 import random
-from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 
-from app.db import mappings
+from app.db import mappings, progress
 from app.db.engine import Database
-from app.db.mappings import Entry
+from app.db.mappings import Entry, Mapping
+from app.db.progress import Progress, Slot
+from app.db.timestamps import timestamp
 from app.errors import ErrorCode
 from app.mappings import SLUG_MAX, normalize_slug
 from app.types.source import SourceError
@@ -31,6 +34,7 @@ class Resolution:
     source_id: int | None = None
     item: str | None = None
     duration: int | None = None
+    pos: int | None = None
     entry_status: dict[int, str] = field(default_factory=dict)
 
 
@@ -60,31 +64,21 @@ class _Attempt:
         self.res.entry_status[entry.id] = "ok"
         return members
 
-    async def candidates(
-        self, group: list[Entry], play_order: str
-    ) -> AsyncIterator[tuple[Entry, str]]:
-        if play_order == "sequential":
-            for entry in group:
-                if entry.kind == "item":
-                    yield entry, entry.item
-                else:
-                    for member in (await self.expand(entry))[:QUEUE_CAP]:
-                        yield entry, member
-            return
-        pool: list[tuple[Entry, str]] = []
+    async def queue(self, group: list[Entry], play_order: str) -> list[Slot]:
+        pool: list[Slot] = []
         for entry in group:
             if entry.kind == "item":
-                pool.append((entry, entry.item))
+                pool.append(Slot(entry.id, entry.item))
             else:
-                pool.extend((entry, m) for m in await self.expand(entry))
+                pool.extend(Slot(entry.id, m) for m in await self.expand(entry))
         if len(pool) > QUEUE_CAP:
             log.warning(
-                "mapping %d: pool truncated to %d", self.res.mapping_id, QUEUE_CAP
+                "mapping %d: queue truncated to %d", self.res.mapping_id, QUEUE_CAP
             )
             pool = pool[:QUEUE_CAP]
-        self.rng.shuffle(pool)
-        for candidate in pool:
-            yield candidate
+        if play_order == "random":
+            self.rng.shuffle(pool)
+        return pool
 
     async def play(self, entry: Entry, item: str) -> bool:
         self.tries += 1
@@ -103,10 +97,58 @@ class _Attempt:
         self.res.duration = duration
         return True
 
+    async def play_from(
+        self,
+        queue: tuple[Slot, ...] | list[Slot],
+        start: int,
+        entries: dict[int, Entry],
+        *,
+        wrap: bool,
+    ) -> int | None:
+        """The index that played, trying later items when one fails."""
+        order = list(range(start, len(queue)))
+        if wrap:
+            order += range(min(start, len(queue)))
+        for index in order:
+            entry = entries.get(queue[index].entry_id)
+            if entry is None:
+                continue
+            if await self.play(entry, queue[index].item):
+                return index
+            if self.tries >= MAX_ATTEMPTS:
+                break
+        return None
 
-async def resolve(
-    db: Database, sources, device_id: str, slug: str, *, rng: random.Random
-) -> Resolution:
+    async def fresh(
+        self, usable: list[Entry], play_order: str
+    ) -> tuple[list[Slot], int] | None:
+        """A new queue and the index that played. Entries marked missing are
+        only tried when nothing else plays."""
+        entries = {e.id: e for e in usable}
+        healthy = [e for e in usable if e.status != "missing"]
+        missing = [e for e in usable if e.status == "missing"]
+        for group in (healthy, missing):
+            if not group:
+                continue
+            queue = await self.queue(group, play_order)
+            index = await self.play_from(queue, 0, entries, wrap=False)
+            if index is not None:
+                return queue, index
+            if self.tries >= MAX_ATTEMPTS:
+                break
+        return None
+
+    def done(self) -> Resolution:
+        if self.res.outcome != "played":
+            self.res.outcome = (
+                "item_unavailable" if self.item_failed else "source_unavailable"
+            )
+        return self.res
+
+
+async def _lookup(
+    db: Database, device_id: str, slug: str
+) -> tuple[Mapping, list[Entry]] | Resolution:
     key = normalize_slug(slug)
     if not key or len(key) > SLUG_MAX:
         return Resolution("unknown_tag")
@@ -119,27 +161,124 @@ async def resolve(
         ):
             return Resolution("out_of_scope", mapping_id=mapping.id)
         entries = await mappings.live_entries(conn, mapping.id)
+    return mapping, entries
 
+
+def _idle_since(idle_days: int) -> str:
+    return timestamp(datetime.now(UTC) - timedelta(days=idle_days))
+
+
+async def _store(
+    db: Database,
+    mapping: Mapping,
+    device_id: str,
+    placed: tuple[tuple[Slot, ...] | list[Slot], int] | None,
+    res: Resolution,
+) -> None:
+    async with db.write() as conn:
+        if placed is None:
+            await progress.drop(conn, mapping.id, device_id)
+            return
+        queue, index = placed
+        if mapping.play_type == "one":
+            position = (index + 1) % len(queue)
+        else:
+            position = res.pos = index
+        await progress.put(
+            conn, mapping.id, device_id, Progress(tuple(queue), position), timestamp()
+        )
+
+
+async def resolve(
+    db: Database,
+    sources,
+    device_id: str,
+    slug: str,
+    *,
+    rng: random.Random,
+    idle_days: int,
+) -> Resolution:
+    """For a boop. A pass in progress resumes at its current item."""
+    found = await _lookup(db, device_id, slug)
+    if isinstance(found, Resolution):
+        return found
+    mapping, entries = found
     res = Resolution("item_unavailable", mapping_id=mapping.id)
     usable = [e for e in entries if e.source_usable]
-    if entries and not usable:
-        res.outcome = "source_unavailable"
     if not usable:
+        if entries:
+            res.outcome = "source_unavailable"
         return res
 
     attempt = _Attempt(sources, rng, res)
-    healthy = [e for e in usable if e.status != "missing"]
-    missing = [e for e in usable if e.status == "missing"]
-    for group in (healthy, missing):
-        if not group:
-            continue
-        async for entry, item in attempt.candidates(group, mapping.play_order):
-            if await attempt.play(entry, item):
-                return res
-            if attempt.tries >= MAX_ATTEMPTS:
-                break
-        if attempt.tries >= MAX_ATTEMPTS:
-            break
+    if mapping.play_order == "random" and mapping.play_type == "one":
+        await attempt.fresh(usable, mapping.play_order)
+        return attempt.done()
 
-    res.outcome = "item_unavailable" if attempt.item_failed else "source_unavailable"
-    return res
+    async with db.read() as conn:
+        saved = await progress.get(
+            conn, mapping.id, device_id, idle_since=_idle_since(idle_days)
+        )
+    placed = None
+    if saved is not None:
+        index = await attempt.play_from(
+            saved.queue,
+            saved.position,
+            {e.id: e for e in usable},
+            wrap=mapping.play_type != "all",
+        )
+        if index is not None:
+            placed = (saved.queue, index)
+    if placed is None and attempt.tries < MAX_ATTEMPTS:
+        placed = await attempt.fresh(usable, mapping.play_order)
+    await _store(db, mapping, device_id, placed, res)
+    return attempt.done()
+
+
+async def advance(
+    db: Database,
+    sources,
+    device_id: str,
+    slug: str,
+    pos: int,
+    *,
+    rng: random.Random,
+    idle_days: int,
+    give_up: bool = False,
+) -> Resolution | None:
+    """For a box reporting item `pos` finished: the next item of its pass.
+    None when the report doesn't match the pass, or `give_up` ended it."""
+    found = await _lookup(db, device_id, slug)
+    if isinstance(found, Resolution) or found[0].play_type == "one":
+        return None
+    mapping, entries = found
+    async with db.read() as conn:
+        saved = await progress.get(
+            conn, mapping.id, device_id, idle_since=_idle_since(idle_days)
+        )
+    if saved is None or saved.position != pos:
+        log.info(
+            "mapping %d: %s finished %d, not the current item; ignoring",
+            mapping.id,
+            device_id,
+            pos,
+        )
+        return None
+    res = Resolution("item_unavailable", mapping_id=mapping.id)
+    if give_up:
+        log.warning("mapping %d: %s keeps failing; pass ended", mapping.id, device_id)
+        await _store(db, mapping, device_id, None, res)
+        return None
+
+    usable = [e for e in entries if e.source_usable]
+    attempt = _Attempt(sources, rng, res)
+    placed = None
+    index = await attempt.play_from(
+        saved.queue, pos + 1, {e.id: e for e in usable}, wrap=False
+    )
+    if index is not None:
+        placed = (saved.queue, index)
+    elif mapping.play_type == "all_repeat" and usable and attempt.tries < MAX_ATTEMPTS:
+        placed = await attempt.fresh(usable, mapping.play_order)
+    await _store(db, mapping, device_id, placed, res)
+    return attempt.done()

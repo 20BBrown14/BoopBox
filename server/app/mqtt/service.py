@@ -1,9 +1,9 @@
 """The MQTT service: aiomqtt client on the app's single loop.
 
-Owns one background task that connects, subscribes `boopbox/+/boop`, and
-dispatches each boop through `handle_boop` to exactly one publish. A
-reconnect loop keeps a broker blip from permanently ending message handling.
-Start/stop are driven by the app lifespan.
+Owns one background task that connects, subscribes the box topics, and
+dispatches each boop through `handle_boop` to exactly one publish, and each
+finished report to at most one. A reconnect loop keeps a broker blip from
+permanently ending message handling. Start/stop are driven by the app lifespan.
 """
 
 import asyncio
@@ -11,19 +11,22 @@ import logging
 import random
 import re
 import ssl
+import time
 from collections.abc import Awaitable, Callable
 
 import aiomqtt
 
 from app.db import boops, devices, mappings
+from app.db.boops import BoopRecord
 from app.db.engine import Database
 from app.db.timestamps import timestamp
 from app.models import Cmd, Error, FlashCmd, Play, VersionReply, WriteTagCmd
 from app.mqtt.handler import (
     MAX_PAYLOAD_BYTES,
-    BoopResult,
     handle_boop,
+    parse_finished,
     parse_version_reply,
+    play_for,
 )
 from app.mqtt.publish import (
     publish_cmd,
@@ -32,6 +35,7 @@ from app.mqtt.publish import (
     publish_play,
     publish_write_tag,
 )
+from app.playback import advance
 from app.settings import SettingsStore
 
 logger = logging.getLogger(__name__)
@@ -43,11 +47,17 @@ class MqttNotConnected(RuntimeError):
 
 BOOP_TOPIC = "boopbox/+/boop"
 VERSION_TOPIC = "boopbox/+/version"
-SUBSCRIPTIONS = (BOOP_TOPIC, VERSION_TOPIC)
+FINISHED_TOPIC = "boopbox/+/finished"
+SUBSCRIPTIONS = (BOOP_TOPIC, VERSION_TOPIC, FINISHED_TOPIC)
 # boopbox/<id>/<suffix> -> capture (<id>, <suffix>). <id> excludes '/' so the
 # segment is exact; suffix routing happens in _dispatch.
 _TOPIC_RE = re.compile(r"^boopbox/([^/]+)/([^/]+)$")
 _RECONNECT_DELAY_SECONDS = 5
+# With BOOPBOX_PASS_GUARD on, a pass ends after this many items in a row finish
+# this soon after their play, so an item the box can't play doesn't loop. Off,
+# it only warns.
+_QUICK_SECONDS = 5
+_QUICK_LIMIT = 3
 
 # Push-policy hook: called with each parsed version reply. The service never
 # decides to flash itself.
@@ -97,6 +107,7 @@ class MqttService:
         client_factory=_build_client,
         rng: random.Random | None = None,
         on_version_reply: VersionReplyHandler | None = None,
+        pass_guard: bool = False,
     ) -> None:
         self._db = db
         self._settings = settings
@@ -108,6 +119,10 @@ class MqttService:
         self.client: aiomqtt.Client | None = None
         # May be set after construction.
         self.on_version_reply: VersionReplyHandler | None = on_version_reply
+        # device id -> (when its last play was sent, quick finishes in a row)
+        self._last_play: dict[str, tuple[float, int]] = {}
+        self._clock = time.monotonic
+        self._pass_guard = pass_guard
 
     def start(self) -> None:
         if self._task is not None:
@@ -176,7 +191,7 @@ class MqttService:
         if len(raw) > MAX_PAYLOAD_BYTES:
             logger.warning("mqtt: %d-byte payload on %r, dropping", len(raw), topic)
             return
-        if suffix not in ("boop", "version"):
+        if suffix not in ("boop", "version", "finished"):
             logger.warning("mqtt: unexpected topic suffix %r, ignoring", topic)
             return
 
@@ -189,6 +204,8 @@ class MqttService:
 
         if suffix == "boop":
             await self._handle_boop(client, device_id, raw)
+        elif suffix == "finished":
+            await self._handle_finished(client, device_id, raw)
         else:
             await self._handle_version(device_id, raw)
 
@@ -205,22 +222,78 @@ class MqttService:
         )
         if isinstance(result.response, Play):
             await publish_play(client, device_id, result.response)
+            self._last_play[device_id] = (self._clock(), 0)
         elif isinstance(result.response, Error):
             await publish_error(client, device_id, result.response)
 
         # History is best-effort: a failed write never drops the response.
         try:
-            await self._record(device_id, result)
+            await self._record(device_id, result.entry_status, result.record)
         except Exception:
             logger.exception("mqtt: recording boop from %s failed", device_id)
 
-    async def _record(self, device_id: str, result: BoopResult) -> None:
+    async def _handle_finished(
+        self, client: aiomqtt.Client, device_id: str, raw: bytes
+    ) -> None:
+        """Answers with the pass's next item as a deferred play, or nothing.
+        Only the boop that started the pass is logged."""
+        report = parse_finished(device_id, raw)
+        if report is None:
+            return
+        settings = await self._settings.snapshot()
+        quick = self._quick_finishes(device_id)
+        tripped = quick >= _QUICK_LIMIT
+        res = await advance(
+            self._db,
+            self._sources,
+            device_id,
+            report.boop.slug,
+            report.pos,
+            rng=self._rng,
+            idle_days=settings["playback.idle_timeout_days"],
+            give_up=tripped and self._pass_guard,
+        )
+        if res is None:
+            return
+        if tripped and not self._pass_guard:
+            logger.warning(
+                "mapping %d: %s: %d items finished within %ss of their play; the "
+                "pass guard would have ended it (BOOPBOX_PASS_GUARD is off)",
+                res.mapping_id,
+                device_id,
+                quick,
+                _QUICK_SECONDS,
+            )
+            quick = 0
+        if res.outcome == "played":
+            play = play_for(
+                device_id, res, report.boop, settings, time.time(), deferred=True
+            )
+            await publish_play(client, device_id, play)
+            self._last_play[device_id] = (self._clock(), quick)
+        try:
+            await self._record(device_id, res.entry_status)
+        except Exception:
+            logger.exception("mqtt: recording finished from %s failed", device_id)
+
+    def _quick_finishes(self, device_id: str) -> int:
+        sent_at, quick = self._last_play.get(device_id, (0.0, 0))
+        quick = quick + 1 if self._clock() - sent_at < _QUICK_SECONDS else 0
+        self._last_play[device_id] = (sent_at, quick)
+        return quick
+
+    async def _record(
+        self,
+        device_id: str,
+        entry_status: dict[int, str],
+        record: BoopRecord | None = None,
+    ) -> None:
         now = timestamp()
         async with self._db.write() as conn:
-            for entry_id, status in result.entry_status.items():
+            for entry_id, status in entry_status.items():
                 await mappings.set_entry_status(conn, entry_id, status, now)
-            if result.record is not None:
-                await boops.record(conn, result.record, now)
+            if record is not None:
+                await boops.record(conn, record, now)
             await devices.touch(conn, device_id, now)
 
     async def _handle_version(self, device_id: str, raw: bytes) -> None:

@@ -41,7 +41,9 @@ async def lifespan(app: FastAPI):
 
     # Ensure the dir exists so a bin fetch on an unpopulated host 404s cleanly.
     Path(env.firmware_dir).mkdir(parents=True, exist_ok=True)
-    mqtt = MqttService(services.db, services.settings, services.sources)
+    mqtt = MqttService(
+        services.db, services.settings, services.sources, pass_guard=env.pass_guard
+    )
     app.state.mqtt = mqtt
     app.state.firmware = FirmwareCache(
         env.firmware_dir, await services.settings.get("ota.manifest_version")

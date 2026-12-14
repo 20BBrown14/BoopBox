@@ -43,6 +43,9 @@ Left out of the admin-foundation and media milestones.
   before closing the drawer or switching mappings, and the browser warns on
   reload or tab close. Leaving through the nav or Back isn't guarded, because
   `useBlocker` needs a data router and the app uses `BrowserRouter`.
+- **Notifications that don't block action buttons.** `<Notifications />` uses
+  Mantine's default bottom-right position, which covers the action buttons at
+  the bottom of the `BottomPanel` drawer until the toast closes.
 
 ### Server settings
 

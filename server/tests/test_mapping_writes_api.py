@@ -297,13 +297,17 @@ async def test_deleted_slug_resolves_as_unknown_tag(services, env):
     add_mapping(env.db_path, 1, "zelda")
     add_entry(env.db_path, 10, 1, 1, "fake-item")
     rng = random.Random(0)
-    found = await resolve(services.db, services.sources, "box-a", "zelda", rng=rng)
+    found = await resolve(
+        services.db, services.sources, "box-a", "zelda", rng=rng, idle_days=3
+    )
     assert found.outcome != "unknown_tag"
 
     async with services.db.write() as conn:
         assert await mappings.hard_delete(conn, 1) is True
 
-    gone = await resolve(services.db, services.sources, "box-a", "zelda", rng=rng)
+    gone = await resolve(
+        services.db, services.sources, "box-a", "zelda", rng=rng, idle_days=3
+    )
     assert gone.outcome == "unknown_tag"
 
 

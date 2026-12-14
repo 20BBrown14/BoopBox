@@ -886,7 +886,7 @@ CREATE INDEX mapping_entries_status ON mapping_entries (status, mapping_id);
 CREATE TABLE playback_progress (
     mapping_id      INTEGER NOT NULL REFERENCES mappings(id) ON DELETE CASCADE,
     device_id       TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
-    queue           TEXT NOT NULL           -- JSON array of {source_id, item}
+    queue           TEXT NOT NULL           -- JSON array of {entry_id, item}
                     CHECK (length(queue) <= 400000),
     position        INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL,
@@ -942,8 +942,8 @@ CREATE INDEX playback_progress_last_played ON playback_progress (last_played_at)
   entries in `position` order, with each collection expanded to its items in the
   source's own order. Then `play_order` is applied (`sequential` keeps the pool
   order, `random` shuffles it), then `play_type` decides how much of it plays.
-  `sequential` with `one` always plays the first item; no rotation state is
-  kept.
+  `sequential` with `one` plays the next item on each boop, wrapping at the
+  end; see Playback progress.
 - **Deleting a mapping is a hard delete.** The server stops recognizing the slug
   at once, and its entries, box list and playback progress go with it through
   their cascades. The slug is free again afterwards. Any physical tag still
@@ -1014,19 +1014,32 @@ restart doesn't lose it. It is short-lived runtime state, not user data. It is
 named for what it holds because "session" already suggests login sessions, which
 this design doesn't have.
 
-- **When rows exist.** Only for `play_type` `all` and `all_repeat`. `one` keeps
-  no state: `random` picks fresh on every boop and `sequential` always plays the
-  first item.
+- **When rows exist.** For every pair except `random` + `one`, which picks
+  fresh on every boop and keeps no state.
 - **Per box and per slug.** The kitchen box and the bedroom box track the same
   tag independently. The primary key is `(mapping_id, device_id)`.
 - **What is stored.** `queue` is the resolved play order: collections expanded,
-  `play_order` applied, as a list of source and item ids. `position` indexes into
-  it. Storing the resolved list keeps a shuffle stable across restarts and stops
-  later edits to a collection from shifting an in-progress pass.
+  `play_order` applied, as a JSON list of `{entry_id, item}`. `position`
+  indexes into it. Storing the resolved list keeps a shuffle stable across
+  restarts and stops later edits to a collection from shifting an in-progress
+  pass. An item whose entry is no longer playable is skipped.
 - **On boop.** If a row exists and hasn't expired, playback resumes from
-  `position`. Otherwise a fresh queue is built and `position` starts at 0.
+  `position`. Otherwise a fresh queue is built and `position` starts at 0. For
+  `one`, `position` then moves to the next item, wrapping at the end. For
+  `all` and `all_repeat` it stays on the item playing, so a boop mid-pass
+  restarts that item.
+- **Moving through a pass.** The box reports each item shortly before it ends
+  (`finished` in docs/mqtt.md), and the server answers with the next item as a
+  deferred play. A report is only acted on when its `pos` matches `position`.
+  An item that fails upstream is skipped. This keeps per-item stream tokens
+  and needs no transcoding, unlike one server-fed stream joining the items. A
+  missed report only stops the pass early; the next boop resumes it.
 - **Ending.** `all` deletes its row after the last item, so the next boop starts
-  fresh. `all_repeat` wraps `position` back to 0 and keeps the row.
+  fresh. `all_repeat` builds a fresh queue, reshuffled for `random`, and
+  starts again at 0. With `BOOPBOX_PASS_GUARD` on, the server also ends a
+  pass, deleting its row, after 3 items in a row finish within 5 seconds of
+  their play. Off, the default, it logs a warning instead. That count is kept
+  in memory.
 - **Expiry.** A row expires after an idle timeout measured from
   `last_played_at`: the `playback.idle_timeout_days` setting, 3 days by default. Reads treat an expired
   row as absent, so behavior doesn't depend on when cleanup runs. A periodic job
@@ -1673,23 +1686,5 @@ the stream signing secret.
 
 ## Open questions
 
-- **Advancing through a queue.** For `all` and `all_repeat`, how a box gets from
-  one item to the next is a transport question, not a storage one, and is
-  undecided. The schema supports both options:
-  - *Server-fed stream.* The server keeps one HTTP response open and continues it
-    with the next item from the source. The box needs no firmware change and no
-    "finished" message, and the server owns the queue. It needs the items joined
-    into one audio format (raw concatenation is only clean for something like
-    MP3, otherwise a transcode through the source or ffmpeg). A continuous
-    stream has no byte offsets, so resuming after a pause restarts the current
-    item or uses the stored position. `all_repeat` needs a stop condition,
-    because a token's expiry is only checked when a connection opens.
-  - *Box-reported.* The box publishes an event when an item finishes and the
-    server sends the next `play`. Per-item tokens and ranges stay as they are, but
-    it needs a firmware change and a recovery path for a missed event.
-
-  With the server-fed option, `playback_progress` may need an `offset_ms` column
-  to resume part-way through an item. A spike on the real box, streaming a few
-  joined MP3s, would settle the format question.
 - **Self-service** (a user changing their own password or display name without
   `users.manage`): deferred, not needed yet.

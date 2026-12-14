@@ -24,6 +24,7 @@ class Environment(BaseSettings):
     secret_key: str = ""
     secret_keys_file: str = ""
     web_dir: str = ""
+    pass_guard: bool = False
 
 
 # Read by something other than a setting, so not reported as unknown.

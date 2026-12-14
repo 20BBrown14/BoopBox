@@ -33,10 +33,11 @@ topics, and answers each message. It never polls.
 | `boopbox/<id>/cmd` | server | box | A command for one box (`get_version`, `flash`, `write_tag`). |
 | `boopbox/all/cmd` | server | all boxes | A broadcast command (`get_version`). |
 | `boopbox/<id>/version` | box | server | Firmware/chip report (reply to `get_version`, or unsolicited). |
+| `boopbox/<id>/finished` | box | server | The item playing in a pass is about to end. |
 
-The server subscribes to `boopbox/+/boop` and `boopbox/+/version`. A box
-subscribes to its own `boopbox/<id>/{play,error,cmd}` and (read-only)
-`boopbox/all/cmd`.
+The server subscribes to `boopbox/+/boop`, `boopbox/+/version` and
+`boopbox/+/finished`. A box subscribes to its own
+`boopbox/<id>/{play,error,cmd}` and (read-only) `boopbox/all/cmd`.
 
 ## Messages
 
@@ -77,21 +78,33 @@ The box should stream `url`.
   "title": null,
   "duration": 1234,
   "album": null,
-  "artist": null
+  "artist": null,
+  "pos": 0,
+  "deferred": false
 }
 ```
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `v` | int | Protocol version (server-stamped). |
-| `boop` | object \| null | Correlation block `{id, slug}` from the causing boop. Absent for a future server-initiated play. |
+| `boop` | object \| null | Correlation block `{id, slug}` from the causing boop. Every play in a pass carries the boop that started it. Absent for a future server-initiated play. |
 | `url` | string | Signed, time-limited stream URL. Built from the server's `public_base_url`; the `sig` token expires. |
 | `title`,`album`,`artist` | string \| null | Optional metadata; the box may ignore them. |
 | `duration` | int \| null | Whole seconds, when known. |
+| `pos` | int \| null | The item's position in its pass, for `all` and `all_repeat` mappings. Null otherwise. |
+| `deferred` | bool | `true` for the next item of a pass, sent in answer to `finished`. |
 
 The `url` carries an HMAC-signed token bound to the device, source, and item,
 with a duration-aware expiry. It is single-purpose: it authorizes only this
 stream fetch.
+
+Box side:
+
+- A play that isn't deferred replaces whatever is playing and clears the
+  box's queue.
+- A deferred play goes to the back of the queue, and starts at once if
+  nothing is playing. The box drops it if its `boop.id` isn't the boop that
+  started what's playing, or if the box was stopped or booped since.
 
 ### `error` — server → `boopbox/<id>/error`
 
@@ -200,6 +213,26 @@ sent unsolicited (e.g. on boot).
 A `version` reply produces **no** response message. It is telemetry that feeds
 the OTA policy and updates the device's last-seen firmware.
 
+### `finished` — box → `boopbox/<id>/finished`
+
+The item at `pos` is about to end. Sent once per play that has a `pos`: 3
+seconds before the end by the box's count of playing time, or when the item
+stops on its own if that comes first. A stop or a new boop sends nothing.
+
+```json
+{ "v": 1, "boop": { "id": "a1b2c3", "slug": "boop/zelda" }, "pos": 0 }
+```
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `v` | int | Protocol version. No default on the wire; version-checked. |
+| `boop` | object | The `boop` block from the play, unchanged. |
+| `pos` | int | The play's `pos`, unchanged. |
+
+The server answers with the pass's next item as a deferred `play`, or with
+nothing when the pass is over. It ignores a report whose `pos` isn't the
+pass's current item, so a repeated or late report can't skip an item.
+
 ## Flows
 
 ### Tap → play
@@ -209,6 +242,23 @@ the OTA policy and updates the device's last-seen firmware.
    stream URL, and publishes a single `play` to `boopbox/<id>/play` — or an
    `error` to `boopbox/<id>/error` if any step fails.
 3. Box streams the `url`.
+
+### Pass: `all` and `all_repeat`
+
+1. A boop starts or resumes the pass and gets a `play` with `pos`.
+2. 3 seconds before the item ends, the box publishes `finished` with that
+   `pos`.
+3. The server moves the pass forward and publishes the next item as a
+   deferred `play`. The box queues it and starts it when the current item
+   ends. After the last item, `all` sends nothing and the pass is over;
+   `all_repeat` starts over with a fresh queue, reshuffled for `random`.
+4. When an item ends with nothing queued, the box holds the ring for 3
+   seconds in case a deferred play is still on its way.
+
+A boop in the middle of a pass resumes at its current item. With
+`BOOPBOX_PASS_GUARD` on, the server ends a pass after 3 items in a row finish
+within 5 seconds of their play, so an item the box can't play doesn't loop.
+Off, which is the default, it logs a warning instead.
 
 ### Tag write
 
@@ -243,8 +293,8 @@ version (currently `1`); a bump is a breaking change to the whole contract.
 - A **boop** with a missing or unsupported `v` is answered with an `error` coded
   `unsupported_version` (with a best-effort `boop` block — only the fields
   parseable before the unknown version).
-- A **version** reply with a missing or unsupported `v` is dropped (logged, no
-  side effect).
+- A **version** or **finished** message with a missing or unsupported `v` is
+  dropped (logged, no side effect).
 - A consumer receiving a higher `v` than it speaks should ignore the message.
 
 ## Error codes
@@ -271,7 +321,8 @@ connection authenticates with a username.
   across `boopbox/#`. It talks to every device and owns the broadcast publish.
 - **Box accounts:** one per box, whose **username is its device id**. A box is
   confined to its own subtree and split by direction:
-  - publish: `boopbox/<id>/boop`, `boopbox/<id>/version`
+  - publish: `boopbox/<id>/boop`, `boopbox/<id>/version`,
+    `boopbox/<id>/finished`
   - subscribe: `boopbox/<id>/play`, `boopbox/<id>/error`, `boopbox/<id>/cmd`
   - subscribe (read-only): `boopbox/all/cmd`
 
