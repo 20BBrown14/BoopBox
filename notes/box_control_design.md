@@ -134,6 +134,10 @@ box". The UI labels it "Administer box", since `devices.manage` (add and revoke
 boxes) is one letter away. Like `device.control`, it needs `device.view` on the
 box or everywhere, and dropping view drops it.
 
+Nothing checks `device.manage` yet, so the permissions editor hides it until
+the first feature that uses it, firmware updates from the UI. The server
+catalog and its grant rule are in place.
+
 ## Endpoints
 
 ### `POST /api/devices/{device_id}/commands`
@@ -196,34 +200,42 @@ Version 0.5.0.
 - Prompts before acting on each new command, like it does for `play`, and
   publishes a status after acting.
 - A `status` command already exists for local state; a new `report` command
-  publishes the status by hand.
+  publishes the status by hand. `volume_up` and `volume_down` (or `up` and
+  `down`) stand in for the box's volume buttons.
 
 ## Screens
 
 ### Device drawer
 
 - **Status section**, for anyone who can see the box:
-  - Online or offline badge, and the last-seen time.
+  - Online or offline badge, and the last-seen time, which moves here from
+    Details.
   - Player state, with the slug and position when something is playing.
+    While the box is offline it shows `- -`, since it's no longer true.
   - Volume as a bar, with a muted badge.
   - Battery percent and WiFi signal.
-  - "No status yet." when the box hasn't reported.
+  - "No status yet." when the box hasn't reported, with `- -` in the other
+    fields. Every field stays in place so the grid doesn't shift.
 - **Controls section**, shown with `device.control` on the box: one button per
   command in the box's `commands` list, with its icon and label from a map
   keyed by command name. A name missing from the map shows as the name.
   Buttons are disabled while the box is offline, with the hint "The box is
-  offline." A failed send shows the error the usual way.
+  offline." With no status there are no buttons, only the hint. The section is
+  hidden for a revoked box and for an online box that lists no commands. A
+  failed send shows the error the usual way.
 - The device query polls every 5 s while the drawer is open, and refetches
   1 s after a command.
 
 ### Devices list
 
 An online dot next to each name and a player column (Playing, Paused, Idle,
-or blank with no status). The list doesn't poll.
+or blank when offline or with no status). A box with no status has no dot. The
+list doesn't poll.
 
 ### Permissions editor
 
-A third per-box column, "Administer box", beside View and Control, with the
+Hidden for now (see [Permissions](#permissions)). Once something uses it: a
+third per-box column, "Administer box", beside View and Control, with the
 same rule that it needs View.
 
 ## Left out

@@ -11,6 +11,7 @@ import type { components } from "../../api/schema";
 import { useSecretMutation } from "../../api/secretMutation";
 
 export type Device = components["schemas"]["DeviceOut"];
+export type DeviceStatus = components["schemas"]["DeviceStatusOut"];
 export type DevicePage = components["schemas"]["DevicePage"];
 export type DeviceCreate = components["schemas"]["DeviceCreate"];
 export type DeviceCreated = components["schemas"]["DeviceCreated"];
@@ -36,11 +37,15 @@ export function useDevices(query: DeviceListQuery) {
   });
 }
 
-export function useDevice(id: string) {
+export const DEVICE_POLL_MS = 5000;
+
+/** `poll` refetches for a fresh status while the drawer is open. */
+export function useDevice(id: string, { poll = false } = {}) {
   return useQuery({
     queryKey: queryKeys.devices.detail(id),
     queryFn: async () =>
       bodyOf(await api.GET("/api/devices/{device_id}", devicePath(id))),
+    refetchInterval: poll ? DEVICE_POLL_MS : false,
   });
 }
 
@@ -102,6 +107,29 @@ export function useUpdateDevice(id: string) {
         }),
       ),
     onSuccess: invalidate,
+  });
+}
+
+/** Refetches the device a moment later, once the box has reported the effect. */
+export const COMMAND_REFETCH_MS = 1000;
+
+export function useSendCommand(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      await api.POST("/api/devices/{device_id}/commands", {
+        ...devicePath(id),
+        body: { name },
+      });
+    },
+    onSettled: () => {
+      setTimeout(() => {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.devices.detail(id),
+          exact: true,
+        });
+      }, COMMAND_REFETCH_MS);
+    },
   });
 }
 

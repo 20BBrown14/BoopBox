@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Center,
   Group,
@@ -34,6 +35,25 @@ export const DEVICES_PAGE_SIZE = 50;
 const SORTS: readonly DeviceSort[] = ["id", "name", "last_seen_at"];
 const DEFAULT_SORT: ListSort<DeviceSort> = { field: "id", order: "asc" };
 
+function OnlineDot({ device }: { device: Device }) {
+  const { t } = useTranslation("devices");
+  if (device.status === null) return null;
+  const online = device.status.online;
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={online ? t("status.online") : t("status.offline")}
+      display="inline-block"
+      w={8}
+      h={8}
+      mr={6}
+      bg={online ? "green.6" : "gray.5"}
+      style={{ borderRadius: "50%", verticalAlign: "middle" }}
+    />
+  );
+}
+
 function columns(t: TFunction<"devices">): Column<Device, DeviceSort>[] {
   return [
     {
@@ -43,6 +63,7 @@ function columns(t: TFunction<"devices">): Column<Device, DeviceSort>[] {
       sort: { field: "name" },
       render: (device) => (
         <span>
+          <OnlineDot device={device} />
           <span>{device.friendly_name ?? device.id}</span>
           {device.friendly_name !== null && (
             <Text
@@ -62,6 +83,12 @@ function columns(t: TFunction<"devices">): Column<Device, DeviceSort>[] {
       id: "status",
       header: t("columns.status"),
       render: (device) => device.revoked && <RevokedBadge />,
+    },
+    {
+      id: "player",
+      header: t("columns.player"),
+      render: ({ status }) =>
+        status?.online && status.player && t(`player.${status.player}`),
     },
     {
       id: "lastSeen",

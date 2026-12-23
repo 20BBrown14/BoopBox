@@ -3,8 +3,41 @@
   "columns": {
     "name": "Name",
     "status": "Status",
+    "player": "Player",
     "lastSeen": "Last seen",
     "firmware": "Firmware"
+  },
+  "player": {
+    "idle": "Idle",
+    "playing": "Playing",
+    "paused": "Paused"
+  },
+  "controls": {
+    "title": "Controls",
+    "offline": "The box is offline."
+  },
+  "commands": {
+    "resume": "Play",
+    "pause": "Pause",
+    "stop": "Stop",
+    "volume_down": "Volume down",
+    "volume_up": "Volume up"
+  },
+  "status": {
+    "title": "Status",
+    "connection": "Connection",
+    "online": "Online",
+    "offline": "Offline",
+    "none": "No status yet.",
+    "noValue": "- -",
+    "player": "Player",
+    "item": "Item {{n}}",
+    "volume": "Volume",
+    "muted": "Muted",
+    "battery": "Battery",
+    "signal": "WiFi signal",
+    "percent": "{{value}}%",
+    "dbm": "{{value}} dBm"
   },
   "revoked": "Revoked",
   "unknown": "Unknown",

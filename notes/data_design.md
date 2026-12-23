@@ -594,8 +594,9 @@ exists for referential integrity.
 | `mappings.edit` | global | create, edit and delete slug mappings |
 | `ota.manage` | global | manage firmware/OTA |
 | `server_settings.manage` | global | edit server settings |
-| `device.view` | both | see a box |
+| `device.view` | both | see a box and its status |
 | `device.control` | both | send commands to a box |
+| `device.manage` | both | update and administer a box. Nothing checks it yet, and the UI hides it. |
 
 `both` means it can be granted globally (every box) or on a single box.
 
@@ -652,8 +653,9 @@ device (when they hold global `device.view`, or are the owner) plus the devices
 with a `device.view` row in `user_device_permissions`. Deleted devices are
 excluded.
 
-`device.control` should not imply `device.view`; granting control on a box
-without view is a configuration mistake the grant UI should prevent.
+`device.control` and `device.manage` should not imply `device.view`. Granting
+either on a box needs `device.view` there or everywhere, and the permissions
+API rejects a grant without it.
 
 ## Devices
 

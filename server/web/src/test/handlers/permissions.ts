@@ -21,6 +21,7 @@ export function catalogFixture(overrides: Partial<Catalog> = {}): Catalog {
       { id: "mappings.edit", scope: "global" },
       { id: "device.view", scope: "both" },
       { id: "device.control", scope: "both" },
+      { id: "device.manage", scope: "both" },
     ],
     devices: [{ id: "kitchen", friendly_name: "Kitchen", revoked: false }],
     ...overrides,

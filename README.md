@@ -196,10 +196,21 @@ Two kinds of account:
   `BOOPBOX_MQTT_USERNAME` (the sample uses `boopbox-server`).
 - **Per-device box accounts** — one per box, whose **username is its device id**.
   Each box is confined to its own `boopbox/<id>/#` subtree: it may publish only
-  its `boop`/`version`, read only its `play`/`error`/`cmd`, and may **read** the
-  broadcast `boopbox/all/cmd` but never publish there. The per-device publish
-  restriction is the security priority — without it a leaked box credential could
-  inject commands to other devices or the `cmd`/`flash` channel.
+  its `boop`/`version`/`finished`/`status`, read only its `play`/`error`/`cmd`,
+  and may **read** the broadcast `boopbox/all/cmd` but never publish there. The
+  per-device publish restriction is the security priority — without it a
+  leaked box credential could inject commands to other devices or the
+  `cmd`/`flash` channel.
+
+Mosquitto reads `aclfile` at startup. After changing it, reload the broker from
+`server/` so a running one picks up the new rules:
+
+```bash
+docker compose kill -s HUP mosquitto
+```
+
+A box whose status or last will is refused by the ACLs shows as having no
+status in the UI.
 
 Generate the password file (hashed; keep it out of git):
 

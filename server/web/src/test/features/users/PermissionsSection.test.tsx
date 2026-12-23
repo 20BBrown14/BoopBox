@@ -203,6 +203,16 @@ describe("per-box grants", () => {
     expect(await box(section, "View hall")).not.toBeChecked();
   });
 
+  test("Administer isn't offered yet, per box or everywhere", async () => {
+    const { section } = await openUser("Kid");
+    const perBox = within(
+      await section.findByRole("group", { name: "Per box" }),
+    );
+
+    expect(section.queryByRole("checkbox", { name: /Administer/ })).toBeNull();
+    expect(perBox.getAllByRole("checkbox")).toHaveLength(4);
+  });
+
   test("Control needs View, and removing View clears it", async () => {
     const { user, section } = await openUser("Kid");
 

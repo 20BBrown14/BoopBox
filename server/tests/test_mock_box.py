@@ -332,6 +332,17 @@ async def test_status_is_retained(box):
     assert box.retained == [TOPICS.status]
 
 
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [("volume_up", 0.45), ("up", 0.45), ("volume_down", 0.35), ("down", 0.35)],
+)
+async def test_volume_from_the_cli(box, line, expected):
+    assert await box.command(line) is True
+    assert box.volume == expected
+    assert box.published[-1][1]["volume"] == expected
+    assert box.console.prompts == []
+
+
 async def test_report_only_when_something_changed(box):
     await box.publish_status()
     await box.report_if_changed()

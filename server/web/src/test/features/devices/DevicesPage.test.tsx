@@ -9,6 +9,7 @@ import {
   deviceFixture,
   devicesHandlers,
   type DevicesStore,
+  statusFixture,
 } from "../../handlers/devices";
 import { meHandler, userFixture } from "../../handlers/me";
 import { LocationDisplay } from "../../LocationDisplay";
@@ -97,6 +98,33 @@ test("rows show the name, id, revoked badge, last seen and firmware", async () =
   expect(
     screen.queryByRole("navigation", { name: "Pages" }),
   ).not.toBeInTheDocument();
+});
+
+test("rows show an online dot and what the box is doing", async () => {
+  serveDevices(
+    createDevicesStore([
+      deviceFixture({ status: statusFixture() }),
+      deviceFixture({
+        id: "hall",
+        friendly_name: "Hall",
+        status: statusFixture({ online: false }),
+      }),
+      deviceFixture({ id: "attic", friendly_name: "Attic" }),
+    ]),
+  );
+  renderDevices();
+
+  const kitchen = await card("Kitchen");
+  expect(kitchen.getByRole("img", { name: "Online" })).toBeInTheDocument();
+  expect(kitchen.getByText("Playing")).toBeInTheDocument();
+
+  const hall = await card("Hall");
+  expect(hall.getByRole("img", { name: "Offline" })).toBeInTheDocument();
+  expect(hall.queryByText("Playing")).toBeNull();
+
+  const attic = await card("Attic");
+  expect(attic.queryByRole("img")).toBeNull();
+  expect(attic.queryByText(/^(Playing|Paused|Idle)$/)).toBeNull();
 });
 
 test("an empty list invites a manager to add one", async () => {

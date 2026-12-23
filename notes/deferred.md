@@ -15,9 +15,15 @@ Left out of the admin-foundation and media milestones.
   reminder to save the encryption keys when backups are first enabled.
 - **OTA management UI** (`ota.manage`): manifest version, firmware status per
   box, check-now.
-- **Device commands** (`device.control`): check-now nudge per box, play from the
-  UI. Status and the transport controls are planned in
-  [box_control_design.md](box_control_design.md).
+- **Device commands**: check-now nudge per box (`get_version`) and play from
+  the UI.
+- **Firmware updates from the UI**, per box under `device.manage`: a `flash`
+  command entry that resolves the bin from the firmware index for the box's
+  chip, an "Update firmware" button, and the "Administer box" column in the
+  permissions editor, which is hidden until then.
+- **Box command history** in the UI. Commands are only in the server log.
+- **Push updates** (server-sent events) for box status instead of polling.
+- **Box status history**, such as battery over time.
 - **Google and Jellyfin login**, including invite redemption with them.
 - **Self-service profile**: change own display name without `users.manage`
   (also an open question in data_design.md).
@@ -29,6 +35,10 @@ Left out of the admin-foundation and media milestones.
   settings.
 - **Read-only access to mappings and tags.** Both need `mappings.edit` for
   now.
+- **Mapping ownership.** Anyone with `mappings.edit` can edit or delete every
+  mapping, including ones other people made. Mappings already record
+  `created_by`, which could limit edits to the creator, with a separate
+  permission to edit everyone's.
 - **Artwork from sources** in the item picker and entry list. Needs an image
   proxy so the browser never talks to the source.
 - **Artist entries.** Artists are browse-only because `members()` doesn't

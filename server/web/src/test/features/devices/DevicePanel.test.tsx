@@ -86,7 +86,7 @@ test("a viewer sees the details and credential state, with no controls", async (
   expect(details.getByText("Kitchen")).toBeInTheDocument();
   expect(details.getByText("boop-kitchen")).toBeInTheDocument();
   expect(details.getByText("0.3.3")).toBeInTheDocument();
-  expect(details.getAllByRole("time")).toHaveLength(2);
+  expect(details.getAllByRole("time")).toHaveLength(1);
 
   const credentials = section("Credentials");
   expect(credentials.getAllByText("Set")).toHaveLength(2);

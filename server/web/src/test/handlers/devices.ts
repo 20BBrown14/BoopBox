@@ -3,6 +3,7 @@ import type { components } from "../../api/schema";
 import { sortRows } from "./sort";
 
 type Device = components["schemas"]["DeviceOut"];
+type DeviceStatus = components["schemas"]["DeviceStatusOut"];
 type DevicePage = components["schemas"]["DevicePage"];
 type DeviceCreate = components["schemas"]["DeviceCreate"];
 type DeviceCreated = components["schemas"]["DeviceCreated"];
@@ -36,11 +37,32 @@ export function deviceFixture(overrides: Partial<Device> = {}): Device {
   };
 }
 
+export function statusFixture(
+  overrides: Partial<DeviceStatus> = {},
+): DeviceStatus {
+  return {
+    online: true,
+    player: "playing",
+    volume: 0.4,
+    muted: false,
+    slug: "boop/zelda",
+    pos: 2,
+    battery: 81,
+    rssi: -63,
+    uptime: 5321,
+    commands: ["resume", "pause", "stop", "volume_up", "volume_down"],
+    reported_at: "2026-01-02T03:04:05.000Z",
+    ...overrides,
+  };
+}
+
 export interface DevicesStore {
   devices: Device[];
   /** Ids no longer listed but still taken, as deleted devices' are. */
   deletedIds: string[];
   secretsIssued: number;
+  /** "<id> <name>" per command accepted. */
+  commandsSent: string[];
 }
 
 export function createDevicesStore(devices: Device[] = []): DevicesStore {
@@ -48,6 +70,7 @@ export function createDevicesStore(devices: Device[] = []): DevicesStore {
     devices: devices.map((device) => ({ ...device })),
     deletedIds: [],
     secretsIssued: 0,
+    commandsSent: [],
   };
 }
 
@@ -166,6 +189,23 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
           );
         },
       ),
+    ),
+
+    http.post<IdParams, { name: string }>(
+      "*/api/devices/:id/commands",
+      async ({ params, request }) => {
+        const device = find(params.id);
+        if (!device) return notFound();
+        const { name } = await request.json();
+        if (!device.status?.online) {
+          return error(409, "device_offline", "the box is offline");
+        }
+        if (!device.status.commands.includes(name)) {
+          return error(409, "command_unsupported", "unsupported");
+        }
+        store.commandsSent.push(`${device.id} ${name}`);
+        return new HttpResponse(null, { status: 202 });
+      },
     ),
   ];
 }

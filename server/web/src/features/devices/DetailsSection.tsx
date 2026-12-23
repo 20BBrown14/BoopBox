@@ -35,9 +35,6 @@ export function DetailsSection({
             </Field>
           </>
         )}
-        <Field label={t("details.lastSeen")}>
-          <Timestamp value={device.last_seen_at} />
-        </Field>
         <Field label={t("details.firmware")}>
           {device.firmware_version ?? (
             <Text span={true} c="dimmed">

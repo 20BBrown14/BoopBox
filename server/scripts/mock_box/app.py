@@ -49,6 +49,8 @@ HELP = """Commands:
   finish [pos]       Send finished for the last play. Pos defaults to its own.
   version            Send a version report.
   report             Send a status report.
+  volume_up, up      Turn the volume up a step, like the box's button.
+  volume_down, down  Turn the volume down a step.
   stop               Stop the download and clear the queue.
   status             Show the mock's state.
   help               Show this.
@@ -557,6 +559,10 @@ class MockBox:
             await self.publish_version()
         elif name == "report":
             await self.publish_status()
+        elif name in ("volume_up", "up"):
+            await self.control("volume_up")
+        elif name in ("volume_down", "down"):
+            await self.control("volume_down")
         elif name == "stop":
             await self.stop()
         elif name == "status":
