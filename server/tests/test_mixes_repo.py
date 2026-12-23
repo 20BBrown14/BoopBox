@@ -324,7 +324,7 @@ async def test_device_count_counts_only_boxes_the_viewer_sees(services, db_path)
 async def test_access(services, owned):
     async with services.db.read() as conn:
         assert await mixes.get_access(conn, 4) == mixes.MixAccess(
-            owner_id=KID, public=True, all_devices=True
+            name="k-public", owner_id=KID, public=True, all_devices=True
         )
         assert await mixes.get_access(conn, 99) is None
 

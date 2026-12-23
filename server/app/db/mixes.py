@@ -86,6 +86,7 @@ class Entry:
 
 @dataclass(frozen=True)
 class MixAccess:
+    name: str
     owner_id: int
     public: bool
     all_devices: bool
@@ -353,12 +354,13 @@ async def get_access(conn: AsyncConnection, mix_id: int) -> MixAccess | None:
     m = mixes.c
     row = (
         await conn.execute(
-            select(m.owner_id, m.public, m.all_devices).where(m.id == mix_id)
+            select(m.name, m.owner_id, m.public, m.all_devices).where(m.id == mix_id)
         )
     ).first()
     if row is None:
         return None
     return MixAccess(
+        name=row.name,
         owner_id=row.owner_id,
         public=bool(row.public),
         all_devices=bool(row.all_devices),
@@ -718,6 +720,83 @@ async def hard_delete(conn: AsyncConnection, mix_id: int) -> bool:
     and lose the mix and entry ids."""
     result = await conn.execute(delete(mixes).where(mixes.c.id == mix_id))
     return result.rowcount > 0
+
+
+async def copy(
+    conn: AsyncConnection,
+    mix_id: int,
+    *,
+    slug: str,
+    name: str,
+    actor: int,
+    viewer: int | None,
+    now: str,
+) -> int:
+    """The new mix's id: `actor`'s, private, with the original's settings,
+    live entries and the listed boxes `viewer` can see. Raises `SlugTaken`."""
+    m, e = mixes.c, mix_entries.c
+    source = (
+        await conn.execute(
+            select(m.all_devices, m.play_order, m.play_type).where(m.id == mix_id)
+        )
+    ).first()
+    if source is None:
+        raise MixMissing()
+    try:
+        new_id = await conn.scalar(
+            insert(mixes)
+            .values(
+                slug=slug,
+                name=name,
+                owner_id=actor,
+                all_devices=source.all_devices,
+                play_order=source.play_order,
+                play_type=source.play_type,
+                created_at=now,
+                created_by=actor,
+                updated_at=now,
+                updated_by=actor,
+            )
+            .returning(m.id)
+        )
+    except IntegrityError as err:
+        if "UNIQUE constraint failed: mixes.slug" in str(err.orig):
+            raise SlugTaken() from err
+        raise
+    rows = await conn.execute(
+        select(e.source_id, e.item, e.kind, e.title, e.status, e.status_checked_at)
+        .where(e.mix_id == mix_id, e.deleted_at.is_(None))
+        .order_by(e.position, e.created_at, e.id)
+    )
+    entries = [
+        {
+            **row._mapping,
+            "mix_id": new_id,
+            "position": position,
+            "created_at": now,
+            "created_by": actor,
+            "updated_at": now,
+            "updated_by": actor,
+        }
+        for position, row in enumerate(rows)
+    ]
+    if entries:
+        await conn.execute(insert(mix_entries), entries)
+    visible, _ = await listed_devices(conn, mix_id, viewer)
+    if visible:
+        await conn.execute(
+            insert(mix_devices),
+            [
+                {
+                    "mix_id": new_id,
+                    "device_id": device_id,
+                    "created_at": now,
+                    "created_by": actor,
+                }
+                for device_id in visible
+            ],
+        )
+    return new_id
 
 
 async def set_owner(

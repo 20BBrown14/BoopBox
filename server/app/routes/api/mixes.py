@@ -44,6 +44,7 @@ ENTRIES_MAX = 999
 # Suffixed tries after the plain proposal. Six random characters make even one
 # collision unlikely, so running out means something else is wrong.
 SUFFIX_ATTEMPTS = 10
+DUPLICATE_SUFFIX = " copy"
 
 _require_edit = require_permission("mixes.edit")
 _sort = sort_params("MixSort", ["id", "name", "slug", "updated_at"])
@@ -468,6 +469,37 @@ async def write_tag(
         raise ApiError(ErrorCode.mqtt_unavailable) from None
     log.info("user %s sent write_tag for mix %s to %s", actor.id, mix_id, device.id)
     return Response(status_code=202)
+
+
+def _duplicate_name(name: str) -> str:
+    return f"{name[: NAME_MAX - len(DUPLICATE_SUFFIX)].rstrip()}{DUPLICATE_SUFFIX}"
+
+
+@router.post("/mixes/{mix_id}/copy", status_code=201)
+async def copy_mix(
+    request: Request,
+    mix_id: int,
+    actor: AuthUser = Depends(_require_edit),  # noqa: B008
+) -> MixDetail:
+    """A new private mix of the caller's with the original's settings, live
+    entries and the listed boxes the caller can see. A copy of the caller's own
+    mix, a duplicate, is named "{name} copy"; any other keeps its name. The
+    slug is proposed from the new name."""
+    async with request.app.state.db.write() as conn:
+        access = await _access(conn, actor, mix_id, edit=False)
+        own = access.owner_id == actor.id
+        name = _duplicate_name(access.name) if own else access.name
+        slug = await _free_slug(conn, propose_slug(name))
+        new_id = await mixes.copy(
+            conn,
+            mix_id,
+            slug=slug,
+            name=name,
+            actor=actor.id,
+            viewer=await _box_viewer(conn, actor),
+            now=timestamp(),
+        )
+        return await _detail(conn, actor, new_id)
 
 
 @router.put("/mixes/{mix_id}/owner")

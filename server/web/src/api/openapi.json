@@ -3196,6 +3196,46 @@
         "summary": "Check Mix"
       }
     },
+    "/api/mixes/{mix_id}/copy": {
+      "post": {
+        "description": "A new private mix of the caller's with the original's settings, live\nentries and the listed boxes the caller can see. A copy of the caller's own\nmix, a duplicate, is named \"{name} copy\"; any other keeps its name. The\nslug is proposed from the new name.",
+        "operationId": "copy_mix_api_mixes__mix_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mix_id",
+            "required": true,
+            "schema": {
+              "title": "Mix Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MixDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copy Mix"
+      }
+    },
     "/api/mixes/{mix_id}/owner": {
       "put": {
         "description": "Server owner only. The new owner is any live user who isn't disabled;\nthe box list and `public` stay as they are.",

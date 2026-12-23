@@ -15,8 +15,9 @@ owner select. See [mixes_design.md](../mixes_design.md#mix-drawer).
   `saveBody` in `draft.ts` sends the loaded `mix.public` back unchanged.
 - Boxes field: visible boxes only, and the hidden-box note.
 - Delete disabled with hidden boxes, with its hint.
-- Copy button with `mixes.edit`: opens the copy and focuses Write to tag with
-  the "Copied." message.
+- Copy button with `mixes.edit`, labeled **Duplicate** on your own mix and
+  **Copy** on anyone else's: opens the copy and focuses Write to tag with the
+  "Copied." or "Duplicated." message.
 - Owner section with a user select, server owner only.
 
 ## Tests

@@ -88,7 +88,7 @@ Who can do what:
 | See a public mix | yes | yes | yes |
 | Edit, check entries, set public | yes, with `mixes.edit` | yes | no, 403 |
 | Delete | yes, with `mixes.edit`, unless it's on boxes the owner can't see | yes | no, 403 |
-| Copy | yes, with `mixes.edit` | yes | public only, with `mixes.edit` |
+| Copy | Duplicate, with `mixes.edit` | yes | public only, with `mixes.edit` |
 | Write to tag | with `device.control` on the box | yes | public only, with `device.control` on the box |
 | Change owner | no | yes | no |
 
@@ -125,13 +125,17 @@ box or everywhere). The server owner sees every box.
 
 ## Copying
 
-`POST /api/mixes/{mix_id}/copy` makes a new mix:
+`POST /api/mixes/{mix_id}/copy` makes a new mix. On your own mix the UI calls
+it **Duplicate**, and on anyone else's **Copy**; the route is the same.
 
 - Owned by you, private.
-- The same name, `play_order` and `play_type`.
-- The live entries in order, with their titles and health.
+- Copying keeps the name. Duplicating names it "{name} copy", with the name
+  shortened so the whole fits in 100 characters.
+- The same `play_order` and `play_type`.
+- The live entries in order, with their titles and health, whatever their
+  source's state.
 - The same `all_devices`. With a list, only the boxes you can see.
-- A new slug proposed from the name, as for a new mix without a slug.
+- A new slug proposed from the new name, as for a new mix without a slug.
 - No playback progress.
 
 The copy has no link to the original. The UI opens the copy and offers Write to
@@ -236,9 +240,10 @@ Changes beyond the rename:
 - **Read-only** otherwise: the same sections without inputs, Save or the
   danger zone. The entries list has no reorder, remove or replace controls, and
   no Check entries.
-- **Copy** button in the drawer header, with `mixes.edit`. It creates the copy,
-  opens it, and shows "Copied. Write it to a tag to play it." with the Write to
-  tag control focused.
+- **Copy** button in the drawer header, with `mixes.edit`, labeled
+  **Duplicate** on your own mix. It creates the copy, opens it, and shows
+  "Copied. Write it to a tag to play it." ("Duplicated. …" for your own) with
+  the Write to tag control focused.
 - **Write to tag** as today, for anyone with `device.control` on a box.
 
 ### Tags

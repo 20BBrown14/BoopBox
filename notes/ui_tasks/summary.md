@@ -84,7 +84,7 @@ From [mixes_design.md](../mixes_design.md). Same task shape as above.
 | [x] | 38 | Rename mappings to mixes: server | 8 Mixes | — | L |
 | [x] | 39 | Rename mappings to mixes: UI | 8 | 38 | M |
 | [x] | 40 | Mix ownership, sharing and `tags.view`: server | 8 | 38 | L |
-| [ ] | 41 | Copying a mix: server | 8 | 40 | S |
+| [x] | 41 | Copying a mix: server | 8 | 40 | S |
 | [ ] | 42 | Mixes list for everyone | 8 | 39, 40 | M |
 | [ ] | 43 | Mix drawer: read-only, public, copy and owner | 8 | 41, 42 | M |
 | [ ] | 44 | Tags behind `tags.view` | 8 | 40 | S |
