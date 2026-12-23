@@ -56,10 +56,13 @@ export function EntriesSection({
   form,
   checking,
   onCheck,
+  readOnly = false,
 }: {
   form: UseFormReturnType<MixDraft>;
   checking: boolean;
   onCheck: () => void;
+  /** The list only: no reorder, remove, replace, add or check. */
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation("mixes");
   const entries = form.values.entries;
@@ -128,7 +131,9 @@ export function EntriesSection({
   return (
     <Section title={t("entries.title")} order={3}>
       {entries.length === 0 ? (
-        <Text c="dimmed">{t("entries.empty")}</Text>
+        <Text c="dimmed">
+          {readOnly ? t("entries.emptyReadOnly") : t("entries.empty")}
+        </Text>
       ) : (
         <ol className={classes.list}>
           {entries.map((entry, index) => {
@@ -169,57 +174,65 @@ export function EntriesSection({
                     <Badge color={HEALTH_COLORS[health]} variant="light">
                       {t(`entries.health.${health}`)}
                     </Badge>
-                    <Tooltip label={t("entries.moveUp")}>
-                      <ActionIcon
-                        ref={buttonRef(entry.key, "up")}
-                        variant="subtle"
-                        color="gray"
-                        aria-label={t("entries.moveUpLabel", { title: label })}
-                        disabled={index === 0}
-                        onClick={() => move(index, index - 1)}
-                      >
-                        <IconArrowUp size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                    <Tooltip label={t("entries.moveDown")}>
-                      <ActionIcon
-                        ref={buttonRef(entry.key, "down")}
-                        variant="subtle"
-                        color="gray"
-                        aria-label={t("entries.moveDownLabel", {
-                          title: label,
-                        })}
-                        disabled={index === entries.length - 1}
-                        onClick={() => move(index, index + 1)}
-                      >
-                        <IconArrowDown size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                    {entry.status === "missing" && entry.source_usable && (
-                      <Tooltip label={t("entries.replace")}>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          aria-label={t("entries.replaceLabel", {
-                            title: label,
-                          })}
-                          onClick={() => openPicker(entry)}
-                        >
-                          <IconReplace size={16} />
-                        </ActionIcon>
-                      </Tooltip>
+                    {!readOnly && (
+                      <>
+                        <Tooltip label={t("entries.moveUp")}>
+                          <ActionIcon
+                            ref={buttonRef(entry.key, "up")}
+                            variant="subtle"
+                            color="gray"
+                            aria-label={t("entries.moveUpLabel", {
+                              title: label,
+                            })}
+                            disabled={index === 0}
+                            onClick={() => move(index, index - 1)}
+                          >
+                            <IconArrowUp size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label={t("entries.moveDown")}>
+                          <ActionIcon
+                            ref={buttonRef(entry.key, "down")}
+                            variant="subtle"
+                            color="gray"
+                            aria-label={t("entries.moveDownLabel", {
+                              title: label,
+                            })}
+                            disabled={index === entries.length - 1}
+                            onClick={() => move(index, index + 1)}
+                          >
+                            <IconArrowDown size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                        {entry.status === "missing" && entry.source_usable && (
+                          <Tooltip label={t("entries.replace")}>
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label={t("entries.replaceLabel", {
+                                title: label,
+                              })}
+                              onClick={() => openPicker(entry)}
+                            >
+                              <IconReplace size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        )}
+                        <Tooltip label={t("entries.remove")}>
+                          <ActionIcon
+                            ref={buttonRef(entry.key, "remove")}
+                            variant="subtle"
+                            color="red"
+                            aria-label={t("entries.removeLabel", {
+                              title: label,
+                            })}
+                            onClick={() => remove(index)}
+                          >
+                            <IconTrash size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </>
                     )}
-                    <Tooltip label={t("entries.remove")}>
-                      <ActionIcon
-                        ref={buttonRef(entry.key, "remove")}
-                        variant="subtle"
-                        color="red"
-                        aria-label={t("entries.removeLabel", { title: label })}
-                        onClick={() => remove(index)}
-                      >
-                        <IconTrash size={16} />
-                      </ActionIcon>
-                    </Tooltip>
                   </Group>
                 </Group>
                 {rowErrors(form.errors, index).map(({ key, message }) => (
@@ -237,38 +250,42 @@ export function EntriesSection({
           {listError}
         </Text>
       )}
-      <Group>
-        <Button
-          variant="default"
-          leftSection={<IconPlus size={16} />}
-          onClick={() => openPicker(null)}
-        >
-          {t("entries.add")}
-        </Button>
-        <Tooltip label={checkBlocked} disabled={checkBlocked === null}>
-          {/* Disabled by data-disabled, not `disabled`, so it keeps focus
+      {!readOnly && (
+        <>
+          <Group>
+            <Button
+              variant="default"
+              leftSection={<IconPlus size={16} />}
+              onClick={() => openPicker(null)}
+            >
+              {t("entries.add")}
+            </Button>
+            <Tooltip label={checkBlocked} disabled={checkBlocked === null}>
+              {/* Disabled by data-disabled, not `disabled`, so it keeps focus
               and its tooltip. */}
-          <Button
-            ref={checkButton}
-            variant="default"
-            loading={checking}
-            data-disabled={checkBlocked !== null || undefined}
-            aria-disabled={checkBlocked !== null || undefined}
-            onClick={() => {
-              if (checkBlocked === null) onCheck();
-            }}
-          >
-            {t("entries.check")}
-          </Button>
-        </Tooltip>
-      </Group>
-      <ItemPicker
-        opened={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        entries={entries}
-        replacing={replacing}
-        onPick={pick}
-      />
+              <Button
+                ref={checkButton}
+                variant="default"
+                loading={checking}
+                data-disabled={checkBlocked !== null || undefined}
+                aria-disabled={checkBlocked !== null || undefined}
+                onClick={() => {
+                  if (checkBlocked === null) onCheck();
+                }}
+              >
+                {t("entries.check")}
+              </Button>
+            </Tooltip>
+          </Group>
+          <ItemPicker
+            opened={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            entries={entries}
+            replacing={replacing}
+            onPick={pick}
+          />
+        </>
+      )}
     </Section>
   );
 }

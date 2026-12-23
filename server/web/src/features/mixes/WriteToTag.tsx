@@ -1,6 +1,6 @@
 import { Button, Group, Select } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/ApiError";
 import { errorText } from "../../api/errorText";
@@ -14,13 +14,16 @@ const nameOf = (device: Device) => device.friendly_name ?? device.id;
 /**
  * Outside the draft: the slug can't change, so this works with unsaved
  * changes and never touches the form. Hidden without a box to send to.
+ * `focusOnShow` focuses the box select once it appears.
  */
 export function WriteToTag({
   mix,
   onGone,
+  focusOnShow = false,
 }: {
   mix: MixDetail;
   onGone: () => void;
+  focusOnShow?: boolean;
 }) {
   const { t } = useTranslation("mixes");
   const { t: tErrors } = useTranslation("errors");
@@ -29,6 +32,15 @@ export function WriteToTag({
   const write = useWriteTag(mix.id);
   const [chosen, setChosen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const focused = useRef(false);
+  const focusRef = useCallback(
+    (node: HTMLInputElement | null) => {
+      if (node === null || !focusOnShow || focused.current) return;
+      focused.current = true;
+      node.focus();
+    },
+    [focusOnShow],
+  );
 
   const boxes = (devices.data?.items ?? []).filter(
     (device) => !device.revoked && can("device.control", device.id),
@@ -67,6 +79,7 @@ export function WriteToTag({
   return (
     <Group align="flex-end" gap="xs" wrap="nowrap">
       <Select
+        ref={focusRef}
         label={t("writeTag.label")}
         description={t("writeTag.hint")}
         placeholder={t("writeTag.placeholder")}

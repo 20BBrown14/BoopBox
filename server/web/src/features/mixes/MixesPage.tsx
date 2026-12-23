@@ -218,6 +218,12 @@ export function MixesPage() {
       if (ok) void navigate({ search }, { replace: true, state: null });
     });
   }, [leaveEditor, navigate, search]);
+  // The copy just made, so its drawer focuses Write to tag.
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const openCopy = (id: number) => {
+    setCopiedId(id);
+    openMix(id);
+  };
 
   const data = mixes.isPlaceholderData ? undefined : mixes.data;
   if (data && data.items.length === 0 && data.total > 0 && list.page > 1) {
@@ -316,6 +322,8 @@ export function MixesPage() {
         mixId={openId}
         onClose={closeMix}
         onDirtyChange={onDirtyChange}
+        onCopied={openCopy}
+        copiedId={copiedId}
       />
     </Stack>
   );

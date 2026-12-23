@@ -1,4 +1,4 @@
-import { Button, Group } from "@mantine/core";
+import { Button, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { errorText } from "../../api/errorText";
@@ -38,17 +38,25 @@ export function MixDangerZone({
     });
   };
 
+  const blocked = !mix.all_devices && mix.hidden_device_count > 0;
+
   return (
     <Section title={t("danger.title")} order={3}>
-      <Group>
+      <Stack gap="xs" align="flex-start">
         <Button
           color="red"
           loading={remove.isPending}
+          disabled={blocked}
           onClick={() => void confirmDelete()}
         >
           {t("danger.delete")}
         </Button>
-      </Group>
+        {blocked && (
+          <Text size="sm" c="dimmed">
+            {t("danger.hiddenBoxes")}
+          </Text>
+        )}
+      </Stack>
     </Section>
   );
 }

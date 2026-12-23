@@ -86,7 +86,12 @@
     "saved": "Saved.",
     "conflict": "This mix changed since you opened it.",
     "reload": "Reload",
-    "gone": "This mix was deleted."
+    "gone": "This mix was deleted.",
+    "owner": "Owner",
+    "public": "Public",
+    "publicHint": "Other users can see and copy it.",
+    "yes": "Yes",
+    "no": "No"
   },
   "playOrderHint": {
     "random": "Shuffles the entries.",
@@ -102,11 +107,28 @@
     "some": "Only these boxes",
     "someHint": "With no boxes, the tag plays nowhere.",
     "pick": "Boxes",
-    "revoked": "{{name}} (revoked)"
+    "revoked": "{{name}} (revoked)",
+    "hidden_one": "Also plays on {{count}} box you can't see.",
+    "hidden_other": "Also plays on {{count}} boxes you can't see."
+  },
+  "owner": {
+    "title": "Owner",
+    "label": "Owner",
+    "change": "Change owner",
+    "changed": "Owner changed.",
+    "saveFirst": "Save your changes first."
+  },
+  "copy": {
+    "copy": "Copy",
+    "duplicate": "Duplicate",
+    "copied": "Copied. Write it to a tag to play it.",
+    "duplicated": "Duplicated. Write it to a tag to play it.",
+    "saveFirst": "Save your changes first."
   },
   "entries": {
     "title": "Entries",
     "empty": "This tag plays nothing until you add an entry.",
+    "emptyReadOnly": "This mix has no entries.",
     "deletedSource": "Deleted source",
     "kind": {
       "item": "Item",
@@ -172,6 +194,7 @@
     "delete": "Delete mix",
     "confirmDelete": "The slug stops working at once and can be used again.",
     "target": "{{name}} ({{slug}})",
-    "deleted": "Mix deleted."
+    "deleted": "Mix deleted.",
+    "hiddenBoxes": "It also plays on boxes you can't see."
   }
 }

@@ -10,6 +10,7 @@ export type DraftEntry = Omit<MixEntry, "id"> & {
 
 export interface MixDraft {
   name: string;
+  public: boolean;
   play_order: PlayOrder;
   play_type: PlayType;
   all_devices: boolean;
@@ -62,6 +63,7 @@ export function replaced(entry: DraftEntry, node: PickedNode): DraftEntry {
 export function draftOf(mix: MixDetail): MixDraft {
   return {
     name: mix.name,
+    public: mix.public,
     play_order: mix.play_order,
     play_type: mix.play_type,
     all_devices: mix.all_devices,
@@ -77,8 +79,7 @@ export function saveBody(mix: MixDetail, draft: MixDraft): MixSave {
   return {
     expected_updated_at: mix.updated_at,
     name: cleanText(draft.name),
-    // The editor has no Public switch yet, so it sends the stored value back.
-    public: mix.public,
+    public: draft.public,
     play_order: draft.play_order,
     play_type: draft.play_type,
     all_devices: draft.all_devices,

@@ -233,7 +233,7 @@ test("Check entries waits for unsaved changes to be saved", async () => {
   expect(button).toHaveAttribute("aria-disabled", "true");
   await user.hover(button);
   expect(
-    await screen.findByText("Save your changes first."),
+    await screen.findByRole("tooltip", { name: "Save your changes first." }),
   ).toBeInTheDocument();
   await user.click(button);
   expect(checks).toBe(0);

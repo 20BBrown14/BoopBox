@@ -114,6 +114,38 @@ export function useCheckMix(id: number) {
   });
 }
 
+/** Copy for someone else's mix, Duplicate for your own: the same request. */
+export function useCopyMix(id: number) {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateMixes();
+  return useMutation({
+    mutationFn: async () =>
+      bodyOf(await api.POST("/api/mixes/{mix_id}/copy", mixPath(id))),
+    onSuccess: (mix) => {
+      queryClient.setQueryData(queryKeys.mixes.detail(mix.id), mix);
+      return invalidate();
+    },
+  });
+}
+
+export function useSetMixOwner(id: number) {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateMixes();
+  return useMutation({
+    mutationFn: async (userId: number) =>
+      bodyOf(
+        await api.PUT("/api/mixes/{mix_id}/owner", {
+          ...mixPath(id),
+          body: { user_id: userId },
+        }),
+      ),
+    onSuccess: (mix) => {
+      queryClient.setQueryData(queryKeys.mixes.detail(id), mix);
+      return invalidate();
+    },
+  });
+}
+
 /** 202 means only that the command went out; the box doesn't answer. */
 export function useWriteTag(id: number) {
   return useMutation({

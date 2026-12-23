@@ -8,6 +8,7 @@ type MixPage = components["schemas"]["MixPage"];
 type MixCreate = components["schemas"]["MixCreate"];
 type MixSave = components["schemas"]["MixSave"];
 type WriteTagIn = components["schemas"]["WriteTagIn"];
+type MixOwnerIn = components["schemas"]["OwnerIn"];
 
 interface ErrorBody {
   code: string;
@@ -48,6 +49,10 @@ export interface MixesStore {
   nextId: number;
   /** Who `show` is relative to: the signed-in user's id. */
   userId: number;
+  /** Display names by user id, for copies and owner changes. */
+  people: Record<number, string>;
+  /** Ids of the mixes copied, in order. */
+  copies: number[];
   /** Device ids a save accepts; anything else is `device_ids.<i>`. */
   knownDevices: string[];
   /** What a check finds per item; items not listed are found. */
@@ -67,6 +72,8 @@ export function createMixesStore(
     mixes: mixes.map((mix) => ({ ...mix })),
     nextId: Math.max(0, ...mixes.map((mix) => mix.id)) + 1,
     userId: 1,
+    people: { 1: "Owner", 2: "Kid", 3: "Sam" },
+    copies: [],
     knownDevices,
     checkResults: {},
     sourceNames: {},
@@ -295,6 +302,59 @@ export function mixesHandlers(store: MixesStore = createMixesStore()) {
         if (!mix) return error(404, "not_found", "not found");
         store.mixes = store.mixes.filter((m) => m !== mix);
         return new HttpResponse(null, { status: 204 });
+      },
+    ),
+
+    http.post<IdParams, never, MixDetail | ErrorBody>(
+      "*/api/mixes/:id/copy",
+      ({ params }) => {
+        const mix = find(params.id);
+        if (!mix) return error(404, "not_found", "not found");
+        const own = mix.owner.id === store.userId;
+        const name = own ? `${mix.name} copy` : mix.name;
+        let slug = propose(name);
+        if (taken(slug)) slug = `${slug}-abc123`;
+        const now = new Date().toISOString();
+        const copy: MixDetail = {
+          ...mix,
+          id: store.nextId++,
+          name,
+          slug,
+          owner: { id: store.userId, display_name: store.people[store.userId] },
+          public: false,
+          can_edit: true,
+          hidden_device_count: 0,
+          entries: mix.entries.map((entry) => ({
+            ...entry,
+            id: store.nextEntryId++,
+          })),
+          created_at: now,
+          updated_at: now,
+        };
+        store.mixes.push(copy);
+        store.copies.push(mix.id);
+        return HttpResponse.json(copy, { status: 201 });
+      },
+    ),
+
+    http.put<IdParams, MixOwnerIn, MixDetail | ErrorBody>(
+      "*/api/mixes/:id/owner",
+      async ({ params, request }) => {
+        const mix = find(params.id);
+        if (!mix) return error(404, "not_found", "not found");
+        const { user_id: userId } = await request.json();
+        const name = store.people[userId];
+        if (name === undefined) {
+          return error(
+            422,
+            "invalid_request",
+            "is not an active user",
+            "user_id",
+          );
+        }
+        mix.owner = { id: userId, display_name: name };
+        mix.updated_at = new Date().toISOString();
+        return HttpResponse.json(mix);
       },
     ),
   ];

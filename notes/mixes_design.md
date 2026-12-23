@@ -238,16 +238,21 @@ Changes beyond the rename:
     can see and copy it."
   - the boxes field lists only boxes you can see, with "Also plays on N boxes
     you can't see." under it when there are any.
-  - for the server owner, an **Owner** select in its own section.
+  - for the server owner, an **Owner** section: a select of users who aren't
+    disabled, loaded when it opens, and a Change owner button. It's its own
+    request, outside the draft, and waits for unsaved changes with "Save your
+    changes first."
   - **Delete** is disabled while the mix plays on boxes you can't see, with
     the hint "It also plays on boxes you can't see."
-- **Read-only** otherwise: the same sections without inputs, Save or the
-  danger zone. The entries list has no reorder, remove or replace controls, and
-  no Check entries.
+- **Read-only** otherwise: the same sections with values as text (Name, Play
+  order, Play type, Public yes or no, the box names), and no Save, Discard or
+  danger zone. The entries list has no reorder, remove or replace controls,
+  and no Add or Check entries. Details names the owner when the mix isn't
+  yours.
 - **Copy** button in the drawer header, with `mixes.edit`, labeled
-  **Duplicate** on your own mix. It creates the copy, opens it, and shows
-  "Copied. Write it to a tag to play it." ("Duplicated. …" for your own) with
-  the Write to tag control focused.
+  **Duplicate** on your own mix. It waits for unsaved changes. It creates the
+  copy, opens it, and shows "Copied. Write it to a tag to play it."
+  ("Duplicated. …" for your own) with the Write to tag control focused.
 - **Write to tag** as today, for anyone with `device.control` on a box.
 
 ### Tags

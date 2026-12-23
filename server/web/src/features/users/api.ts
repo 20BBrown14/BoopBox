@@ -26,13 +26,15 @@ function useInvalidateUsers() {
   return () => queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
 }
 
-export function useUsers(query: UserListQuery) {
+/** `enabled: false` waits, as for a picker that hasn't been opened yet. */
+export function useUsers(query: UserListQuery, { enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.users.list(query),
     queryFn: async () =>
       bodyOf(await api.GET("/api/users", { params: { query } })),
     // Keeps the current page on screen while the next one loads.
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
