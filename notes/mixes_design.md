@@ -111,9 +111,10 @@ box or everywhere). The server owner sees every box.
 - **Reading.** The detail lists only the boxes you can see, plus
   `hidden_device_count` for the rest. The drawer says "Also plays on 1 box you
   can't see."
-- **Saving.** The body's `devices` is the set of visible boxes you want.
-  A box in it that you can't see is rejected on `devices`, and boxes already on
-  the mix that you can't see are kept.
+- **Saving.** The body's `device_ids` is the set of visible boxes you want.
+  A box in it that you can't see is rejected on `device_ids.N` with the same
+  "is not a box" as an unknown id, so the answer doesn't reveal it exists.
+  Boxes already on the mix that you can't see are kept.
 - **All boxes.** Anyone who can edit the mix can switch between all boxes and
   a chosen list. Switching to a list keeps the hidden boxes that were on it.
 - **Deleting.** A mix whose list has boxes you can't see
@@ -190,17 +191,21 @@ Changes beyond the rename:
   The existing search, sort and needs-attention filter apply. Results are
   ordered by id unless sorted.
 - **Items and detail** gain `owner` (`{id, display_name}`) and `public`. The
-  detail also gains `can_edit` and `hidden_device_count`.
+  detail also gains `can_edit` and `hidden_device_count`. `device_count`
+  counts only the boxes the caller can see.
 - `GET /api/mixes/{id}`: any logged-in user who can see it, else 404.
 - `POST /api/mixes`: `mixes.edit`. The creator is the owner.
-- `PUT /api/mixes/{id}`: the body gains `public`. The box rules above apply.
+- `PUT /api/mixes/{id}`: the body gains a required `public`. The box rules
+  above apply.
 - `DELETE` and `POST …/check`: owner with `mixes.edit`, or the server owner.
   `DELETE` is `mix_in_use` (409) while the mix lists boxes the caller can't
   see.
 - `POST /api/mixes/{id}/copy`: `mixes.edit` and can see it. Returns the new
   mix's detail, 201.
 - `PUT /api/mixes/{id}/owner`, body `{user_id}`: server owner only. A user who
-  isn't live and enabled is `invalid_request` on `user_id`.
+  isn't live and enabled is `invalid_request` on `user_id`. A change bumps
+  `updated_at`, as does moving a deleted user's mixes, so an editor open on
+  the old state gets a conflict.
 - `POST /api/mixes/{id}/write-tag`: can see it, and `device.control` on the
   box. No longer needs `mixes.edit`.
 - `GET /api/tags` and `GET /api/tags/{id}`: `tags.view` instead of

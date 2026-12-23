@@ -54,8 +54,8 @@ async def db(engine, db_path):
         INSERT INTO media_sources (id, type, name, name_key, base_url,
                                    created_at, updated_at)
             VALUES (1, 'jellyfin', 'Home', 'home', 'http://jf', '{T}', '{T}');
-        INSERT INTO mixes (id, slug, name, created_at, updated_at)
-            VALUES (1, 'boop/zelda', 'Zelda', '{T}', '{T}');
+        INSERT INTO mixes (id, slug, name, owner_id, created_at, updated_at)
+            VALUES (1, 'boop/zelda', 'Zelda', 1, '{T}', '{T}');
         """
     )
     try:
@@ -258,14 +258,16 @@ REJECTED = {
     ),
     "short token hash": "UPDATE devices SET device_token_hash = 'abc'",
     "uppercase slug": (
-        "INSERT INTO mixes (slug, name, created_at, updated_at) "
-        f"VALUES ('Boop/X', 'X', '{T}', '{T}')"
+        "INSERT INTO mixes (slug, name, owner_id, created_at, updated_at) "
+        f"VALUES ('Boop/X', 'X', 1, '{T}', '{T}')"
     ),
     "duplicate slug": (
-        "INSERT INTO mixes (slug, name, created_at, updated_at) "
-        f"VALUES ('boop/zelda', 'X', '{T}', '{T}')"
+        "INSERT INTO mixes (slug, name, owner_id, created_at, updated_at) "
+        f"VALUES ('boop/zelda', 'X', 1, '{T}', '{T}')"
     ),
     "bad play_type": "UPDATE mixes SET play_type = 'shuffle'",
+    "public not a flag": "UPDATE mixes SET public = 2",
+    "unknown mix owner": "UPDATE mixes SET owner_id = 99",
     "lowercase tag uid": (
         "INSERT INTO tags (uid, first_seen_at, first_seen_device_id, first_slug, "
         "last_seen_at, last_seen_device_id, last_slug) "

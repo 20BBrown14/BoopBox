@@ -256,15 +256,18 @@ export interface paths {
         };
         /**
          * List Mixes
-         * @description `needs_attention` keeps mixes with nothing to play, or with missing
-         *     or unusable entries. `search` matches the name or the slug.
+         * @description `show` is `mine`, `shared` (other users' public mixes) or `all`, which
+         *     is the server owner's only. `needs_attention` keeps mixes with nothing to
+         *     play, or with missing or unusable entries. `search` matches the name or
+         *     the slug.
          */
         get: operations["list_mixes_api_mixes_get"];
         put?: never;
         /**
          * Create Mix
-         * @description A new mix applies to every box and has no entries. A given slug
-         *     that's taken is a conflict; a proposed one gets a random suffix instead.
+         * @description A new mix is the caller's, private, applies to every box and has no
+         *     entries. A given slug that's taken is a conflict; a proposed one gets a
+         *     random suffix instead.
          */
         post: operations["create_mix_api_mixes_post"];
         delete?: never;
@@ -292,6 +295,8 @@ export interface paths {
         /**
          * Delete Mix
          * @description A hard delete: the slug stops resolving at once and is free again.
+         *     Refused while the mix's box list has boxes the caller can't see, since
+         *     those boxes would stop playing the tag.
          */
         delete: operations["delete_mix_api_mixes__mix_id__delete"];
         options?: never;
@@ -320,6 +325,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mixes/{mix_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Owner
+         * @description Server owner only. The new owner is any live user who isn't disabled;
+         *     the box list and `public` stay as they are.
+         */
+        put: operations["set_owner_api_mixes__mix_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mixes/{mix_id}/write-tag": {
         parameters: {
             query?: never;
@@ -332,7 +358,8 @@ export interface paths {
         /**
          * Write Tag
          * @description Sends the box `write_tag` with the slug. 202 means only that it was
-         *     sent; the box doesn't report back.
+         *     sent; the box doesn't report back. Any mix the caller can see may be
+         *     written.
          */
         post: operations["write_tag_api_mixes__mix_id__write_tag_post"];
         delete?: never;
@@ -957,7 +984,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict" | "mqtt_unavailable" | "device_offline" | "command_unsupported";
+        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict" | "mqtt_unavailable" | "device_offline" | "command_unsupported" | "mix_in_use";
         /** GrantableDeviceOut */
         GrantableDeviceOut: {
             /** Friendly Name */
@@ -1042,6 +1069,8 @@ export interface components {
         MixDetail: {
             /** All Devices */
             all_devices: boolean;
+            /** Can Edit */
+            can_edit: boolean;
             /** Created At */
             created_at: string;
             /** Device Count */
@@ -1052,12 +1081,15 @@ export interface components {
             entries: components["schemas"]["EntryOut"][];
             /** Entry Count */
             entry_count: number;
+            /** Hidden Device Count */
+            hidden_device_count: number;
             /** Id */
             id: number;
             /** Missing Count */
             missing_count: number;
             /** Name */
             name: string;
+            owner: components["schemas"]["MixOwner"];
             /**
              * Play Order
              * @enum {string}
@@ -1068,6 +1100,8 @@ export interface components {
              * @enum {string}
              */
             play_type: "one" | "all" | "all_repeat";
+            /** Public */
+            public: boolean;
             /** Slug */
             slug: string;
             /** Unusable Count */
@@ -1089,6 +1123,7 @@ export interface components {
             missing_count: number;
             /** Name */
             name: string;
+            owner: components["schemas"]["MixOwner"];
             /**
              * Play Order
              * @enum {string}
@@ -1099,12 +1134,21 @@ export interface components {
              * @enum {string}
              */
             play_type: "one" | "all" | "all_repeat";
+            /** Public */
+            public: boolean;
             /** Slug */
             slug: string;
             /** Unusable Count */
             unusable_count: number;
             /** Updated At */
             updated_at: string;
+        };
+        /** MixOwner */
+        MixOwner: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
         };
         /** MixPage */
         MixPage: {
@@ -1139,6 +1183,8 @@ export interface components {
              * @enum {string}
              */
             play_type: "one" | "all" | "all_repeat";
+            /** Public */
+            public: boolean;
         };
         /**
          * MixSort
@@ -1149,6 +1195,11 @@ export interface components {
         OtaUpdateRequest: {
             /** Device Id */
             device_id?: string | null;
+        };
+        /** OwnerIn */
+        OwnerIn: {
+            /** User Id */
+            user_id: number;
         };
         /** PasswordChangeRequest */
         PasswordChangeRequest: {
@@ -2009,6 +2060,7 @@ export interface operations {
     list_mixes_api_mixes_get: {
         parameters: {
             query?: {
+                show?: "mine" | "shared" | "all";
                 search?: string | null;
                 needs_attention?: boolean;
                 limit?: number;
@@ -2180,6 +2232,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_owner_api_mixes__mix_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

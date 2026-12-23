@@ -29,6 +29,8 @@ class ErrorCode(StrEnum):
     device_offline = "device_offline"
     # The box's firmware doesn't list the command.
     command_unsupported = "command_unsupported"
+    # The mix also plays on boxes the caller can't see, so they can't delete it.
+    mix_in_use = "mix_in_use"
 
 
 # HTTP-surfaced codes only. unknown_tag and unsupported_version are MQTT-only and
@@ -45,6 +47,7 @@ HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.mqtt_unavailable: 503,
     ErrorCode.device_offline: 409,
     ErrorCode.command_unsupported: 409,
+    ErrorCode.mix_in_use: 409,
 }
 
 
@@ -71,6 +74,7 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.mqtt_unavailable: "the server isn't connected to the MQTT broker",
     ErrorCode.device_offline: "the box is offline",
     ErrorCode.command_unsupported: "the box doesn't support that command",
+    ErrorCode.mix_in_use: "the mix also plays on boxes you can't see",
 }
 
 

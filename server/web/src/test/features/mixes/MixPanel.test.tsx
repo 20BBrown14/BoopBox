@@ -142,6 +142,7 @@ test("Save sends the whole draft against the copy it started from", async () => 
     {
       expected_updated_at: T,
       name: "Zelda Songs",
+      public: false,
       play_order: "sequential",
       play_type: "all_repeat",
       all_devices: true,

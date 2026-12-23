@@ -4,7 +4,17 @@ import pytest
 
 from app.db import mixes
 from app.db.sorting import Sort
-from tests.conftest import T, add_device, add_entry, add_mix, add_source, run_sql
+from tests.conftest import (
+    T,
+    add_device,
+    add_entry,
+    add_mix,
+    add_source,
+    add_user,
+    grant_device,
+    query,
+    run_sql,
+)
 
 LIVE, DISABLED, GONE = 1, 2, 3
 LATER = "2026-11-14T09:30:00.000Z"
@@ -18,10 +28,15 @@ def db_path(env, services):
     return env.db_path
 
 
-async def _page(services, *, limit=100, offset=0, sort=None, **filters):
+async def _page(services, *, limit=100, offset=0, sort=None, viewer=None, **filters):
     async with services.db.read() as conn:
         page = await mixes.list_mixes(
-            conn, sort=sort or Sort(), limit=limit, offset=offset, **filters
+            conn,
+            sort=sort or Sort(),
+            viewer=viewer,
+            limit=limit,
+            offset=offset,
+            **filters,
         )
         return page, await mixes.count_mixes(conn, **filters)
 
@@ -31,9 +46,9 @@ async def _ids(services, **kw):
     return [m.id for m in page], total
 
 
-async def _detail(services, mix_id):
+async def _detail(services, mix_id, viewer=None):
     async with services.db.read() as conn:
-        return await mixes.get_detail(conn, mix_id)
+        return await mixes.get_detail(conn, mix_id, viewer)
 
 
 async def test_summary_counts(services, db_path):
@@ -63,6 +78,9 @@ async def test_summary_counts(services, db_path):
             id=1,
             slug="zelda",
             name="Zelda",
+            owner_id=1,
+            owner_name="owner",
+            public=False,
             all_devices=False,
             device_count=2,
             play_order="random",
@@ -76,6 +94,9 @@ async def test_summary_counts(services, db_path):
             id=2,
             slug="empty",
             name="empty",
+            owner_id=1,
+            owner_name="owner",
+            public=False,
             all_devices=True,
             device_count=0,
             play_order="random",
@@ -217,6 +238,7 @@ async def test_detail(services, db_path):
         2,
     )
     assert detail.device_ids == ("box-a", "box-b")
+    assert detail.hidden_device_count == 0
     assert [e.id for e in detail.entries] == [9, 12, 11, 10]
     by_id = {e.id: e for e in detail.entries}
     assert by_id[10] == mixes.EntryDetail(
@@ -247,3 +269,85 @@ async def test_detail_of_empty_mix(services, db_path):
 
 async def test_detail_of_unknown_mix(services, db_path):
     assert await _detail(services, 99) is None
+
+
+# Owners and visibility
+
+KID, SAM = 2, 3
+
+
+@pytest.fixture
+def owned(db_path):
+    """Mixes 1-2 are the server owner's, 3-4 Kid's, 5 Sam's. 2, 4 and 5 are
+    public."""
+    add_user(db_path, KID, "Kid")
+    add_user(db_path, SAM, "Sam")
+    add_mix(db_path, 1, "o-private")
+    add_mix(db_path, 2, "o-public", public=True)
+    add_mix(db_path, 3, "k-private", owner_id=KID)
+    add_mix(db_path, 4, "k-public", owner_id=KID, public=True)
+    add_mix(db_path, 5, "s-public", owner_id=SAM, public=True)
+    return db_path
+
+
+@pytest.mark.parametrize(
+    "show, expected",
+    [("mine", [3, 4]), ("shared", [2, 5]), ("all", [1, 2, 3, 4, 5])],
+)
+async def test_show(services, owned, show, expected):
+    assert await _ids(services, show=show, user_id=KID) == (expected, len(expected))
+
+
+async def test_items_name_their_owner(services, owned):
+    page, _ = await _page(services, show="mine", user_id=KID)
+
+    assert [(m.owner_id, m.owner_name, m.public) for m in page] == [
+        (KID, "Kid", False),
+        (KID, "Kid", True),
+    ]
+
+
+async def test_device_count_counts_only_boxes_the_viewer_sees(services, db_path):
+    add_user(db_path, KID, "Kid")
+    add_device(db_path, "box-a")
+    add_device(db_path, "box-b")
+    add_mix(db_path, 1, "zelda", all_devices=False, devices=("box-a", "box-b"))
+    grant_device(db_path, KID, "box-a")
+
+    page, _ = await _page(services, viewer=KID)
+    detail = await _detail(services, 1, viewer=KID)
+
+    assert page[0].device_count == detail.device_count == 1
+    assert (detail.device_ids, detail.hidden_device_count) == (("box-a",), 1)
+
+
+async def test_access(services, owned):
+    async with services.db.read() as conn:
+        assert await mixes.get_access(conn, 4) == mixes.MixAccess(
+            owner_id=KID, public=True, all_devices=True
+        )
+        assert await mixes.get_access(conn, 99) is None
+
+
+async def test_set_owner(services, owned):
+    async with services.db.write() as conn:
+        assert await mixes.set_owner(conn, 3, SAM, 1, LATER) is True
+    async with services.db.write() as conn:
+        assert await mixes.set_owner(conn, 3, SAM, 1, T) is False
+
+    assert query(
+        owned, "SELECT owner_id, updated_at, updated_by FROM mixes WHERE id = 3"
+    ) == [(SAM, LATER, 1)]
+
+
+async def test_hand_over(services, owned):
+    async with services.db.write() as conn:
+        await mixes.hand_over(conn, KID, 1, 1, LATER)
+
+    assert query(owned, "SELECT id, owner_id, updated_at FROM mixes ORDER BY id") == [
+        (1, 1, T),
+        (2, 1, T),
+        (3, 1, LATER),
+        (4, 1, LATER),
+        (5, SAM, T),
+    ]

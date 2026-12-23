@@ -172,12 +172,25 @@ def add_mix(
     devices: tuple[str, ...] = (),
     name: str | None = None,
     updated_at: str = T,
+    owner_id: int = 1,
+    public: bool = False,
 ) -> None:
+    """User 1 is the server owner the app creates at startup."""
     run_sql(
         db_path,
-        "INSERT INTO mixes (id, slug, name, all_devices, play_order, created_at, "
-        "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (mix_id, slug, name or slug, int(all_devices), play_order, T, updated_at),
+        "INSERT INTO mixes (id, slug, name, owner_id, public, all_devices, "
+        "play_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            mix_id,
+            slug,
+            name or slug,
+            owner_id,
+            int(public),
+            int(all_devices),
+            play_order,
+            T,
+            updated_at,
+        ),
     )
     for device_id in devices:
         run_sql(
@@ -374,6 +387,17 @@ def member_headers(client, *permissions: str) -> dict[str, str]:
     r = login(client, MEMBER, MEMBER_PASSWORD)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def grant_device(
+    db_path: str, user_id: int, device_id: str, permission: str = "device.view"
+) -> None:
+    run_sql(
+        db_path,
+        "INSERT INTO user_device_permissions (user_id, device_id, permission_id, "
+        "granted_at) VALUES (?, ?, ?, ?)",
+        (user_id, device_id, permission, T),
+    )
 
 
 class StubSources:

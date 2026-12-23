@@ -56,6 +56,7 @@ def _body(detail, **overrides):
     body = {
         "expected_updated_at": detail["updated_at"],
         "name": detail["name"],
+        "public": detail["public"],
         "play_order": detail["play_order"],
         "play_type": detail["play_type"],
         "all_devices": detail["all_devices"],
@@ -97,14 +98,14 @@ def test_requires_login(client, method, path):
         ("post", "/api/mixes/1/write-tag", {"device_id": "box-a"}),
     ],
 )
-def test_sources_manage_and_device_control_are_not_enough(client, method, path, body):
+def test_another_users_private_mix_is_not_found(client, method, path, body):
     add_mix(client.db_path, 1, "zelda")
     add_device(client.db_path, "box-a")
-    headers = member_headers(client, "sources.manage", "device.control")
+    headers = member_headers(client, "mixes.edit", "device.control")
     if method == "put":
         body = _body(_get(client, owner_headers(client)))
     r = client.request(method.upper(), path, json=body, headers=headers)
-    _assert_error(r, 403, "forbidden")
+    _assert_error(r, 404, "not_found")
 
 
 # Save
@@ -172,11 +173,14 @@ def test_save_of_unknown_mix(client, owner):
     _assert_error(_put(client, owner, body, mix_id=9), 404, "not_found")
 
 
-def test_mixes_edit_may_save(client, owner):
+def test_mixes_edit_may_save_their_own(client, owner):
     headers = member_headers(client, "mixes.edit")
-    r = _put(client, headers, _body(_get(client, owner), name="Member"))
+    add_mix(client.db_path, 2, "mine", owner_id=MEMBER_ID)
+    r = _put(client, headers, _body(_get(client, headers, 2), name="Member"), 2)
     assert r.status_code == 200, r.text
-    assert query(client.db_path, "SELECT updated_by FROM mixes") == [(MEMBER_ID,)]
+    assert query(client.db_path, "SELECT updated_by FROM mixes WHERE id = 2") == [
+        (MEMBER_ID,)
+    ]
 
 
 def _entry(**fields):
@@ -474,7 +478,7 @@ class _StubMqtt:
 def mqtt(client):
     stub = _StubMqtt()
     client.app.state.mqtt = stub
-    add_mix(client.db_path, 1, "boop/zelda")
+    add_mix(client.db_path, 1, "boop/zelda", public=True)
     add_device(client.db_path, "box-a")
     add_device(client.db_path, "box-b")
     add_device(client.db_path, "box-revoked", revoked=True)
@@ -507,13 +511,13 @@ def test_write_tag_sends_the_slug(client, mqtt):
 
 
 def test_write_tag_with_global_control(client, mqtt):
-    headers = member_headers(client, "mixes.edit", "device.control")
+    headers = member_headers(client, "device.control")
     assert _write(client, headers).status_code == 202
     assert mqtt.sent == [("box-a", "boop/zelda")]
 
 
 def test_write_tag_with_control_of_that_box(client, mqtt):
-    headers = member_headers(client, "mixes.edit")
+    headers = member_headers(client)
     _grant_device(client, "box-a")
     assert _write(client, headers).status_code == 202
     _assert_error(_write(client, headers, device_id="box-b"), 403, "forbidden")
@@ -521,14 +525,14 @@ def test_write_tag_with_control_of_that_box(client, mqtt):
 
 
 def test_write_tag_needs_control_not_view(client, mqtt):
-    headers = member_headers(client, "mixes.edit")
+    headers = member_headers(client)
     _grant_device(client, "box-a", "device.view")
     _assert_error(_write(client, headers), 403, "forbidden")
     assert mqtt.sent == []
 
 
 def test_unknown_box_is_forbidden_without_global_control(client, mqtt):
-    headers = member_headers(client, "mixes.edit")
+    headers = member_headers(client)
     _grant_device(client, "box-a")
     _assert_error(_write(client, headers, device_id="nope"), 403, "forbidden")
 

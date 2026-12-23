@@ -14,6 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.db import mixes
 from app.db.sorting import Sort, apply_sort
 from app.db.tables import auth_history, auth_identities, invites, users
 
@@ -429,7 +430,8 @@ async def delete_user(
 ) -> None:
     """Soft delete by hand, since ON DELETE CASCADE only fires on a real delete.
     The identity row stays, so a local username remains reserved. Grants stay
-    too; the permission check ignores deleted users."""
+    too; the permission check ignores deleted users. Their mixes go to the
+    server owner."""
     await conn.execute(
         update(users)
         .where(users.c.id == user_id, users.c.deleted_at.is_(None))
@@ -449,6 +451,8 @@ async def delete_user(
         .where(inv.user_id == user_id, inv.used_at.is_(None), inv.deleted_at.is_(None))
         .values(deleted_at=now, deleted_by=actor)
     )
+    owner = await conn.scalar(select(users.c.id).where(users.c.is_owner == 1))
+    await mixes.hand_over(conn, user_id, owner, actor, now)
 
 
 async def set_last_login(conn: AsyncConnection, user_id: int, now: str) -> None:

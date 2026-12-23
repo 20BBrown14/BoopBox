@@ -9,6 +9,7 @@
   "mqtt_unavailable": "The server isn't connected to the MQTT broker, so it can't reach the box.",
   "device_offline": "The box is offline.",
   "command_unsupported": "The box's firmware doesn't support that command.",
+  "mix_in_use": "It also plays on boxes you can't see.",
   "network": "Can't reach the server. Check your connection and try again.",
   "unknown": "Something went wrong. Try again.",
   "notify": {

@@ -13,6 +13,7 @@ from tests.conftest import (
     add_mix,
     add_source,
     add_user,
+    grant_device,
     query,
     run_sql,
 )
@@ -91,9 +92,9 @@ def _box_rows(db_path, mix_id=1) -> list[str]:
     return [row[0] for row in rows]
 
 
-async def _detail(services, mix_id=1):
+async def _detail(services, mix_id=1, viewer=None):
     async with services.db.read() as conn:
-        return await mixes.get_detail(conn, mix_id)
+        return await mixes.get_detail(conn, mix_id, viewer)
 
 
 def _kept(detail) -> list[EntryDraft]:
@@ -107,6 +108,7 @@ def _draft(detail, **overrides) -> MixDraft:
     base = {
         "expected_updated_at": detail.updated_at,
         "name": detail.name,
+        "public": detail.public,
         "play_order": detail.play_order,
         "play_type": detail.play_type,
         "all_devices": detail.all_devices,
@@ -119,15 +121,14 @@ def _draft(detail, **overrides) -> MixDraft:
     return MixDraft(**{**base, **overrides})
 
 
-async def _save(services, draft, mix_id=1) -> bool:
+async def _save(services, draft, mix_id=1, viewer=None) -> bool:
     async with services.db.write() as conn:
-        return await mixes.save(conn, mix_id, draft, ADMIN, NOW)
+        return await mixes.save(conn, mix_id, draft, ADMIN, NOW, viewer=viewer)
 
 
-async def _save_with(services, mix_id=1, **overrides) -> bool:
-    return await _save(
-        services, _draft(await _detail(services, mix_id), **overrides), mix_id
-    )
+async def _save_with(services, mix_id=1, viewer=None, **overrides) -> bool:
+    detail = await _detail(services, mix_id, viewer)
+    return await _save(services, _draft(detail, **overrides), mix_id, viewer)
 
 
 def _new(item, source_id=LIVE, kind="item", title=None) -> EntryDraft:
@@ -155,6 +156,14 @@ async def test_name_change_bumps_the_mix_only(services, db_path):
 
     assert _mix_row(db_path) == ("Zelda Songs", "random", "one", 0, NOW, ADMIN)
     assert _entry_rows(db_path) == entries_before
+    assert _progress_boxes(db_path) == ["box-a", "box-b"]
+
+
+async def test_public_change_bumps_the_mix_and_keeps_progress(services, db_path):
+    assert await _save_with(services, public=True) is True
+
+    assert query(db_path, "SELECT public FROM mixes WHERE id = 1") == [(1,)]
+    assert _mix_row(db_path)[4:] == (NOW, ADMIN)
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
 
@@ -577,3 +586,53 @@ async def test_rows_for_deleted_boxes_go_quietly(services, db_path):
 
     assert _box_rows(db_path) == ["box-a", "box-b"]
     assert _mix_row(db_path)[4] == T
+
+
+# Boxes the editor can't see
+
+
+@pytest.fixture
+def sees_a_and_c(db_path):
+    """ADMIN sees box-a and box-c, so box-b on mix 1 is hidden from them."""
+    grant_device(db_path, ADMIN, "box-a")
+    grant_device(db_path, ADMIN, "box-c")
+
+
+async def test_detail_splits_visible_and_hidden_boxes(services, sees_a_and_c):
+    detail = await _detail(services, viewer=ADMIN)
+
+    assert (detail.device_ids, detail.hidden_device_count) == (("box-a",), 1)
+    assert detail.device_count == 1
+
+
+async def test_hidden_boxes_stay_through_a_round_trip(services, db_path, sees_a_and_c):
+    assert await _save_with(services, viewer=ADMIN) is False
+
+    assert _box_rows(db_path) == ["box-a", "box-b"]
+
+
+async def test_hidden_boxes_stay_when_visible_ones_change(
+    services, db_path, sees_a_and_c
+):
+    assert await _save_with(services, viewer=ADMIN, device_ids=["box-c"]) is True
+
+    assert _box_rows(db_path) == ["box-b", "box-c"]
+    assert _progress_boxes(db_path) == ["box-b"]
+
+
+async def test_hidden_boxes_stay_when_the_list_is_emptied(
+    services, db_path, sees_a_and_c
+):
+    assert await _save_with(services, viewer=ADMIN, device_ids=[]) is True
+
+    assert _box_rows(db_path) == ["box-b"]
+
+
+async def test_a_box_the_editor_cant_see_is_not_a_box(services, db_path, sees_a_and_c):
+    draft = _draft(await _detail(services, viewer=ADMIN), device_ids=["box-b"])
+
+    with pytest.raises(mixes.DeviceProblem) as caught:
+        await _save(services, draft, viewer=ADMIN)
+
+    assert (caught.value.index, caught.value.message) == (0, "is not a box")
+    assert _box_rows(db_path) == ["box-a", "box-b"]

@@ -1,12 +1,12 @@
 import {
   type Icon,
   IconDeviceSpeaker,
-  IconLink,
   IconNfc,
   IconServer,
   IconSettings,
   IconUserCircle,
   IconUsers,
+  IconVinyl,
 } from "@tabler/icons-react";
 import type { Permission } from "../features/auth/can";
 
@@ -30,7 +30,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     path: "/mixes",
     label: "nav.mixes",
-    icon: IconLink,
+    icon: IconVinyl,
     permission: "mixes.edit",
   },
   {

@@ -21,6 +21,8 @@ SUMMARY_FIELDS = {
     "id",
     "slug",
     "name",
+    "owner",
+    "public",
     "all_devices",
     "device_count",
     "play_order",
@@ -30,7 +32,14 @@ SUMMARY_FIELDS = {
     "unusable_count",
     "updated_at",
 }
-DETAIL_FIELDS = SUMMARY_FIELDS | {"device_ids", "entries", "created_at"}
+DETAIL_FIELDS = SUMMARY_FIELDS | {
+    "device_ids",
+    "hidden_device_count",
+    "entries",
+    "created_at",
+    "can_edit",
+}
+SERVER_OWNER = {"id": 1, "display_name": "owner"}
 ENTRY_FIELDS = {
     "id",
     "source_id",
@@ -70,18 +79,9 @@ def test_requires_login(client, method, path):
     assert client.request(method.upper(), path).status_code == 401
 
 
-@pytest.mark.parametrize(
-    ("method", "path", "body"),
-    [
-        ("get", "/api/mixes", None),
-        ("get", "/api/mixes/1", None),
-        ("post", "/api/mixes", {"name": "Zelda"}),
-    ],
-)
-def test_sources_manage_is_not_enough(client, method, path, body):
-    add_mix(client.db_path, 1, "zelda")
+def test_sources_manage_may_not_create(client):
     headers = member_headers(client, "sources.manage")
-    r = client.request(method.upper(), path, json=body, headers=headers)
+    r = client.post("/api/mixes", json={"name": "Zelda"}, headers=headers)
     _assert_error(r, 403, "forbidden")
 
 
@@ -90,13 +90,14 @@ def test_mixes_edit_may_list_read_and_create(client):
     r = _create(client, headers)
     assert r.status_code == 201, r.text
     mix_id = r.json()["id"]
+    assert r.json()["owner"] == {"id": MEMBER_ID, "display_name": "Member"}
     assert _ids(client.get("/api/mixes", headers=headers)) == [mix_id]
     assert client.get(f"/api/mixes/{mix_id}", headers=headers).status_code == 200
     assert query(
         client.db_path,
-        "SELECT created_by, updated_by FROM mixes WHERE id = ?",
+        "SELECT owner_id, public, created_by, updated_by FROM mixes WHERE id = ?",
         (mix_id,),
-    ) == [(MEMBER_ID, MEMBER_ID)]
+    ) == [(MEMBER_ID, 0, MEMBER_ID, MEMBER_ID)]
 
 
 # List
@@ -127,6 +128,8 @@ def test_list_shape(client, owner):
         "id": 1,
         "slug": "zelda",
         "name": "Zelda",
+        "owner": SERVER_OWNER,
+        "public": False,
         "all_devices": False,
         "device_count": 0,
         "play_order": "random",
@@ -212,6 +215,7 @@ def test_detail(client, owner):
     body = r.json()
     assert set(body) == DETAIL_FIELDS
     assert body["device_ids"] == ["box-a", "box-b"]
+    assert (body["hidden_device_count"], body["can_edit"]) == (0, True)
     assert body["created_at"] == T
     assert [set(e) for e in body["entries"]] == [ENTRY_FIELDS, ENTRY_FIELDS]
     assert body["entries"] == [
@@ -257,6 +261,8 @@ def test_create(client, owner):
         "id": 0,
         "slug": "zelda-songs",
         "name": "Zelda Songs",
+        "owner": SERVER_OWNER,
+        "public": False,
         "all_devices": True,
         "device_count": 0,
         "play_order": "random",
@@ -265,9 +271,11 @@ def test_create(client, owner):
         "missing_count": 0,
         "unusable_count": 0,
         "device_ids": [],
+        "hidden_device_count": 0,
         "entries": [],
         "created_at": "",
         "updated_at": "",
+        "can_edit": True,
     }
     assert body["created_at"] == body["updated_at"]
     assert client.get(f"/api/mixes/{body['id']}", headers=owner).json() == body

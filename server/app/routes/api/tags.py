@@ -1,6 +1,6 @@
 """Tag routes, for setting up mixes from tags boxes have read. Both need
-`mixes.edit`. Device ids come without names; the UI names the boxes the
-user can see."""
+`tags.view`. A tag names its mix whoever owns it. Device ids come without
+names; the UI names the boxes the user can see."""
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
@@ -14,7 +14,7 @@ from app.mixes import normalize_slug, slug_problem
 from app.routes.api.pagination import Page, PageParams, page_params
 from app.routes.api.sorting import sort_params
 
-_require_edit = require_permission("mixes.edit")
+_require_view = require_permission("tags.view")
 _sort = sort_params("TagSort", ["id", "first_seen_at", "last_seen_at", "last_slug"])
 
 router = APIRouter()
@@ -62,7 +62,7 @@ def _out(row: TagRow) -> TagOut:
     )
 
 
-@router.get("/tags", dependencies=[Depends(_require_edit)])
+@router.get("/tags", dependencies=[Depends(_require_view)])
 async def list_tags(
     request: Request,
     page: PageParams = Depends(page_params),  # noqa: B008
@@ -83,7 +83,7 @@ async def list_tags(
     )
 
 
-@router.get("/tags/{tag_id}", dependencies=[Depends(_require_edit)])
+@router.get("/tags/{tag_id}", dependencies=[Depends(_require_view)])
 async def get_tag(request: Request, tag_id: int) -> TagOut:
     async with request.app.state.db.read() as conn:
         row = await tags.get(conn, tag_id)

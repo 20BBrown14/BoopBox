@@ -352,6 +352,8 @@ mixes = _table(
         nullable=False,
     ),
     _text("name", "length(name) BETWEEN 1 AND 100", nullable=False),
+    _user_fk("owner_id", nullable=False),
+    _flag("public", 0),
     _flag("all_devices", 1),
     _text(
         "play_order",
@@ -368,6 +370,8 @@ mixes = _table(
     *_created(),
     *_updated(),
     Index("mixes_slug", "slug", unique=True),
+    Index("mixes_owner", "owner_id"),
+    Index("mixes_public", "public", sqlite_where=text("public = 1")),
     autoincrement=True,
 )
 

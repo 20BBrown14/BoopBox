@@ -24,6 +24,8 @@ export function mixFixture(overrides: Partial<MixDetail> = {}): MixDetail {
     id: 1,
     slug: "zelda",
     name: "Zelda",
+    owner: { id: 1, display_name: "Owner" },
+    public: false,
     all_devices: true,
     device_count: 0,
     play_order: "random",
@@ -34,7 +36,9 @@ export function mixFixture(overrides: Partial<MixDetail> = {}): MixDetail {
     updated_at: "2026-01-01T00:00:00.000Z",
     created_at: "2026-01-01T00:00:00.000Z",
     device_ids: [],
+    hidden_device_count: 0,
     entries: [],
+    can_edit: true,
     ...overrides,
   };
 }
@@ -79,8 +83,10 @@ function error(status: number, code: string, message: string, field?: string) {
 function summary(detail: MixDetail): Mix {
   const {
     device_ids: _devices,
+    hidden_device_count: _hidden,
     entries: _entries,
     created_at: _created,
+    can_edit: _canEdit,
     ...rest
   } = detail;
   return rest;
@@ -221,6 +227,7 @@ export function mixesHandlers(store: MixesStore = createMixesStore()) {
         });
         Object.assign(mix, {
           name: body.name,
+          public: body.public,
           play_order: body.play_order,
           play_type: body.play_type,
           all_devices: body.all_devices,

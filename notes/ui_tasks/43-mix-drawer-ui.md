@@ -11,7 +11,8 @@ owner select. See [mixes_design.md](../mixes_design.md#mix-drawer).
 
 - Read-only mode for the editor and entries: no inputs, Save, reorder,
   remove, replace, Check entries or danger zone.
-- Public switch with its hint, saved with the rest of the draft.
+- Public switch with its hint, saved with the rest of the draft. Until then
+  `saveBody` in `draft.ts` sends the loaded `mix.public` back unchanged.
 - Boxes field: visible boxes only, and the hidden-box note.
 - Delete disabled with hidden boxes, with its hint.
 - Copy button with `mixes.edit`: opens the copy and focuses Write to tag with

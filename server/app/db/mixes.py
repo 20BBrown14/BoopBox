@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Literal
 
 from sqlalchemy import (
     ColumnElement,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     not_,
     or_,
     select,
+    true,
     update,
 )
 from sqlalchemy.exc import IntegrityError
@@ -24,7 +26,11 @@ from app.db.tables import (
     mix_entries,
     mixes,
     playback_progress,
+    user_device_permissions,
+    users,
 )
+
+Show = Literal["mine", "shared", "all"]
 
 # Prefix for an item while a save moves it between entries. Item validation
 # rejects control characters, so no real item starts with it. Not NUL, because
@@ -79,10 +85,20 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class MixAccess:
+    owner_id: int
+    public: bool
+    all_devices: bool
+
+
+@dataclass(frozen=True)
 class MixSummary:
     id: int
     slug: str
     name: str
+    owner_id: int
+    owner_name: str
+    public: bool
     all_devices: bool
     device_count: int
     play_order: str
@@ -110,6 +126,7 @@ class EntryDetail:
 class MixDetail(MixSummary):
     created_at: str
     device_ids: tuple[str, ...]
+    hidden_device_count: int
     entries: tuple[EntryDetail, ...]
 
 
@@ -129,9 +146,11 @@ class EntryDraft:
 class MixDraft:
     expected_updated_at: str
     name: str
+    public: bool
     play_order: str
     play_type: str
     all_devices: bool
+    # Only boxes the editor can see; the others on the mix are kept.
     device_ids: tuple[str, ...]
     entries: tuple[EntryDraft, ...]
 
@@ -139,6 +158,19 @@ class MixDraft:
 def _source_usable() -> ColumnElement:
     s = media_sources.c
     return s.deleted_at.is_(None) & (s.enabled == 1)
+
+
+def _box_visible(device_id: ColumnElement, viewer: int | None) -> ColumnElement:
+    """`viewer` is a user who sees only boxes granted to them one by one, or
+    None for someone who sees every box."""
+    if viewer is None:
+        return true()
+    g = user_device_permissions.c
+    return exists().where(
+        g.user_id == viewer,
+        g.device_id == device_id,
+        g.permission_id == "device.view",
+    )
 
 
 async def find_by_slug(conn: AsyncConnection, slug: str) -> Mix | None:
@@ -193,8 +225,13 @@ async def set_entry_status(
 
 
 def _summary_select(
-    *, search: str | None = None, needs_attention: bool = False
+    *,
+    viewer: int | None = None,
+    search: str | None = None,
+    needs_attention: bool = False,
 ) -> Select:
+    """`viewer` as for `_box_visible`: `device_count` counts only boxes they
+    can see."""
     m, e, s, d = mixes.c, mix_entries.c, media_sources.c, mix_devices.c
     entries = (
         select(
@@ -211,7 +248,7 @@ def _summary_select(
     boxes = (
         select(d.mix_id, func.count().label("total"))
         .select_from(mix_devices.join(devices, devices.c.id == d.device_id))
-        .where(devices.c.deleted_at.is_(None))
+        .where(devices.c.deleted_at.is_(None), _box_visible(d.device_id, viewer))
         .group_by(d.mix_id)
         .subquery()
     )
@@ -222,6 +259,9 @@ def _summary_select(
         m.id,
         m.slug,
         m.name,
+        m.owner_id,
+        users.c.display_name.label("owner_name"),
+        m.public,
         m.all_devices,
         func.coalesce(boxes.c.total, 0).label("device_count"),
         m.play_order,
@@ -231,9 +271,9 @@ def _summary_select(
         unusable_count.label("unusable_count"),
         m.updated_at,
     ).select_from(
-        mixes.outerjoin(entries, entries.c.mix_id == m.id).outerjoin(
-            boxes, boxes.c.mix_id == m.id
-        )
+        mixes.join(users, users.c.id == m.owner_id)
+        .outerjoin(entries, entries.c.mix_id == m.id)
+        .outerjoin(boxes, boxes.c.mix_id == m.id)
     )
     if search:
         # instr rather than LIKE, so % and _ in the search are literal.
@@ -247,7 +287,11 @@ def _summary_select(
 
 
 def _summary_fields(row) -> dict:
-    return {**row._mapping, "all_devices": bool(row.all_devices)}
+    return {
+        **row._mapping,
+        "public": bool(row.public),
+        "all_devices": bool(row.all_devices),
+    }
 
 
 def _sort_columns() -> dict[str, ColumnElement]:
@@ -255,47 +299,105 @@ def _sort_columns() -> dict[str, ColumnElement]:
     return {"name": func.lower(m.name), "slug": m.slug, "updated_at": m.updated_at}
 
 
+def _shown(stmt: Select, show: Show, user_id: int | None) -> Select:
+    """`mine` is the user's own mixes, `shared` other owners' public ones."""
+    m = mixes.c
+    if show == "mine":
+        return stmt.where(m.owner_id == user_id)
+    if show == "shared":
+        return stmt.where(m.public == 1, m.owner_id != user_id)
+    return stmt
+
+
 async def list_mixes(
     conn: AsyncConnection,
     *,
     sort: Sort,
+    show: Show = "all",
+    user_id: int | None = None,
+    viewer: int | None = None,
     search: str | None = None,
     needs_attention: bool = False,
     limit: int,
     offset: int,
 ) -> list[MixSummary]:
+    """`user_id` is who `show` is relative to; `viewer` as for
+    `_summary_select`."""
+    filtered = _summary_select(
+        viewer=viewer, search=search, needs_attention=needs_attention
+    )
     stmt = apply_sort(
-        _summary_select(search=search, needs_attention=needs_attention),
-        sort,
-        _sort_columns(),
-        mixes.c.id,
+        _shown(filtered, show, user_id), sort, _sort_columns(), mixes.c.id
     )
     rows = await conn.execute(stmt.limit(limit).offset(offset))
     return [MixSummary(**_summary_fields(row)) for row in rows]
 
 
 async def count_mixes(
-    conn: AsyncConnection, *, search: str | None = None, needs_attention: bool = False
+    conn: AsyncConnection,
+    *,
+    show: Show = "all",
+    user_id: int | None = None,
+    search: str | None = None,
+    needs_attention: bool = False,
 ) -> int:
-    filtered = _summary_select(search=search, needs_attention=needs_attention)
+    filtered = _shown(
+        _summary_select(search=search, needs_attention=needs_attention),
+        show,
+        user_id,
+    )
     return await conn.scalar(select(func.count()).select_from(filtered.subquery()))
 
 
-async def get_detail(conn: AsyncConnection, mix_id: int) -> MixDetail | None:
-    m, e, s, d = mixes.c, mix_entries.c, media_sources.c, mix_devices.c
+async def get_access(conn: AsyncConnection, mix_id: int) -> MixAccess | None:
+    m = mixes.c
     row = (
         await conn.execute(
-            _summary_select().add_columns(m.created_at).where(m.id == mix_id)
+            select(m.owner_id, m.public, m.all_devices).where(m.id == mix_id)
         )
     ).first()
     if row is None:
         return None
-    device_ids = await conn.scalars(
-        select(d.device_id)
+    return MixAccess(
+        owner_id=row.owner_id,
+        public=bool(row.public),
+        all_devices=bool(row.all_devices),
+    )
+
+
+async def listed_devices(
+    conn: AsyncConnection, mix_id: int, viewer: int | None
+) -> tuple[list[str], list[str]]:
+    """The live boxes on the mix's list: those `viewer` can see, and the rest."""
+    d = mix_devices.c
+    rows = await conn.execute(
+        select(d.device_id, _box_visible(d.device_id, viewer).label("visible"))
         .join(devices, devices.c.id == d.device_id)
         .where(d.mix_id == mix_id, devices.c.deleted_at.is_(None))
         .order_by(d.device_id)
     )
+    visible, hidden = [], []
+    for row in rows:
+        (visible if row.visible else hidden).append(row.device_id)
+    return visible, hidden
+
+
+async def get_detail(
+    conn: AsyncConnection, mix_id: int, viewer: int | None = None
+) -> MixDetail | None:
+    """`viewer` as for `_summary_select`; boxes they can't see are only
+    counted."""
+    m, e, s = mixes.c, mix_entries.c, media_sources.c
+    row = (
+        await conn.execute(
+            _summary_select(viewer=viewer)
+            .add_columns(m.created_at)
+            .where(m.id == mix_id)
+        )
+    ).first()
+    if row is None:
+        return None
+    visible, hidden = await listed_devices(conn, mix_id, viewer)
     entries = await conn.execute(
         select(
             e.id,
@@ -314,7 +416,8 @@ async def get_detail(conn: AsyncConnection, mix_id: int) -> MixDetail | None:
     )
     return MixDetail(
         **_summary_fields(row),
-        device_ids=tuple(device_ids),
+        device_ids=tuple(visible),
+        hidden_device_count=len(hidden),
         entries=tuple(
             EntryDetail(**{**r._mapping, "source_usable": bool(r.source_usable)})
             for r in entries
@@ -329,14 +432,15 @@ async def slug_taken(conn: AsyncConnection, slug: str) -> bool:
 async def create(
     conn: AsyncConnection, *, slug: str, name: str, actor: int, now: str
 ) -> int:
-    """The new mix's id. It applies to every box and has no entries.
-    Raises `SlugTaken`."""
+    """The new mix's id, owned by `actor`. It applies to every box and has no
+    entries. Raises `SlugTaken`."""
     try:
         return await conn.scalar(
             insert(mixes)
             .values(
                 slug=slug,
                 name=name,
+                owner_id=actor,
                 created_at=now,
                 created_by=actor,
                 updated_at=now,
@@ -351,16 +455,28 @@ async def create(
 
 
 async def save(
-    conn: AsyncConnection, mix_id: int, draft: MixDraft, actor: int, now: str
+    conn: AsyncConnection,
+    mix_id: int,
+    draft: MixDraft,
+    actor: int,
+    now: str,
+    *,
+    viewer: int | None = None,
 ) -> bool:
     """Applies the draft as a diff inside the caller's write transaction.
     Every check runs before the first write. Returns whether anything
-    changed; only then are the mix's `updated_*` bumped."""
+    changed; only then are the mix's `updated_*` bumped. `viewer` as for
+    `_box_visible`: listed boxes they can't see stay listed."""
     m, e = mixes.c, mix_entries.c
     current = (
         await conn.execute(
             select(
-                m.name, m.play_order, m.play_type, m.all_devices, m.updated_at
+                m.name,
+                m.public,
+                m.play_order,
+                m.play_type,
+                m.all_devices,
+                m.updated_at,
             ).where(m.id == mix_id)
         )
     ).first()
@@ -377,14 +493,17 @@ async def save(
         )
     }
     planned = await _plan_entries(conn, live, draft.entries)
-    wanted = await _check_devices(conn, draft.device_ids)
+    wanted = await _check_devices(conn, draft.device_ids, viewer)
+    _, hidden = await listed_devices(conn, mix_id, viewer)
+    wanted |= set(hidden)
 
     entries_changed = await _write_entries(conn, mix_id, live, planned, actor, now)
     devices_changed = await _write_devices(conn, mix_id, wanted, actor, now)
 
     play = (draft.play_order, draft.play_type)
-    settings_changed = (draft.name, *play, draft.all_devices) != (
+    settings_changed = (draft.name, draft.public, *play, draft.all_devices) != (
         current.name,
+        bool(current.public),
         current.play_order,
         current.play_type,
         bool(current.all_devices),
@@ -409,6 +528,7 @@ async def save(
             .where(m.id == mix_id)
             .values(
                 name=draft.name,
+                public=int(draft.public),
                 play_order=draft.play_order,
                 play_type=draft.play_type,
                 all_devices=int(draft.all_devices),
@@ -459,14 +579,19 @@ async def _plan_entries(
     return planned
 
 
-async def _check_devices(conn: AsyncConnection, device_ids: tuple[str, ...]) -> set:
+async def _check_devices(
+    conn: AsyncConnection, device_ids: tuple[str, ...], viewer: int | None
+) -> set:
+    """A box the viewer can't see gets the same problem as an unknown one, so
+    the answer doesn't reveal it exists."""
     wanted = set(device_ids)
     if not wanted:
         return wanted
+    c = devices.c
     known = set(
         await conn.scalars(
-            select(devices.c.id).where(
-                devices.c.id.in_(wanted), devices.c.deleted_at.is_(None)
+            select(c.id).where(
+                c.id.in_(wanted), c.deleted_at.is_(None), _box_visible(c.id, viewer)
             )
         )
     )
@@ -593,6 +718,30 @@ async def hard_delete(conn: AsyncConnection, mix_id: int) -> bool:
     and lose the mix and entry ids."""
     result = await conn.execute(delete(mixes).where(mixes.c.id == mix_id))
     return result.rowcount > 0
+
+
+async def set_owner(
+    conn: AsyncConnection, mix_id: int, owner_id: int, actor: int, now: str
+) -> bool:
+    """Whether the owner changed."""
+    m = mixes.c
+    result = await conn.execute(
+        update(mixes)
+        .where(m.id == mix_id, m.owner_id != owner_id)
+        .values(owner_id=owner_id, updated_at=now, updated_by=actor)
+    )
+    return result.rowcount > 0
+
+
+async def hand_over(
+    conn: AsyncConnection, from_user: int, to_user: int, actor: int, now: str
+) -> None:
+    """Every mix `from_user` owns becomes `to_user`'s."""
+    await conn.execute(
+        update(mixes)
+        .where(mixes.c.owner_id == from_user)
+        .values(owner_id=to_user, updated_at=now, updated_by=actor)
+    )
 
 
 @dataclass(frozen=True)

@@ -77,6 +77,8 @@ export function saveBody(mix: MixDetail, draft: MixDraft): MixSave {
   return {
     expected_updated_at: mix.updated_at,
     name: cleanText(draft.name),
+    // The editor has no Public switch yet, so it sends the stored value back.
+    public: mix.public,
     play_order: draft.play_order,
     play_type: draft.play_type,
     all_devices: draft.all_devices,

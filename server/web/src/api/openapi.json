@@ -645,7 +645,8 @@
           "conflict",
           "mqtt_unavailable",
           "device_offline",
-          "command_unsupported"
+          "command_unsupported",
+          "mix_in_use"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -902,6 +903,10 @@
             "title": "All Devices",
             "type": "boolean"
           },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -928,6 +933,10 @@
             "title": "Entry Count",
             "type": "integer"
           },
+          "hidden_device_count": {
+            "title": "Hidden Device Count",
+            "type": "integer"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -939,6 +948,9 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/MixOwner"
           },
           "play_order": {
             "enum": [
@@ -957,6 +969,10 @@
             "title": "Play Type",
             "type": "string"
           },
+          "public": {
+            "title": "Public",
+            "type": "boolean"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -974,6 +990,8 @@
           "id",
           "slug",
           "name",
+          "owner",
+          "public",
           "all_devices",
           "device_count",
           "play_order",
@@ -983,8 +1001,10 @@
           "unusable_count",
           "updated_at",
           "device_ids",
+          "hidden_device_count",
           "entries",
-          "created_at"
+          "created_at",
+          "can_edit"
         ],
         "title": "MixDetail",
         "type": "object"
@@ -1015,6 +1035,9 @@
             "title": "Name",
             "type": "string"
           },
+          "owner": {
+            "$ref": "#/components/schemas/MixOwner"
+          },
           "play_order": {
             "enum": [
               "sequential",
@@ -1031,6 +1054,10 @@
             ],
             "title": "Play Type",
             "type": "string"
+          },
+          "public": {
+            "title": "Public",
+            "type": "boolean"
           },
           "slug": {
             "title": "Slug",
@@ -1049,6 +1076,8 @@
           "id",
           "slug",
           "name",
+          "owner",
+          "public",
           "all_devices",
           "device_count",
           "play_order",
@@ -1059,6 +1088,24 @@
           "updated_at"
         ],
         "title": "MixOut",
+        "type": "object"
+      },
+      "MixOwner": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "title": "MixOwner",
         "type": "object"
       },
       "MixPage": {
@@ -1137,11 +1184,16 @@
             ],
             "title": "Play Type",
             "type": "string"
+          },
+          "public": {
+            "title": "Public",
+            "type": "boolean"
           }
         },
         "required": [
           "expected_updated_at",
           "name",
+          "public",
           "play_order",
           "play_type",
           "all_devices",
@@ -1176,6 +1228,19 @@
           }
         },
         "title": "OtaUpdateRequest",
+        "type": "object"
+      },
+      "OwnerIn": {
+        "properties": {
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "OwnerIn",
         "type": "object"
       },
       "PasswordChangeRequest": {
@@ -2825,9 +2890,24 @@
     },
     "/api/mixes": {
       "get": {
-        "description": "`needs_attention` keeps mixes with nothing to play, or with missing\nor unusable entries. `search` matches the name or the slug.",
+        "description": "`show` is `mine`, `shared` (other users' public mixes) or `all`, which\nis the server owner's only. `needs_attention` keeps mixes with nothing to\nplay, or with missing or unusable entries. `search` matches the name or\nthe slug.",
         "operationId": "list_mixes_api_mixes_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "default": "mine",
+              "enum": [
+                "mine",
+                "shared",
+                "all"
+              ],
+              "title": "Show",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "search",
@@ -2921,7 +3001,7 @@
         "summary": "List Mixes"
       },
       "post": {
-        "description": "A new mix applies to every box and has no entries. A given slug\nthat's taken is a conflict; a proposed one gets a random suffix instead.",
+        "description": "A new mix is the caller's, private, applies to every box and has no\nentries. A given slug that's taken is a conflict; a proposed one gets a\nrandom suffix instead.",
         "operationId": "create_mix_api_mixes_post",
         "requestBody": {
           "content": {
@@ -2960,7 +3040,7 @@
     },
     "/api/mixes/{mix_id}": {
       "delete": {
-        "description": "A hard delete: the slug stops resolving at once and is free again.",
+        "description": "A hard delete: the slug stops resolving at once and is free again.\nRefused while the mix's box list has boxes the caller can't see, since\nthose boxes would stop playing the tag.",
         "operationId": "delete_mix_api_mixes__mix_id__delete",
         "parameters": [
           {
@@ -3116,9 +3196,59 @@
         "summary": "Check Mix"
       }
     },
+    "/api/mixes/{mix_id}/owner": {
+      "put": {
+        "description": "Server owner only. The new owner is any live user who isn't disabled;\nthe box list and `public` stay as they are.",
+        "operationId": "set_owner_api_mixes__mix_id__owner_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mix_id",
+            "required": true,
+            "schema": {
+              "title": "Mix Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MixDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Owner"
+      }
+    },
     "/api/mixes/{mix_id}/write-tag": {
       "post": {
-        "description": "Sends the box `write_tag` with the slug. 202 means only that it was\nsent; the box doesn't report back.",
+        "description": "Sends the box `write_tag` with the slug. 202 means only that it was\nsent; the box doesn't report back. Any mix the caller can see may be\nwritten.",
         "operationId": "write_tag_api_mixes__mix_id__write_tag_post",
         "parameters": [
           {

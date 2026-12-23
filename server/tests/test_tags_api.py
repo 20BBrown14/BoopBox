@@ -67,15 +67,20 @@ def test_requires_login(client, path):
 
 
 @pytest.mark.parametrize("path", ["/api/tags", "/api/tags/1"])
-def test_requires_mixes_edit(client, path):
-    r = client.get(path, headers=member_headers(client, "device.view"))
+def test_requires_tags_view(client, path):
+    r = client.get(path, headers=member_headers(client, "device.view", "mixes.edit"))
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
 
 
-def test_mixes_edit_is_enough(tagged):
-    r = tagged.get("/api/tags", headers=member_headers(tagged, "mixes.edit"))
+def test_tags_view_is_enough(tagged):
+    r = tagged.get("/api/tags", headers=member_headers(tagged, "tags.view"))
     assert _ids(r) == [1, 2, 3, 4, 5]
+
+
+def test_a_tag_names_a_private_mix_whoever_owns_it(tagged):
+    r = tagged.get("/api/tags/1", headers=member_headers(tagged, "tags.view"))
+    assert r.json()["mix"] == {"id": 1, "name": "Zelda"}
 
 
 # Shape and matching
