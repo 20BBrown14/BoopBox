@@ -222,26 +222,156 @@ test("a filter with no results says nothing matches", async () => {
   expect(await screen.findByText("No mixes match.")).toBeInTheDocument();
 });
 
-test("without mixes.edit the nav item and the page are hidden", async () => {
-  // No mixes handlers: a list request would fail the test.
-  server.use(meHandler(userFixture({ global: ["sources.manage"] })));
+// Views
+
+const KID = { id: 2, display_name: "Kid" };
+const SAM = { id: 3, display_name: "Sam" };
+
+/** The owner's private 1 and public 2, Kid's public 3, Sam's public 4 and
+ * private 5. */
+function ownedStore(userId = 1) {
+  const store = createMixesStore([
+    mixFixture({ id: 1, name: "Owner private", slug: "o1" }),
+    mixFixture({ id: 2, name: "Owner public", slug: "o2", public: true }),
+    mixFixture({
+      id: 3,
+      name: "Kid public",
+      slug: "k3",
+      owner: KID,
+      public: true,
+    }),
+    mixFixture({
+      id: 4,
+      name: "Sam public",
+      slug: "s4",
+      owner: SAM,
+      public: true,
+    }),
+    mixFixture({ id: 5, name: "Sam private", slug: "s5", owner: SAM }),
+  ]);
+  store.userId = userId;
+  return store;
+}
+
+function views() {
+  return screen
+    .getAllByRole("radio")
+    .map((radio) => radio.getAttribute("value"));
+}
+
+test("the server owner sees Mine by default, and All", async () => {
+  const { queries } = serveMixes(ownedStore());
   renderMixes();
 
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "No permission" }),
-  ).toBeInTheDocument();
-  const nav = screen.getByRole("navigation", { name: "Main" });
-  expect(within(nav).queryByText("Mixes")).not.toBeInTheDocument();
+  await card("Owner public");
+  expect(listedIds()).toEqual([1, 2]);
+  expect(queries.at(-1)?.get("show")).toBe("mine");
+  expect(location()).toHaveTextContent(/^\/mixes$/);
+  expect(views()).toEqual(["mine", "shared", "all"]);
+  expect(screen.getByRole("radio", { name: "Mine" })).toBeChecked();
 });
 
-test("with mixes.edit the nav item shows", async () => {
-  serveMixes(mixedStore());
-  server.use(meHandler(userFixture({ global: ["mixes.edit"] })));
+test("Mine shows the public badge and no owner", async () => {
+  serveMixes(ownedStore());
   renderMixes();
 
-  await card("Zelda");
+  expect((await card("Owner public")).getByText("Public")).toBeInTheDocument();
+  const own = await card("Owner private");
+  expect(own.queryByText("Public")).toBeNull();
+  expect(own.queryByText("Owner")).toBeNull();
+});
+
+test("Shared lists others' public mixes with their owner", async () => {
+  const { queries } = serveMixes(ownedStore());
+  const { user } = renderMixes();
+  await card("Owner public");
+
+  await user.click(screen.getByRole("radio", { name: "Shared" }));
+
+  await waitFor(() => expect(listedIds()).toEqual([3, 4]));
+  expect(queries.at(-1)?.get("show")).toBe("shared");
+  expect(location()).toHaveTextContent(/^\/mixes\?show=shared$/);
+  const kid = await card("Kid public");
+  expect(kid.getByText("Kid")).toBeInTheDocument();
+  expect(kid.queryByText("Public")).toBeNull();
+
+  await user.click(screen.getByRole("radio", { name: "Mine" }));
+
+  await waitFor(() => expect(listedIds()).toEqual([1, 2]));
+  expect(location()).toHaveTextContent(/^\/mixes$/);
+});
+
+test("All lists every mix with owners and badges", async () => {
+  const { queries } = serveMixes(ownedStore());
+  renderMixes("/mixes?show=all");
+
+  await card("Sam private");
+  expect(listedIds()).toEqual([3, 1, 2, 5, 4]);
+  expect(queries.at(-1)?.get("show")).toBe("all");
+  expect((await card("Sam private")).getByText("Sam")).toBeInTheDocument();
+  expect((await card("Sam public")).getByText("Public")).toBeInTheDocument();
+});
+
+test("sorting by owner goes in the request", async () => {
+  const { queries } = serveMixes(ownedStore());
+  const { user } = renderMixes("/mixes?show=all");
+  await card("Sam private");
+
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Owner" }));
+
+  await waitFor(() => expect(queries.at(-1)?.get("sort")).toBe("owner"));
+  await waitFor(() => expect(listedIds()).toEqual([3, 1, 2, 4, 5]));
+});
+
+test("with mixes.edit a user sees Mine by default and no All", async () => {
+  const { queries } = serveMixes(ownedStore(KID.id));
+  server.use(meHandler(userFixture({ global: ["mixes.edit"] })));
+  renderMixes("/mixes?show=all");
+
+  await card("Kid public");
+  expect(listedIds()).toEqual([3]);
+  expect(queries.at(-1)?.get("show")).toBe("mine");
+  expect(views()).toEqual(["mine", "shared"]);
+  expect(screen.getByRole("button", { name: "Add mix" })).toBeInTheDocument();
+});
+
+test("without mixes.edit a user sees Shared by default and can't add", async () => {
+  const { queries } = serveMixes(ownedStore(KID.id));
+  server.use(meHandler(userFixture({ global: [] })));
+  const { user } = renderMixes();
+
+  await card("Sam public");
+  expect(listedIds()).toEqual([2, 4]);
+  expect(queries.at(-1)?.get("show")).toBe("shared");
+  expect(screen.getByRole("radio", { name: "Shared" })).toBeChecked();
+  expect(screen.queryByRole("button", { name: "Add mix" })).toBeNull();
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(within(nav).getByText("Mixes")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("radio", { name: "Mine" }));
+
+  await waitFor(() =>
+    expect(location()).toHaveTextContent(/^\/mixes\?show=mine$/),
+  );
+  await waitFor(() => expect(listedIds()).toEqual([3]));
+});
+
+test.each([
+  ["mine", "No mixes yet. Add one to choose what a tag plays."],
+  ["shared", "No one has shared a mix yet."],
+  ["all", "No mixes yet."],
+])("an empty %s view says so", async (show, text) => {
+  serveMixes(createMixesStore());
+  renderMixes(`/mixes?show=${show}`);
+  expect(await screen.findByText(text)).toBeInTheDocument();
+});
+
+test("an empty Mine without mixes.edit says you have none", async () => {
+  serveMixes(createMixesStore());
+  server.use(meHandler(userFixture({ global: [] })));
+  renderMixes("/mixes?show=mine");
+  expect(await screen.findByText("You have no mixes.")).toBeInTheDocument();
 });
 
 test("a row opens the mix in the panel", async () => {

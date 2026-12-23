@@ -165,6 +165,12 @@ def test_show_all(client, owner):
     assert _ids(r) == [1, 2, 3, 4, 5]
 
 
+def test_sort_by_owner(client, owner):
+    params = {"show": "all", "sort": "owner"}
+    r = client.get("/api/mixes", params=params, headers=owner)
+    assert _ids(r) == [KID_PRIVATE, KID_PUBLIC, OWNER_PRIVATE, SAM_PRIVATE, SAM_PUBLIC]
+
+
 def test_show_is_checked(client, owner):
     r = client.get("/api/mixes", params={"show": "everyone"}, headers=owner)
     _assert_error(r, 422, "invalid_request", "show")

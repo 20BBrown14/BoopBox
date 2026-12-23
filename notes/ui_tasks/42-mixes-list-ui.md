@@ -13,7 +13,8 @@ Every user can browse mixes, split into Mine, Shared and All. See
 - Nav item and route without a permission.
 - Segmented Mine / Shared / All in the URL, All for the server owner only, and
   the default by permission.
-- Owner column on Shared and All, Public badge on Mine and All.
+- Owner column on Shared and All, sortable (`sort=owner` on the server), and
+  a Public badge on Mine and All.
 - "Add mix" needs `mixes.edit`.
 
 ## Tests

@@ -1208,7 +1208,8 @@
           "id",
           "name",
           "slug",
-          "updated_at"
+          "updated_at",
+          "owner"
         ],
         "title": "MixSort",
         "type": "string"

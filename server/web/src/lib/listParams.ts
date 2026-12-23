@@ -3,10 +3,14 @@ import type { components } from "../api/schema";
 
 export type SortOrder = components["schemas"]["SortOrder"];
 
-/** `text` is trimmed, and empty means unset. `flag` is `true` or `false`. */
-export type FilterKind = "text" | "flag";
+/**
+ * `text` is trimmed, and empty means unset. `choice` is read the same way but
+ * pushes history like `flag`; the screen checks the value. `flag` is `true`
+ * or `false`.
+ */
+export type FilterKind = "text" | "choice" | "flag";
 
-type FilterValue<K extends FilterKind> = K extends "text" ? string : boolean;
+type FilterValue<K extends FilterKind> = K extends "flag" ? boolean : string;
 
 export type FilterValues<F extends Record<string, FilterKind>> = {
   [N in keyof F]?: FilterValue<F[N]>;

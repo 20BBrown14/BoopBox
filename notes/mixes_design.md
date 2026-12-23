@@ -192,8 +192,8 @@ Changes beyond the rename:
   - `shared`: public mixes owned by others.
   - `all`: every mix. Server owner only, otherwise 403.
 
-  The existing search, sort and needs-attention filter apply. Results are
-  ordered by id unless sorted.
+  The existing search, sort and needs-attention filter apply, and `sort=owner`
+  sorts by the owner's name. Results are ordered by id unless sorted.
 - **Items and detail** gain `owner` (`{id, display_name}`) and `public`. The
   detail also gains `can_edit` and `hidden_device_count`. `device_count`
   counts only the boxes the caller can see.
@@ -220,11 +220,15 @@ Changes beyond the rename:
 ### Mixes list
 
 - In the nav for every logged-in user.
-- A segmented control: **Mine**, **Shared**, and **All** for the server owner.
-  It goes in the URL. The default is Mine for users with `mixes.edit`, and
-  Shared otherwise.
-- Columns as today, plus **Owner** on Shared and All, and a **Public** badge on
-  Mine and All.
+- A segmented control labeled Show: **Mine**, **Shared**, and **All** for the
+  server owner. It goes in the URL as `?show=`, left out at the default. The
+  default is Mine for users with `mixes.edit`, and Shared otherwise. An
+  unknown value, or `all` for anyone else, falls back to the default.
+- Columns as today, plus a sortable **Owner** on Shared and All, and a
+  **Public** badge after the name on Mine and All.
+- Empty states: Mine says "No mixes yet. Add one to choose what a tag plays.",
+  or "You have no mixes." without `mixes.edit`; Shared says "No one has
+  shared a mix yet."; All says "No mixes yet."
 - "Add mix" needs `mixes.edit`.
 
 ### Mix drawer

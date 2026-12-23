@@ -27,16 +27,16 @@ describe("nav", () => {
     ]);
   });
 
-  test("a user without grants sees devices and account only", async () => {
+  test("a user without grants sees devices, mixes and account", async () => {
     server.use(meHandler(userFixture()));
     renderWithProviders(<App />, { route: "/devices" });
-    expect(await navLabels()).toEqual(["Devices", "Account"]);
+    expect(await navLabels()).toEqual(["Devices", "Mixes", "Account"]);
   });
 
   test("each grant shows its item", async () => {
     server.use(meHandler(userFixture({ global: ["users.manage"] })));
     renderWithProviders(<App />, { route: "/devices" });
-    expect(await navLabels()).toEqual(["Devices", "Users", "Account"]);
+    expect(await navLabels()).toEqual(["Devices", "Mixes", "Users", "Account"]);
   });
 
   test("a device grant doesn't show a global item", async () => {
@@ -44,7 +44,7 @@ describe("nav", () => {
       meHandler(userFixture({ devices: { "boop-1": ["users.manage"] } })),
     );
     renderWithProviders(<App />, { route: "/devices" });
-    expect(await navLabels()).toEqual(["Devices", "Account"]);
+    expect(await navLabels()).toEqual(["Devices", "Mixes", "Account"]);
   });
 });
 

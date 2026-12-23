@@ -38,22 +38,8 @@ export function App() {
           />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<DeviceLinkRedirect />} />
-          <Route
-            path="mixes"
-            element={
-              <RequirePermission permission="mixes.edit">
-                <MixesPage />
-              </RequirePermission>
-            }
-          />
-          <Route
-            path="mixes/:id"
-            element={
-              <RequirePermission permission="mixes.edit">
-                <MixLinkRedirect />
-              </RequirePermission>
-            }
-          />
+          <Route path="mixes" element={<MixesPage />} />
+          <Route path="mixes/:id" element={<MixLinkRedirect />} />
           <Route
             path="tags"
             element={

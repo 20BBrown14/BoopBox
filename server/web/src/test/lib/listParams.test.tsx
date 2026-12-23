@@ -10,7 +10,7 @@ import {
 
 type TagSort = "id" | "name" | "last_seen_at";
 
-const FILTERS = { search: "text", has_mix: "flag" } as const;
+const FILTERS = { search: "text", has_mix: "flag", view: "choice" } as const;
 
 const OPTIONS: ListParamsOptions<TagSort, typeof FILTERS> = {
   sorts: ["id", "name", "last_seen_at"],
@@ -183,6 +183,11 @@ describe("writing", () => {
 
     act(() => result.current.list.setFilter("has_mix", true));
     expect(result.current.navigationType).toBe("PUSH");
+
+    act(() => result.current.list.setFilter("search", "kid2"));
+    act(() => result.current.list.setFilter("view", "shared"));
+    expect(result.current.navigationType).toBe("PUSH");
+    expect(result.current.list.filters.view).toBe("shared");
 
     act(() => result.current.list.setFilter("search", "kids"));
     act(() => result.current.list.setSort("name", "asc"));

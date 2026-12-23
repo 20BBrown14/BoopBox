@@ -1213,7 +1213,7 @@ export interface components {
          * MixSort
          * @enum {string}
          */
-        MixSort: "id" | "name" | "slug" | "updated_at";
+        MixSort: "id" | "name" | "slug" | "updated_at" | "owner";
         /** OtaUpdateRequest */
         OtaUpdateRequest: {
             /** Device Id */

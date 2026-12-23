@@ -297,7 +297,12 @@ def _summary_fields(row) -> dict:
 
 def _sort_columns() -> dict[str, ColumnElement]:
     m = mixes.c
-    return {"name": func.lower(m.name), "slug": m.slug, "updated_at": m.updated_at}
+    return {
+        "name": func.lower(m.name),
+        "slug": m.slug,
+        "updated_at": m.updated_at,
+        "owner": func.lower(users.c.display_name),
+    }
 
 
 def _shown(stmt: Select, show: Show, user_id: int | None) -> Select:

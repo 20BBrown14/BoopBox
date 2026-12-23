@@ -1,10 +1,12 @@
 import {
+  Badge,
   Button,
   Center,
   CloseButton,
   Group,
   Loader,
   Pagination,
+  SegmentedControl,
   Stack,
   Switch,
   Text,
@@ -18,6 +20,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { errorText } from "../../api/errorText";
+import type { MixListQuery } from "../../api/queryKeys";
 import { confirmDiscard } from "../../components/confirmDiscard";
 import {
   type Column,
@@ -26,6 +29,8 @@ import {
 } from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
 import { SEARCH_DEBOUNCE_MS, useListParams } from "../../lib/listParams";
+import { useMe } from "../auth/api";
+import { useCan } from "../auth/can";
 import { AddMixModal } from "./AddMixModal";
 import { type Mix, type MixSort, useMixes } from "./api";
 import { HealthBadges } from "./HealthBadges";
@@ -35,11 +40,17 @@ import { openMixFrom, openMixState } from "./openMix";
 
 export const MIXES_PAGE_SIZE = 50;
 
-const SORTS: readonly MixSort[] = ["id", "name", "slug", "updated_at"];
-const DEFAULT_SORT: ListSort<MixSort> = { field: "name", order: "asc" };
-const FILTERS = { search: "text", needs_attention: "flag" } as const;
+type Show = NonNullable<MixListQuery["show"]>;
 
-function columns(t: TFunction<"mixes">): Column<Mix, MixSort>[] {
+const SORTS: readonly MixSort[] = ["id", "name", "slug", "updated_at", "owner"];
+const DEFAULT_SORT: ListSort<MixSort> = { field: "name", order: "asc" };
+const FILTERS = {
+  search: "text",
+  needs_attention: "flag",
+  show: "choice",
+} as const;
+
+function columns(t: TFunction<"mixes">, show: Show): Column<Mix, MixSort>[] {
   return [
     {
       id: "name",
@@ -48,13 +59,30 @@ function columns(t: TFunction<"mixes">): Column<Mix, MixSort>[] {
       sort: { field: "name" },
       render: (mix) => (
         <Stack gap={0}>
-          <span>{mix.name}</span>
+          <Group gap="xs" wrap="nowrap">
+            <span>{mix.name}</span>
+            {mix.public && show !== "shared" && (
+              <Badge size="sm" variant="light">
+                {t("public")}
+              </Badge>
+            )}
+          </Group>
           <Text span={true} size="sm" c="dimmed" ff="monospace">
             {mix.slug}
           </Text>
         </Stack>
       ),
     },
+    ...(show === "mine"
+      ? []
+      : [
+          {
+            id: "owner",
+            header: t("columns.owner"),
+            sort: { field: "owner" as const },
+            render: (mix: Mix) => mix.owner.display_name,
+          },
+        ]),
     {
       id: "entries",
       header: t("columns.entries"),
@@ -137,6 +165,9 @@ export function MixesPage() {
   const { t: tErrors } = useTranslation("errors");
   const location = useLocation();
   const navigate = useNavigate();
+  const can = useCan();
+  const { data: me } = useMe();
+  const canEdit = can("mixes.edit");
   const [adding, { open: openAdd, close: closeAdd }] = useDisclosure(false);
   const list = useListParams({
     sorts: SORTS,
@@ -145,9 +176,21 @@ export function MixesPage() {
     filters: FILTERS,
     pageSize: MIXES_PAGE_SIZE,
   });
-  const mixes = useMixes(list.query);
+  const views: Show[] = me?.is_owner
+    ? ["mine", "shared", "all"]
+    : ["mine", "shared"];
+  const defaultShow: Show = canEdit ? "mine" : "shared";
+  const show = views.find((view) => view === list.filters.show) ?? defaultShow;
+  const mixes = useMixes({ ...list.query, show });
   const filtered =
     list.filters.search !== undefined || list.filters.needs_attention === true;
+  const emptyText = filtered
+    ? t("noMatches")
+    : {
+        mine: canEdit ? t("empty") : t("emptyMineReadOnly"),
+        shared: t("emptyShared"),
+        all: t("emptyAll"),
+      }[show];
 
   const { search } = location;
   const state: unknown = location.state;
@@ -211,10 +254,8 @@ export function MixesPage() {
           rowKey={(mix) => mix.id}
           rowHref={(mix) => `/mixes/${mix.id}`}
           onRowClick={(mix) => openMix(mix.id)}
-          columns={columns(t)}
-          empty={
-            <Text c="dimmed">{filtered ? t("noMatches") : t("empty")}</Text>
-          }
+          columns={columns(t, show)}
+          empty={<Text c="dimmed">{emptyText}</Text>}
           sort={{ field: list.sort, order: list.order }}
           defaultSort={DEFAULT_SORT}
           onSortChange={({ field, order }) => list.setSort(field, order)}
@@ -236,10 +277,21 @@ export function MixesPage() {
     <Stack>
       <Group justify="space-between">
         <Title order={1}>{t("title")}</Title>
-        <Button leftSection={<IconPlus size={18} />} onClick={openAdd}>
-          {t("add.open")}
-        </Button>
+        {canEdit && (
+          <Button leftSection={<IconPlus size={18} />} onClick={openAdd}>
+            {t("add.open")}
+          </Button>
+        )}
       </Group>
+      <SegmentedControl
+        aria-label={t("show.label")}
+        data={views.map((view) => ({ value: view, label: t(`show.${view}`) }))}
+        value={show}
+        onChange={(value) =>
+          list.setFilter("show", value === defaultShow ? undefined : value)
+        }
+        style={{ alignSelf: "flex-start" }}
+      />
       <Group align="flex-start">
         <SearchBox
           value={list.filters.search ?? ""}

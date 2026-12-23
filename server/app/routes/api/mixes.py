@@ -47,7 +47,7 @@ SUFFIX_ATTEMPTS = 10
 DUPLICATE_SUFFIX = " copy"
 
 _require_edit = require_permission("mixes.edit")
-_sort = sort_params("MixSort", ["id", "name", "slug", "updated_at"])
+_sort = sort_params("MixSort", ["id", "name", "slug", "updated_at", "owner"])
 
 router = APIRouter()
 

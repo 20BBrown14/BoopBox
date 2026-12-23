@@ -6,8 +6,16 @@
     "boxes": "Boxes",
     "playback": "Playback",
     "health": "Health",
+    "owner": "Owner",
     "updated": "Last changed"
   },
+  "show": {
+    "label": "Show",
+    "mine": "Mine",
+    "shared": "Shared",
+    "all": "All"
+  },
+  "public": "Public",
   "boxes": {
     "all": "All boxes",
     "none": "No boxes",
@@ -41,6 +49,9 @@
     "hint": "Show only mixes with nothing to play"
   },
   "empty": "No mixes yet. Add one to choose what a tag plays.",
+  "emptyMineReadOnly": "You have no mixes.",
+  "emptyShared": "No one has shared a mix yet.",
+  "emptyAll": "No mixes yet.",
   "noMatches": "No mixes match.",
   "pages": "Pages",
   "add": {

@@ -31,7 +31,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: "/mixes",
     label: "nav.mixes",
     icon: IconVinyl,
-    permission: "mixes.edit",
   },
   {
     path: "/tags",

@@ -46,6 +46,8 @@ export function mixFixture(overrides: Partial<MixDetail> = {}): MixDetail {
 export interface MixesStore {
   mixes: MixDetail[];
   nextId: number;
+  /** Who `show` is relative to: the signed-in user's id. */
+  userId: number;
   /** Device ids a save accepts; anything else is `device_ids.<i>`. */
   knownDevices: string[];
   /** What a check finds per item; items not listed are found. */
@@ -64,6 +66,7 @@ export function createMixesStore(
   return {
     mixes: mixes.map((mix) => ({ ...mix })),
     nextId: Math.max(0, ...mixes.map((mix) => mix.id)) + 1,
+    userId: 1,
     knownDevices,
     checkResults: {},
     sourceNames: {},
@@ -118,8 +121,15 @@ export function mixesHandlers(store: MixesStore = createMixesStore()) {
       const limit = Number(query.get("limit") ?? DEFAULT_LIMIT);
       const offset = Number(query.get("offset") ?? 0);
       const search = query.get("search")?.trim().toLowerCase() ?? "";
+      const show = query.get("show") ?? "mine";
       const rows = store.mixes
         .map(summary)
+        .filter((m) => {
+          const mine = m.owner.id === store.userId;
+          if (show === "mine") return mine;
+          if (show === "shared") return m.public && !mine;
+          return true;
+        })
         .filter(
           (m) =>
             search === "" ||
@@ -133,6 +143,7 @@ export function mixesHandlers(store: MixesStore = createMixesStore()) {
         name: (m) => m.name.toLowerCase(),
         slug: (m) => m.slug,
         updated_at: (m) => m.updated_at,
+        owner: (m) => m.owner.display_name.toLowerCase(),
       });
       return HttpResponse.json({
         items: sorted.slice(offset, offset + limit),
