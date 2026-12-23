@@ -1,0 +1,266 @@
+# BoopBox — Design: Mixes
+
+Planning doc for turning mappings into mixes: renamed everywhere, owned by a
+user, private unless shared, and copyable. Builds on
+[data_design.md](data_design.md) (Slug mappings, Tags seen, Permissions),
+which is updated when the work ships. Tasks are in
+[ui_tasks/summary.md](ui_tasks/summary.md), 38 onward.
+
+## Table of contents
+
+- [Scope](#scope)
+- [Decisions](#decisions)
+- [Rename](#rename)
+- [Ownership and sharing](#ownership-and-sharing)
+- [Boxes on a mix](#boxes-on-a-mix)
+- [Copying](#copying)
+- [Permissions](#permissions)
+- [Schema](#schema)
+- [Endpoints](#endpoints)
+- [Screens](#screens)
+- [Left out](#left-out)
+
+## Scope
+
+In:
+
+- "Mapping" becomes "mix" in the UI, the API, the code, the database and the
+  docs.
+- Each mix has an owner and a `public` flag, off by default.
+- Only the owner and the server owner edit a mix. Everyone can see public
+  mixes, and copy them with the permission to make mixes.
+- The server owner sees and edits every mix and can change a mix's owner.
+- The Tags screen becomes an admin view behind its own permission.
+
+Out: see [Left out](#left-out).
+
+## Decisions
+
+| Question | Decision |
+|----------|----------|
+| Name | Mix. "Playlist" is taken by Jellyfin playlists, which are entries; "boop" is the tap. |
+| Rename scope | Everything: UI, API paths, code, tables, permission id, docs. |
+| Slugs | Stay globally unique. A copy gets its own slug, so it needs its own tag. |
+| Server owner | Sees and edits every mix, and can change any mix's owner. |
+| Deleted user | Their mixes move to the server owner and keep playing. |
+| Boxes | You add or remove only boxes you can see. Boxes someone else added stay. |
+| Deleting | Not while the mix lists boxes you can't see. An all-boxes mix doesn't count. |
+| Copying boxes | The box list is copied, minus boxes the copier can't see. |
+| Write to tag | Allowed for any mix you can see, with `device.control` on the box. |
+| Who sees mixes | Every logged-in user sees public mixes. Making or editing one needs `mixes.edit`. |
+| Tags screen | Admin only, behind a new `tags.view`. |
+
+## Rename
+
+- **UI:** "Mappings" becomes "Mixes" in the nav, page titles, buttons, hints
+  and errors. Routes move to `/mixes` and `/mixes/:id`. `/mappings` and
+  `/mappings/:id` redirect there, so old links keep working.
+- **API:** `/api/mappings…` becomes `/api/mixes…`, with `mix_id` path
+  parameters and `Mix*` schema names. No aliases for the old paths: the UI is
+  the only client and ships with the server.
+- **Code:** `app/mappings.py`, `app/db/mappings.py`, the routes, `playback.py`,
+  the MQTT handler and the tests use "mix" throughout. UI files move to
+  `features/mixes/` with `Mix*` component names.
+- **Database:** `mappings`, `mapping_devices` and `mapping_entries` become
+  `mixes`, `mix_devices` and `mix_entries`. Every `mapping_id` column becomes
+  `mix_id`, including in `playback_progress` and `boops`. Indexes are renamed
+  to match.
+- **Permission:** `mappings.edit` becomes `mixes.edit`. Grants carry over.
+- **Wire text:** the `unknown_tag` message becomes "no mix for the booped
+  tag". The code is unchanged, and the box ignores the message.
+- **Log lines** that say `mapping %d` say `mix %d`.
+
+## Ownership and sharing
+
+- **Owner.** `owner_id` on each mix: the creator, or whoever it was handed to.
+  Existing mappings get their `created_by`, or the server owner when that's
+  null or a deleted user.
+- **Public.** `public`, off by default, set by whoever can edit the mix.
+  Public means other users can see and copy it. It doesn't affect playback.
+- **Playback ignores both.** A tag plays its mix on every box in the mix's box
+  scope, whoever owns it and whether or not it's public. The tag is a physical
+  object, so whoever holds it can play it.
+
+Who can do what:
+
+| | Owner | Server owner | Other users |
+|---|---|---|---|
+| See a private mix | yes | yes | no, 404 |
+| See a public mix | yes | yes | yes |
+| Edit, check entries, set public | yes, with `mixes.edit` | yes | no, 403 |
+| Delete | yes, with `mixes.edit`, unless it's on boxes the owner can't see | yes | no, 403 |
+| Copy | yes, with `mixes.edit` | yes | public only, with `mixes.edit` |
+| Write to tag | with `device.control` on the box | yes | public only, with `device.control` on the box |
+| Change owner | no | yes | no |
+
+- **Private is 404 to others**, so a private mix's id doesn't reveal it
+  exists. A public mix someone can't edit is 403 on the write routes.
+- **Owner without `mixes.edit`.** Losing `mixes.edit` makes your own mixes
+  read-only to you. They still play and stay yours.
+- **Changing the owner** is a server-owner action. The new owner is any live,
+  enabled user. The box list and `public` stay as they are.
+- **Deleting a user** moves their mixes to the server owner in the same
+  transaction, as a fifth step of the delete flow in data_design.md. Disabling
+  a user leaves ownership alone.
+
+## Boxes on a mix
+
+A mix's box scope (`all_devices` and `mix_devices`) works as today, with one
+rule added: **you add or remove only boxes you can see** (`device.view` on the
+box or everywhere). The server owner sees every box.
+
+- **Reading.** The detail lists only the boxes you can see, plus
+  `hidden_device_count` for the rest. The drawer says "Also plays on 1 box you
+  can't see."
+- **Saving.** The body's `devices` is the set of visible boxes you want.
+  A box in it that you can't see is rejected on `devices`, and boxes already on
+  the mix that you can't see are kept.
+- **All boxes.** Anyone who can edit the mix can switch between all boxes and
+  a chosen list. Switching to a list keeps the hidden boxes that were on it.
+- **Deleting.** A mix whose list has boxes you can't see
+  (`hidden_device_count` above 0) can't be deleted by you: deleting it would
+  stop those boxes playing the tag. The server answers `mix_in_use` (409).
+  Someone who can see those boxes, or the server owner, can delete it, or
+  remove the boxes first. An all-boxes mix doesn't count its boxes this way.
+
+## Copying
+
+`POST /api/mixes/{mix_id}/copy` makes a new mix:
+
+- Owned by you, private.
+- The same name, `play_order` and `play_type`.
+- The live entries in order, with their titles and health.
+- The same `all_devices`. With a list, only the boxes you can see.
+- A new slug proposed from the name, as for a new mix without a slug.
+- No playback progress.
+
+The copy has no link to the original. The UI opens the copy and offers Write to
+tag, since it needs its own tag.
+
+## Permissions
+
+| id | scope | description |
+|----|-------|-------------|
+| `mixes.edit` | global | create mixes, and edit, copy and delete your own |
+| `tags.view` | global | see the tags boxes have read |
+
+- `mappings.edit` is renamed to `mixes.edit`. Everyone who held it also gets
+  `tags.view`, so nobody loses the Tags screen.
+- Seeing mixes needs no permission.
+- Tags' "Set up" creates a mix, so it also needs `mixes.edit`.
+
+## Schema
+
+Two migrations, so the rename ships on its own. Back up the database before
+upgrading.
+
+**Version 3: rename.** `ALTER TABLE … RENAME` for the three tables and the
+`mapping_id` columns, indexes dropped and recreated under the new names. The
+`mixes.edit` permission row is added, grants are moved to it, and the
+`mappings.edit` row is removed.
+
+**Version 4: ownership.** `mixes` is rebuilt, since SQLite can't add a
+`NOT NULL` foreign key column in place:
+
+```sql
+CREATE TABLE mixes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug        TEXT NOT NULL CHECK (...),       -- as before
+    name        TEXT NOT NULL CHECK (...),       -- as before
+    owner_id    INTEGER NOT NULL REFERENCES users(id),
+    public      INTEGER NOT NULL DEFAULT 0 CHECK (public IN (0, 1)),
+    all_devices INTEGER NOT NULL DEFAULT 1,
+    play_order  TEXT NOT NULL DEFAULT 'random' CHECK (...),
+    play_type   TEXT NOT NULL DEFAULT 'one' CHECK (...),
+    created_at  TEXT NOT NULL,
+    created_by  INTEGER REFERENCES users(id),
+    updated_at  TEXT NOT NULL,
+    updated_by  INTEGER REFERENCES users(id)
+);
+
+CREATE UNIQUE INDEX mixes_slug ON mixes (slug);
+CREATE INDEX mixes_owner ON mixes (owner_id);
+CREATE INDEX mixes_public ON mixes (public) WHERE public = 1;
+```
+
+`owner_id` is filled as described under Ownership. The `tags.view` row is
+added and granted to every `mixes.edit` holder.
+
+## Endpoints
+
+Changes beyond the rename:
+
+- `GET /api/mixes`: any logged-in user. A new `show` parameter:
+  - `mine`: your own mixes. The default.
+  - `shared`: public mixes owned by others.
+  - `all`: every mix. Server owner only, otherwise 403.
+
+  The existing search, sort and needs-attention filter apply. Results are
+  ordered by id unless sorted.
+- **Items and detail** gain `owner` (`{id, display_name}`) and `public`. The
+  detail also gains `can_edit` and `hidden_device_count`.
+- `GET /api/mixes/{id}`: any logged-in user who can see it, else 404.
+- `POST /api/mixes`: `mixes.edit`. The creator is the owner.
+- `PUT /api/mixes/{id}`: the body gains `public`. The box rules above apply.
+- `DELETE` and `POST …/check`: owner with `mixes.edit`, or the server owner.
+  `DELETE` is `mix_in_use` (409) while the mix lists boxes the caller can't
+  see.
+- `POST /api/mixes/{id}/copy`: `mixes.edit` and can see it. Returns the new
+  mix's detail, 201.
+- `PUT /api/mixes/{id}/owner`, body `{user_id}`: server owner only. A user who
+  isn't live and enabled is `invalid_request` on `user_id`.
+- `POST /api/mixes/{id}/write-tag`: can see it, and `device.control` on the
+  box. No longer needs `mixes.edit`.
+- `GET /api/tags` and `GET /api/tags/{id}`: `tags.view` instead of
+  `mappings.edit`. A tag's mix shows its id and name whatever its owner.
+
+## Screens
+
+### Mixes list
+
+- In the nav for every logged-in user.
+- A segmented control: **Mine**, **Shared**, and **All** for the server owner.
+  It goes in the URL. The default is Mine for users with `mixes.edit`, and
+  Shared otherwise.
+- Columns as today, plus **Owner** on Shared and All, and a **Public** badge on
+  Mine and All.
+- "Add mix" needs `mixes.edit`.
+
+### Mix drawer
+
+- **Editable** (`can_edit`): as today, plus:
+  - a **Public** switch in the playback settings, with the hint "Other users
+    can see and copy it."
+  - the boxes field lists only boxes you can see, with "Also plays on N boxes
+    you can't see." under it when there are any.
+  - for the server owner, an **Owner** select in its own section.
+  - **Delete** is disabled while the mix plays on boxes you can't see, with
+    the hint "It also plays on boxes you can't see."
+- **Read-only** otherwise: the same sections without inputs, Save or the
+  danger zone. The entries list has no reorder, remove or replace controls, and
+  no Check entries.
+- **Copy** button in the drawer header, with `mixes.edit`. It creates the copy,
+  opens it, and shows "Copied. Write it to a tag to play it." with the Write to
+  tag control focused.
+- **Write to tag** as today, for anyone with `device.control` on a box.
+
+### Tags
+
+- Behind `tags.view` in the nav and the route.
+- "Set up" needs `mixes.edit`. "Open mix" works for any mix, and the drawer
+  opens read-only if you can't edit it.
+
+### Permissions editor
+
+- "Edit tag mappings" becomes **"Make mixes"**, "Create mixes, and edit, copy
+  and delete your own."
+- New **"See tags"**, "See the tags boxes have read."
+
+## Left out
+
+- **One tag, different mixes per box or per user.** Slugs stay global, so
+  sharing a tag means sharing its mix.
+- **Following a shared mix** so a copy picks up later changes.
+- **Sharing with chosen users** instead of everyone.
+- **Editors besides the owner**, such as a co-owner or a family group.
+- **Mix history**: who changed what, beyond `updated_by`.

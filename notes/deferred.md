@@ -34,11 +34,10 @@ Left out of the admin-foundation and media milestones.
 - **Device settings** (per-box configuration), as a separate kind from server
   settings.
 - **Read-only access to mappings and tags.** Both need `mappings.edit` for
-  now.
+  now. Planned in [mixes_design.md](mixes_design.md).
 - **Mapping ownership.** Anyone with `mappings.edit` can edit or delete every
-  mapping, including ones other people made. Mappings already record
-  `created_by`, which could limit edits to the creator, with a separate
-  permission to edit everyone's.
+  mapping, including ones other people made. Planned in
+  [mixes_design.md](mixes_design.md).
 - **Artwork from sources** in the item picker and entry list. Needs an image
   proxy so the browser never talks to the source.
 - **Artist entries.** Artists are browse-only because `members()` doesn't
@@ -57,6 +56,13 @@ Left out of the admin-foundation and media milestones.
 - **Notifications that don't block action buttons.** `<Notifications />` uses
   Mantine's default bottom-right position, which covers the action buttons at
   the bottom of the `BottomPanel` drawer until the toast closes.
+- **Rename devices to boxes.** The UI says "box" in most places but the Devices
+  page, its strings, the `/devices` routes, the API, the code and the
+  `devices.*`/`device.*` permissions say "device". Pick "box" everywhere, as
+  the mixes rename does for mappings.
+- **A landing page the user can see.** After login the app goes to a default
+  page that the user may not have permission for, and they land on a "no
+  permission" screen. Send them to the first page they can see instead.
 
 ### Server settings
 

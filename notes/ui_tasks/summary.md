@@ -74,3 +74,18 @@ above; the firmware task is checked on the box instead of with tests.
 | [x] | 35 | Controls in the device drawer | 7 | 31, 34 | S |
 | [x] | 36 | "Administer box" in the permissions editor | 7 | 31 | S |
 | [x] | 37 | Docs for box status and controls | 7 | 30–36 | S |
+
+## Mixes
+
+From [mixes_design.md](../mixes_design.md). Same task shape as above.
+
+| Done | # | Task | Step | Depends on | Size |
+|------|---|------|------|------------|------|
+| [ ] | 38 | Rename mappings to mixes: server | 8 Mixes | — | L |
+| [ ] | 39 | Rename mappings to mixes: UI | 8 | 38 | M |
+| [ ] | 40 | Mix ownership, sharing and `tags.view`: server | 8 | 38 | L |
+| [ ] | 41 | Copying a mix: server | 8 | 40 | S |
+| [ ] | 42 | Mixes list for everyone | 8 | 39, 40 | M |
+| [ ] | 43 | Mix drawer: read-only, public, copy and owner | 8 | 41, 42 | M |
+| [ ] | 44 | Tags behind `tags.view` | 8 | 40 | S |
+| [ ] | 45 | Docs for mixes | 8 | 38–44 | S |
