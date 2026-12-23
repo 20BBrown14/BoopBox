@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { proposeSlug } from "../../../features/mappings/validation";
+import { proposeSlug } from "../../../features/mixes/validation";
 
 // The same cases as the server's tests/test_slugs.py, so the two stay in step.
 test.each([
@@ -12,9 +12,9 @@ test.each([
   ["ﬁre", "fire"],
   ["Track 10", "track-10"],
   ["日本の歌 Mix", "mix"],
-  ["🎵🎶", "mapping"],
-  ["日本", "mapping"],
-  ["!!!", "mapping"],
+  ["🎵🎶", "mix"],
+  ["日本", "mix"],
+  ["!!!", "mix"],
 ])("%s proposes %s", (name, slug) => {
   expect(proposeSlug(name)).toBe(slug);
 });

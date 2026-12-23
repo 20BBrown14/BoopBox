@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/ApiError";
 import { applyApiError } from "../../api/formErrors";
 import { cleanText } from "../users/validation";
-import { useCreateMapping } from "./api";
+import { useCreateMix } from "./api";
 import {
   nameProblem,
   normalizeSlug,
@@ -13,13 +13,13 @@ import {
   slugProblem,
 } from "./validation";
 
-interface AddMappingValues {
+interface AddMixValues {
   name: string;
   slug: string;
 }
 
 /** `initialSlug` fills the slug, as when setting up a tag that was read. */
-export function AddMappingModal({
+export function AddMixModal({
   opened,
   onClose,
   onCreated,
@@ -30,11 +30,11 @@ export function AddMappingModal({
   onCreated: (id: number) => void;
   initialSlug?: string;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   return (
     <Modal opened={opened} onClose={onClose} title={t("add.title")}>
       {/* Only mounted while open, so closing forgets what was typed. */}
-      <AddMappingForm
+      <AddMixForm
         initialSlug={initialSlug}
         onCancel={onClose}
         onCreated={(id) => {
@@ -46,7 +46,7 @@ export function AddMappingModal({
   );
 }
 
-function AddMappingForm({
+function AddMixForm({
   initialSlug,
   onCancel,
   onCreated,
@@ -55,11 +55,11 @@ function AddMappingForm({
   onCancel: () => void;
   onCreated: (id: number) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
-  const create = useCreateMapping();
-  const form = useForm<AddMappingValues>({
+  const create = useCreateMix();
+  const form = useForm<AddMixValues>({
     mode: "controlled",
     initialValues: { name: "", slug: initialSlug },
     validate: {
@@ -73,12 +73,12 @@ function AddMappingForm({
     onCancel();
   };
 
-  const submit = (values: AddMappingValues) => {
+  const submit = (values: AddMixValues) => {
     const slug = normalizeSlug(values.slug);
     create.mutate(
       { name: cleanText(values.name), slug: slug === "" ? null : slug },
       {
-        onSuccess: (mapping) => onCreated(mapping.id),
+        onSuccess: (mix) => onCreated(mix.id),
         onError: (error) => {
           if (
             error instanceof ApiError &&

@@ -25,16 +25,16 @@ import { Field } from "../../components/Field";
 import { Section } from "../../components/Section";
 import { type Device, useAllDevices } from "../devices/api";
 import {
-  type MappingDetail,
+  type MixDetail,
   type PlayOrder,
   type PlayType,
-  useCheckMapping,
-  useSaveMapping,
+  useCheckMix,
+  useSaveMix,
 } from "./api";
-import { draftOf, type MappingDraft, saveBody } from "./draft";
+import { draftOf, type MixDraft, saveBody } from "./draft";
 import { EntriesSection } from "./EntriesSection";
-import { MappingDangerZone } from "./MappingDangerZone";
-import classes from "./MappingEditor.module.css";
+import { MixDangerZone } from "./MixDangerZone";
+import classes from "./MixEditor.module.css";
 import { nameProblem } from "./validation";
 import { WriteToTag } from "./WriteToTag";
 
@@ -43,7 +43,7 @@ const PLAY_TYPES: readonly PlayType[] = ["one", "all", "all_repeat"];
 
 /** Boxes the user can see by name; any other listed id as itself. */
 function boxOptions(
-  t: TFunction<"mappings">,
+  t: TFunction<"mixes">,
   devices: readonly Device[],
   listed: readonly string[],
 ) {
@@ -63,31 +63,31 @@ function boxOptions(
 }
 
 /**
- * The whole mapping as one draft. It's built once from `mapping`; the panel
+ * The whole mix as one draft. It's built once from `mix`; the panel
  * remounts it to start over, so a background refetch never resets it.
  */
-export function MappingEditor({
-  mapping,
+export function MixEditor({
+  mix,
   onDirtyChange,
   onSaved,
   onReload,
   onGone,
 }: {
-  mapping: MappingDetail;
+  mix: MixDetail;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: () => void;
   onReload: () => void;
   onGone: () => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tErrors } = useTranslation("errors");
-  // The copy the draft started from. `mapping` follows background refetches,
+  // The copy the draft started from. `mix` follows background refetches,
   // and saving against those would overwrite someone else's changes.
-  const [base, setBase] = useState(mapping);
-  const save = useSaveMapping(mapping.id);
-  const check = useCheckMapping(mapping.id);
+  const [base, setBase] = useState(mix);
+  const save = useSaveMix(mix.id);
+  const check = useCheckMix(mix.id);
   const devices = useAllDevices();
-  const form = useForm<MappingDraft>({
+  const form = useForm<MixDraft>({
     mode: "controlled",
     initialValues: draftOf(base),
     validate: { name: (value) => nameProblem(t, value) },
@@ -133,7 +133,7 @@ export function MappingEditor({
     });
   };
 
-  const submit = (draft: MappingDraft) => {
+  const submit = (draft: MixDraft) => {
     save.mutate(saveBody(base, draft), {
       onSuccess: () => {
         notifications.show({ color: "green", message: t("editor.saved") });
@@ -178,9 +178,9 @@ export function MappingEditor({
           <Field label={t("detail.slug")}>
             <Group gap="xs" wrap="nowrap">
               <Text span={true} ff="monospace">
-                {mapping.slug}
+                {mix.slug}
               </Text>
-              <CopyButton value={mapping.slug}>
+              <CopyButton value={mix.slug}>
                 {({ copied, copy }) => (
                   <Tooltip
                     label={
@@ -204,7 +204,7 @@ export function MappingEditor({
               </CopyButton>
             </Group>
           </Field>
-          <WriteToTag mapping={mapping} onGone={gone} />
+          <WriteToTag mix={mix} onGone={gone} />
         </Section>
 
         <Section title={t("editor.playback")} order={3}>
@@ -293,8 +293,8 @@ export function MappingEditor({
           </Button>
         </Group>
 
-        <MappingDangerZone
-          mapping={mapping}
+        <MixDangerZone
+          mix={mix}
           onDeleted={() => {
             onDirtyChange(false);
             onGone();

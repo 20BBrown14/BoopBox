@@ -2,11 +2,11 @@ import { http, HttpResponse } from "msw";
 import type { components } from "../../api/schema";
 import { sortRows } from "./sort";
 
-type Mapping = components["schemas"]["MappingOut"];
-type MappingDetail = components["schemas"]["MappingDetail"];
-type MappingPage = components["schemas"]["MappingPage"];
-type MappingCreate = components["schemas"]["MappingCreate"];
-type MappingSave = components["schemas"]["MappingSave"];
+type Mix = components["schemas"]["MixOut"];
+type MixDetail = components["schemas"]["MixDetail"];
+type MixPage = components["schemas"]["MixPage"];
+type MixCreate = components["schemas"]["MixCreate"];
+type MixSave = components["schemas"]["MixSave"];
 type WriteTagIn = components["schemas"]["WriteTagIn"];
 
 interface ErrorBody {
@@ -19,9 +19,7 @@ type IdParams = { id: string };
 
 const DEFAULT_LIMIT = 50;
 
-export function mappingFixture(
-  overrides: Partial<MappingDetail> = {},
-): MappingDetail {
+export function mixFixture(overrides: Partial<MixDetail> = {}): MixDetail {
   return {
     id: 1,
     slug: "zelda",
@@ -41,8 +39,8 @@ export function mappingFixture(
   };
 }
 
-export interface MappingsStore {
-  mappings: MappingDetail[];
+export interface MixesStore {
+  mixes: MixDetail[];
   nextId: number;
   /** Device ids a save accepts; anything else is `device_ids.<i>`. */
   knownDevices: string[];
@@ -52,25 +50,22 @@ export interface MappingsStore {
   sourceNames: Record<number, string>;
   nextEntryId: number;
   /** Write-tag commands sent, in order. */
-  writes: { mapping_id: number; device_id: string }[];
+  writes: { mix_id: number; device_id: string }[];
 }
 
-export function createMappingsStore(
-  mappings: MappingDetail[] = [],
+export function createMixesStore(
+  mixes: MixDetail[] = [],
   knownDevices: string[] = [],
-): MappingsStore {
+): MixesStore {
   return {
-    mappings: mappings.map((mapping) => ({ ...mapping })),
-    nextId: Math.max(0, ...mappings.map((mapping) => mapping.id)) + 1,
+    mixes: mixes.map((mix) => ({ ...mix })),
+    nextId: Math.max(0, ...mixes.map((mix) => mix.id)) + 1,
     knownDevices,
     checkResults: {},
     sourceNames: {},
     writes: [],
     nextEntryId:
-      Math.max(
-        0,
-        ...mappings.flatMap((mapping) => mapping.entries.map((e) => e.id)),
-      ) + 1,
+      Math.max(0, ...mixes.flatMap((mix) => mix.entries.map((e) => e.id))) + 1,
   };
 }
 
@@ -81,7 +76,7 @@ function error(status: number, code: string, message: string, field?: string) {
   );
 }
 
-function summary(detail: MappingDetail): Mapping {
+function summary(detail: MixDetail): Mix {
   const {
     device_ids: _devices,
     entries: _entries,
@@ -91,37 +86,33 @@ function summary(detail: MappingDetail): Mapping {
   return rest;
 }
 
-function needsAttention(mapping: Mapping): boolean {
+function needsAttention(mix: Mix): boolean {
   return (
-    mapping.entry_count === 0 ||
-    mapping.missing_count > 0 ||
-    mapping.unusable_count > 0
+    mix.entry_count === 0 || mix.missing_count > 0 || mix.unusable_count > 0
   );
 }
 
-/** Enough of the server's proposal for tests: lowercase, dashes, `mapping`. */
+/** Enough of the server's proposal for tests: lowercase, dashes, `mix`. */
 function propose(name: string): string {
   const slug = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return slug || "mapping";
+  return slug || "mix";
 }
 
-/** Install with `server.use(...mappingsHandlers(store))`. */
-export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
-  const find = (id: string) =>
-    store.mappings.find((mapping) => mapping.id === Number(id));
-  const taken = (slug: string) =>
-    store.mappings.some((mapping) => mapping.slug === slug);
+/** Install with `server.use(...mixesHandlers(store))`. */
+export function mixesHandlers(store: MixesStore = createMixesStore()) {
+  const find = (id: string) => store.mixes.find((mix) => mix.id === Number(id));
+  const taken = (slug: string) => store.mixes.some((mix) => mix.slug === slug);
 
   return [
-    http.get<never, never, MappingPage>("*/api/mappings", ({ request }) => {
+    http.get<never, never, MixPage>("*/api/mixes", ({ request }) => {
       const query = new URL(request.url).searchParams;
       const limit = Number(query.get("limit") ?? DEFAULT_LIMIT);
       const offset = Number(query.get("offset") ?? 0);
       const search = query.get("search")?.trim().toLowerCase() ?? "";
-      const rows = store.mappings
+      const rows = store.mixes
         .map(summary)
         .filter(
           (m) =>
@@ -145,8 +136,8 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
       });
     }),
 
-    http.post<never, MappingCreate, MappingDetail | ErrorBody>(
-      "*/api/mappings",
+    http.post<never, MixCreate, MixDetail | ErrorBody>(
+      "*/api/mixes",
       async ({ request }) => {
         const body = await request.json();
         let slug = body.slug ?? "";
@@ -158,7 +149,7 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
           if (taken(slug)) slug = `${slug}-abc123`;
         }
         const now = new Date().toISOString();
-        const mapping = mappingFixture({
+        const mix = mixFixture({
           id: store.nextId++,
           name: body.name,
           slug,
@@ -166,29 +157,29 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
           created_at: now,
           updated_at: now,
         });
-        store.mappings.push(mapping);
-        return HttpResponse.json(mapping, { status: 201 });
+        store.mixes.push(mix);
+        return HttpResponse.json(mix, { status: 201 });
       },
     ),
 
-    http.get<IdParams, never, MappingDetail | ErrorBody>(
-      "*/api/mappings/:id",
+    http.get<IdParams, never, MixDetail | ErrorBody>(
+      "*/api/mixes/:id",
       ({ params }) => {
-        const mapping = find(params.id);
-        return mapping
-          ? HttpResponse.json(mapping)
+        const mix = find(params.id);
+        return mix
+          ? HttpResponse.json(mix)
           : error(404, "not_found", "not found");
       },
     ),
 
-    http.put<IdParams, MappingSave, MappingDetail | ErrorBody>(
-      "*/api/mappings/:id",
+    http.put<IdParams, MixSave, MixDetail | ErrorBody>(
+      "*/api/mixes/:id",
       async ({ params, request }) => {
-        const mapping = find(params.id);
-        if (!mapping) return error(404, "not_found", "not found");
+        const mix = find(params.id);
+        if (!mix) return error(404, "not_found", "not found");
         const body = await request.json();
-        if (body.expected_updated_at !== mapping.updated_at) {
-          return error(409, "conflict", "the mapping changed");
+        if (body.expected_updated_at !== mix.updated_at) {
+          return error(409, "conflict", "the mix changed");
         }
         const unknown = body.device_ids.findIndex(
           (id) => !store.knownDevices.includes(id),
@@ -215,7 +206,7 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
               status_checked_at: null,
             };
           }
-          const entry = mapping.entries.find((e) => e.id === sent.id);
+          const entry = mix.entries.find((e) => e.id === sent.id);
           if (!entry) throw new Error("the mock only keeps its own entries");
           const changed = entry.item !== sent.item || entry.kind !== sent.kind;
           return {
@@ -228,7 +219,7 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
               : {}),
           };
         });
-        Object.assign(mapping, {
+        Object.assign(mix, {
           name: body.name,
           play_order: body.play_order,
           play_type: body.play_type,
@@ -239,17 +230,17 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
           entry_count: kept.length,
           updated_at: new Date().toISOString(),
         });
-        return HttpResponse.json(mapping);
+        return HttpResponse.json(mix);
       },
     ),
 
-    http.post<IdParams, never, MappingDetail | ErrorBody>(
-      "*/api/mappings/:id/check",
+    http.post<IdParams, never, MixDetail | ErrorBody>(
+      "*/api/mixes/:id/check",
       ({ params }) => {
-        const mapping = find(params.id);
-        if (!mapping) return error(404, "not_found", "not found");
+        const mix = find(params.id);
+        if (!mix) return error(404, "not_found", "not found");
         const now = new Date().toISOString();
-        mapping.entries = mapping.entries.map((entry) =>
+        mix.entries = mix.entries.map((entry) =>
           entry.source_usable
             ? {
                 ...entry,
@@ -258,21 +249,21 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
               }
             : entry,
         );
-        mapping.missing_count = mapping.entries.filter(
+        mix.missing_count = mix.entries.filter(
           (entry) => entry.status === "missing",
         ).length;
-        return HttpResponse.json(mapping);
+        return HttpResponse.json(mix);
       },
     ),
 
     http.post<IdParams, WriteTagIn, ErrorBody | null>(
-      "*/api/mappings/:id/write-tag",
+      "*/api/mixes/:id/write-tag",
       async ({ params, request }) => {
-        const mapping = find(params.id);
-        if (!mapping) return error(404, "not_found", "not found");
+        const mix = find(params.id);
+        if (!mix) return error(404, "not_found", "not found");
         const body = await request.json();
         store.writes.push({
-          mapping_id: mapping.id,
+          mix_id: mix.id,
           device_id: body.device_id,
         });
         return new HttpResponse(null, { status: 202 });
@@ -280,11 +271,11 @@ export function mappingsHandlers(store: MappingsStore = createMappingsStore()) {
     ),
 
     http.delete<IdParams, never, ErrorBody | null>(
-      "*/api/mappings/:id",
+      "*/api/mixes/:id",
       ({ params }) => {
-        const mapping = find(params.id);
-        if (!mapping) return error(404, "not_found", "not found");
-        store.mappings = store.mappings.filter((m) => m !== mapping);
+        const mix = find(params.id);
+        if (!mix) return error(404, "not_found", "not found");
+        store.mixes = store.mixes.filter((m) => m !== mix);
         return new HttpResponse(null, { status: 204 });
       },
     ),

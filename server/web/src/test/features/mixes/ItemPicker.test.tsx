@@ -11,11 +11,11 @@ import {
 } from "../../handlers/browse";
 import { createDevicesStore, devicesHandlers } from "../../handlers/devices";
 import {
-  createMappingsStore,
-  mappingFixture,
-  mappingsHandlers,
-  type MappingsStore,
-} from "../../handlers/mappings";
+  createMixesStore,
+  mixFixture,
+  mixesHandlers,
+  type MixesStore,
+} from "../../handlers/mixes";
 import {
   createSourcesStore,
   sourceFixture,
@@ -84,14 +84,14 @@ function library(): Library {
   };
 }
 
-let mappings: MappingsStore;
+let mixes: MixesStore;
 let sources: SourcesStore;
 let shelf: Library;
 let saves: unknown[];
 
 beforeEach(() => {
-  mappings = createMappingsStore([
-    mappingFixture({
+  mixes = createMixesStore([
+    mixFixture({
       id: 1,
       name: "Zelda",
       entries: [
@@ -105,7 +105,7 @@ beforeEach(() => {
       ],
     }),
   ]);
-  mappings.sourceNames = { 1: "Home", 2: "Studio" };
+  mixes.sourceNames = { 1: "Home", 2: "Studio" };
   sources = createSourcesStore([
     sourceFixture({ id: 1, name: "Home" }),
     sourceFixture({
@@ -123,10 +123,10 @@ beforeEach(() => {
   shelf = library();
   saves = [];
   server.use(
-    http.put("*/api/mappings/:id", async ({ request }) => {
+    http.put("*/api/mixes/:id", async ({ request }) => {
       saves.push(await request.clone().json());
     }),
-    ...mappingsHandlers(mappings),
+    ...mixesHandlers(mixes),
     ...sourcesHandlers(sources),
     ...browseHandlers(shelf),
     ...devicesHandlers(createDevicesStore([])),
@@ -138,7 +138,7 @@ afterEach(() => {
 });
 
 async function openEditor() {
-  const view = renderWithProviders(<App />, { route: "/mappings/1" });
+  const view = renderWithProviders(<App />, { route: "/mixes/1" });
   const panel = within(await screen.findByRole("region", { name: "Zelda" }));
   const entries = within(panel.getByRole("region", { name: "Entries" }));
   return { ...view, panel, entries };

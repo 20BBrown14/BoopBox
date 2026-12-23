@@ -1,11 +1,11 @@
 import type { TFunction } from "i18next";
 import { cleanText } from "../users/validation";
 
-export const MAPPING_NAME_MAX = 100;
+export const MIX_NAME_MAX = 100;
 export const SLUG_MAX = 128;
 /** Leaves room for the server's "-" plus a 6-character suffix. */
 const PROPOSAL_MAX = 121;
-const FALLBACK_SLUG = "mapping";
+const FALLBACK_SLUG = "mix";
 
 const SLUG = /^[a-z0-9/_-]+$/;
 
@@ -15,7 +15,7 @@ export function normalizeSlug(raw: string): string {
 }
 
 /**
- * The slug the server makes from a name (app/mappings.py `propose_slug`),
+ * The slug the server makes from a name (app/mixes.py `propose_slug`),
  * before any suffix it adds when that one is taken. Empty for an empty name.
  */
 export function proposeSlug(rawName: string): string {
@@ -32,21 +32,15 @@ export function proposeSlug(rawName: string): string {
   return slug || FALLBACK_SLUG;
 }
 
-export function nameProblem(
-  t: TFunction<"mappings">,
-  raw: string,
-): string | null {
+export function nameProblem(t: TFunction<"mixes">, raw: string): string | null {
   const n = [...cleanText(raw)].length;
-  return n >= 1 && n <= MAPPING_NAME_MAX
+  return n >= 1 && n <= MIX_NAME_MAX
     ? null
-    : t("form.nameLength", { max: MAPPING_NAME_MAX });
+    : t("form.nameLength", { max: MIX_NAME_MAX });
 }
 
 /** Blank is fine: the server then makes one from the name. */
-export function slugProblem(
-  t: TFunction<"mappings">,
-  raw: string,
-): string | null {
+export function slugProblem(t: TFunction<"mixes">, raw: string): string | null {
   const slug = normalizeSlug(raw);
   if (slug === "") return null;
   if (!SLUG.test(slug)) return t("form.slugCharacters");

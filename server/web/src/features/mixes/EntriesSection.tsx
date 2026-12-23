@@ -23,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { Section } from "../../components/Section";
 import {
   type DraftEntry,
-  type MappingDraft,
+  type MixDraft,
   newEntry,
   type PickedNode,
   replaced,
@@ -57,11 +57,11 @@ export function EntriesSection({
   checking,
   onCheck,
 }: {
-  form: UseFormReturnType<MappingDraft>;
+  form: UseFormReturnType<MixDraft>;
   checking: boolean;
   onCheck: () => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const entries = form.values.entries;
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const checkButton = useRef<HTMLButtonElement>(null);

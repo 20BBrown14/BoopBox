@@ -10,11 +10,11 @@ import { Field } from "../../components/Field";
 import { Section } from "../../components/Section";
 import { Timestamp } from "../../components/Timestamp";
 import { type Device, useAllDevices } from "../devices/api";
-import { AddMappingModal } from "../mappings/AddMappingModal";
-import { openMappingState } from "../mappings/openMapping";
-import { normalizeSlug } from "../mappings/validation";
+import { AddMixModal } from "../mixes/AddMixModal";
+import { openMixState } from "../mixes/openMix";
+import { normalizeSlug } from "../mixes/validation";
 import { type Tag, useTag } from "./api";
-import { boxName, SlugText, TagMapping } from "./tagText";
+import { boxName, SlugText, TagMix } from "./tagText";
 
 /**
  * `tagId` is the tag asked for, or null for none. The last one shown stays
@@ -39,7 +39,7 @@ export function TagPanel({
   );
 }
 
-/** Opens once the tag has loaded, as `MappingPanel` does. */
+/** Opens once the tag has loaded, as `MixPanel` does. */
 function LoadedTagPanel({
   tagId,
   requested,
@@ -88,7 +88,7 @@ function LoadedTagPanel({
       opened={opened}
       onClose={onClose}
       title={tag.data?.uid ?? t("detail.title")}
-      badges={tag.data && !tag.data.mapping && <TagMapping tag={tag.data} />}
+      badges={tag.data && !tag.data.mix && <TagMix tag={tag.data} />}
     >
       {body}
     </BottomPanel>
@@ -100,41 +100,41 @@ function TagDetail({ tag, devices }: { tag: Tag; devices: readonly Device[] }) {
   const navigate = useNavigate();
   const [settingUp, { open: openSetUp, close: closeSetUp }] =
     useDisclosure(false);
-  const openMapping = (id: number) =>
-    void navigate("/mappings", { state: openMappingState(id) });
+  const openMix = (id: number) =>
+    void navigate("/mixes", { state: openMixState(id) });
 
-  let mapping;
-  if (tag.mapping) {
-    const { id, name } = tag.mapping;
-    mapping = (
+  let mix;
+  if (tag.mix) {
+    const { id, name } = tag.mix;
+    mix = (
       <>
         <Text>{name}</Text>
         <Button
           variant="default"
           style={{ alignSelf: "flex-start" }}
-          onClick={() => openMapping(id)}
+          onClick={() => openMix(id)}
         >
           {t("detail.open")}
         </Button>
       </>
     );
   } else if (tag.slug_valid) {
-    mapping = (
+    mix = (
       <>
-        <Text c="dimmed">{t("statusHint.unmapped")}</Text>
+        <Text c="dimmed">{t("statusHint.noMix")}</Text>
         <Button style={{ alignSelf: "flex-start" }} onClick={openSetUp}>
           {t("detail.setUp")}
         </Button>
-        <AddMappingModal
+        <AddMixModal
           opened={settingUp}
           onClose={closeSetUp}
-          onCreated={openMapping}
+          onCreated={openMix}
           initialSlug={normalizeSlug(tag.last_slug)}
         />
       </>
     );
   } else {
-    mapping = <Text c="dimmed">{t("statusHint.invalid")}</Text>;
+    mix = <Text c="dimmed">{t("statusHint.invalid")}</Text>;
   }
 
   return (
@@ -158,8 +158,8 @@ function TagDetail({ tag, devices }: { tag: Tag; devices: readonly Device[] }) {
           slug={tag.last_slug}
         />
       </Section>
-      <Section title={t("detail.mapping")} order={3}>
-        {mapping}
+      <Section title={t("detail.mix")} order={3}>
+        {mix}
       </Section>
     </Stack>
   );

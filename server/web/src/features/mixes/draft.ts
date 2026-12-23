@@ -1,20 +1,14 @@
 import type { BrowseNode } from "../sources/api";
 import { cleanText } from "../users/validation";
-import type {
-  MappingDetail,
-  MappingEntry,
-  MappingSave,
-  PlayOrder,
-  PlayType,
-} from "./api";
+import type { MixDetail, MixEntry, MixSave, PlayOrder, PlayType } from "./api";
 
 /** `key` is client-only and never changes, so a row keeps its identity as it moves. */
-export type DraftEntry = Omit<MappingEntry, "id"> & {
+export type DraftEntry = Omit<MixEntry, "id"> & {
   id: number | null;
   key: string;
 };
 
-export interface MappingDraft {
+export interface MixDraft {
   name: string;
   play_order: PlayOrder;
   play_type: PlayType;
@@ -65,26 +59,23 @@ export function replaced(entry: DraftEntry, node: PickedNode): DraftEntry {
   };
 }
 
-export function draftOf(mapping: MappingDetail): MappingDraft {
+export function draftOf(mix: MixDetail): MixDraft {
   return {
-    name: mapping.name,
-    play_order: mapping.play_order,
-    play_type: mapping.play_type,
-    all_devices: mapping.all_devices,
-    device_ids: [...mapping.device_ids],
-    entries: mapping.entries.map((entry) => ({
+    name: mix.name,
+    play_order: mix.play_order,
+    play_type: mix.play_type,
+    all_devices: mix.all_devices,
+    device_ids: [...mix.device_ids],
+    entries: mix.entries.map((entry) => ({
       ...entry,
       key: `e${entry.id}`,
     })),
   };
 }
 
-export function saveBody(
-  mapping: MappingDetail,
-  draft: MappingDraft,
-): MappingSave {
+export function saveBody(mix: MixDetail, draft: MixDraft): MixSave {
   return {
-    expected_updated_at: mapping.updated_at,
+    expected_updated_at: mix.updated_at,
     name: cleanText(draft.name),
     play_order: draft.play_order,
     play_type: draft.play_type,

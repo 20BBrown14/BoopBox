@@ -12,12 +12,13 @@ Step 8 · Depends on: 38 · Size: M
   `mapping` field is now `mix`, and its `mapped` filter is now `has_mix`.
 - `features/mappings/` → `features/mixes/`, with `Mix*` component, hook and
   query key names. Locale `mappings.json` → `mixes.json`.
-- Routes `/mixes` and `/mixes/:id`; `/mappings` and `/mappings/:id` redirect,
-  keeping the open item.
-- Nav, Tags screen and permission labels say "mix". `mixes.edit` in
-  `Permission`, labeled "Make mixes".
+- Routes `/mixes` and `/mixes/:id`. `/mappings` is gone and is Not found.
+- Nav, Tags and Sources screens say "mix". The Tags filter is
+  `?has_mix=false`.
+- `mixes.edit` in `Permission`, labeled "Make mixes", "Create, edit and delete
+  mixes." Task 44 changes the description for ownership.
 - MSW handlers and tests renamed.
 
 ## Tests
 
-The redirects. The rest is the existing suite under the new names.
+The existing suite under the new names.

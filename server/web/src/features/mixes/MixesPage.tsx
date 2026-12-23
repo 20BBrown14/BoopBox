@@ -26,31 +26,31 @@ import {
 } from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
 import { SEARCH_DEBOUNCE_MS, useListParams } from "../../lib/listParams";
-import { AddMappingModal } from "./AddMappingModal";
-import { type Mapping, type MappingSort, useMappings } from "./api";
+import { AddMixModal } from "./AddMixModal";
+import { type Mix, type MixSort, useMixes } from "./api";
 import { HealthBadges } from "./HealthBadges";
-import { MappingPanel } from "./MappingPanel";
-import { boxesText, playbackText } from "./mappingText";
-import { openMappingFrom, openMappingState } from "./openMapping";
+import { MixPanel } from "./MixPanel";
+import { boxesText, playbackText } from "./mixText";
+import { openMixFrom, openMixState } from "./openMix";
 
-export const MAPPINGS_PAGE_SIZE = 50;
+export const MIXES_PAGE_SIZE = 50;
 
-const SORTS: readonly MappingSort[] = ["id", "name", "slug", "updated_at"];
-const DEFAULT_SORT: ListSort<MappingSort> = { field: "name", order: "asc" };
+const SORTS: readonly MixSort[] = ["id", "name", "slug", "updated_at"];
+const DEFAULT_SORT: ListSort<MixSort> = { field: "name", order: "asc" };
 const FILTERS = { search: "text", needs_attention: "flag" } as const;
 
-function columns(t: TFunction<"mappings">): Column<Mapping, MappingSort>[] {
+function columns(t: TFunction<"mixes">): Column<Mix, MixSort>[] {
   return [
     {
       id: "name",
       header: t("columns.name"),
       primary: true,
       sort: { field: "name" },
-      render: (mapping) => (
+      render: (mix) => (
         <Stack gap={0}>
-          <span>{mapping.name}</span>
+          <span>{mix.name}</span>
           <Text span={true} size="sm" c="dimmed" ff="monospace">
-            {mapping.slug}
+            {mix.slug}
           </Text>
         </Stack>
       ),
@@ -58,28 +58,28 @@ function columns(t: TFunction<"mappings">): Column<Mapping, MappingSort>[] {
     {
       id: "entries",
       header: t("columns.entries"),
-      render: (mapping) => mapping.entry_count,
+      render: (mix) => mix.entry_count,
     },
     {
       id: "boxes",
       header: t("columns.boxes"),
-      render: (mapping) => boxesText(t, mapping),
+      render: (mix) => boxesText(t, mix),
     },
     {
       id: "playback",
       header: t("columns.playback"),
-      render: (mapping) => playbackText(t, mapping),
+      render: (mix) => playbackText(t, mix),
     },
     {
       id: "health",
       header: t("columns.health"),
-      render: (mapping) => <HealthBadges mapping={mapping} />,
+      render: (mix) => <HealthBadges mix={mix} />,
     },
     {
       id: "updated",
       header: t("columns.updated"),
       sort: { field: "updated_at", firstOrder: "desc" },
-      render: (mapping) => <Timestamp value={mapping.updated_at} />,
+      render: (mix) => <Timestamp value={mix.updated_at} />,
     },
   ];
 }
@@ -95,7 +95,7 @@ function SearchBox({
   value: string;
   onChange: (value: string | undefined) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
@@ -131,8 +131,8 @@ function SearchBox({
   );
 }
 
-export function MappingsPage() {
-  const { t } = useTranslation("mappings");
+export function MixesPage() {
+  const { t } = useTranslation("mixes");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
   const location = useLocation();
@@ -143,15 +143,15 @@ export function MappingsPage() {
     defaultSort: DEFAULT_SORT.field,
     defaultOrder: DEFAULT_SORT.order,
     filters: FILTERS,
-    pageSize: MAPPINGS_PAGE_SIZE,
+    pageSize: MIXES_PAGE_SIZE,
   });
-  const mappings = useMappings(list.query);
+  const mixes = useMixes(list.query);
   const filtered =
     list.filters.search !== undefined || list.filters.needs_attention === true;
 
   const { search } = location;
   const state: unknown = location.state;
-  const openId = openMappingFrom(state);
+  const openId = openMixFrom(state);
   // A ref, so a close right after the editor reports clean isn't stale.
   const dirty = useRef(false);
   const onDirtyChange = useCallback((value: boolean) => {
@@ -162,24 +162,21 @@ export function MappingsPage() {
     dirty.current = false;
     return true;
   }, []);
-  const openMapping = (id: number) => {
+  const openMix = (id: number) => {
     if (id === openId) return;
     void leaveEditor().then((ok) => {
       if (ok) {
-        void navigate(
-          { search },
-          { replace: true, state: openMappingState(id) },
-        );
+        void navigate({ search }, { replace: true, state: openMixState(id) });
       }
     });
   };
-  const closeMapping = useCallback(() => {
+  const closeMix = useCallback(() => {
     void leaveEditor().then((ok) => {
       if (ok) void navigate({ search }, { replace: true, state: null });
     });
   }, [leaveEditor, navigate, search]);
 
-  const data = mappings.isPlaceholderData ? undefined : mappings.data;
+  const data = mixes.isPlaceholderData ? undefined : mixes.data;
   if (data && data.items.length === 0 && data.total > 0 && list.page > 1) {
     const last = Math.ceil(data.total / data.limit);
     return (
@@ -192,30 +189,28 @@ export function MappingsPage() {
   }
 
   let body;
-  if (mappings.isPending) {
+  if (mixes.isPending) {
     body = (
       <Center p="xl">
         <Loader aria-label={tCommon("loading")} />
       </Center>
     );
-  } else if (mappings.isError) {
+  } else if (mixes.isError) {
     body = (
       <Stack align="center" p="xl">
-        <Text>{errorText(tErrors, mappings.error)}</Text>
-        <Button onClick={() => void mappings.refetch()}>
-          {tCommon("retry")}
-        </Button>
+        <Text>{errorText(tErrors, mixes.error)}</Text>
+        <Button onClick={() => void mixes.refetch()}>{tCommon("retry")}</Button>
       </Stack>
     );
   } else {
-    const { items, total, limit } = mappings.data;
+    const { items, total, limit } = mixes.data;
     body = (
       <>
         <ResponsiveList
           rows={items}
-          rowKey={(mapping) => mapping.id}
-          rowHref={(mapping) => `/mappings/${mapping.id}`}
-          onRowClick={(mapping) => openMapping(mapping.id)}
+          rowKey={(mix) => mix.id}
+          rowHref={(mix) => `/mixes/${mix.id}`}
+          onRowClick={(mix) => openMix(mix.id)}
           columns={columns(t)}
           empty={
             <Text c="dimmed">{filtered ? t("noMatches") : t("empty")}</Text>
@@ -264,14 +259,10 @@ export function MappingsPage() {
         />
       </Group>
       {body}
-      <AddMappingModal
-        opened={adding}
-        onClose={closeAdd}
-        onCreated={openMapping}
-      />
-      <MappingPanel
-        mappingId={openId}
-        onClose={closeMapping}
+      <AddMixModal opened={adding} onClose={closeAdd} onCreated={openMix} />
+      <MixPanel
+        mixId={openId}
+        onClose={closeMix}
         onDirtyChange={onDirtyChange}
       />
     </Stack>

@@ -4,58 +4,57 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/ApiError";
 import { errorText } from "../../api/errorText";
 import { BottomPanel } from "../../components/BottomPanel";
-import { useMapping } from "./api";
+import { useMix } from "./api";
 import { HealthBadges } from "./HealthBadges";
-import { MappingEditor } from "./MappingEditor";
+import { MixEditor } from "./MixEditor";
 
 /**
- * `mappingId` is the mapping asked for, or null for none. The last one shown
+ * `mixId` is the mix asked for, or null for none. The last one shown
  * stays rendered while the panel slides away. `onClose` is the page's guarded
  * close: it asks first while `onDirtyChange` last reported true.
  */
-export function MappingPanel({
-  mappingId,
+export function MixPanel({
+  mixId,
   onClose,
   onDirtyChange,
 }: {
-  mappingId: number | null;
+  mixId: number | null;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const [shownId, setShownId] = useState(mappingId);
-  if (mappingId !== null && mappingId !== shownId) setShownId(mappingId);
+  const [shownId, setShownId] = useState(mixId);
+  if (mixId !== null && mixId !== shownId) setShownId(mixId);
   if (shownId === null) return null;
   return (
-    <LoadedMappingPanel
-      mappingId={shownId}
-      requested={mappingId !== null}
+    <LoadedMixPanel
+      mixId={shownId}
+      requested={mixId !== null}
       onClose={onClose}
       onDirtyChange={onDirtyChange}
     />
   );
 }
 
-/** Opens once the mapping has loaded, as `SourcePanel` does. */
-function LoadedMappingPanel({
-  mappingId,
+/** Opens once the mix has loaded, as `SourcePanel` does. */
+function LoadedMixPanel({
+  mixId,
   requested,
   onClose,
   onDirtyChange,
 }: {
-  mappingId: number;
+  mixId: number;
   requested: boolean;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
-  const mapping = useMapping(mappingId);
+  const mix = useMix(mixId);
   // Bumped to rebuild the draft from the server copy: after Save and Reload.
   const [version, setVersion] = useState(0);
-  const missing =
-    mapping.error instanceof ApiError && mapping.error.status === 404;
-  const ready = mapping.data !== undefined || (mapping.isError && !missing);
+  const missing = mix.error instanceof ApiError && mix.error.status === 404;
+  const ready = mix.data !== undefined || (mix.isError && !missing);
 
   const [opened, setOpened] = useState(false);
   const shouldOpen = requested && !missing && (opened || ready);
@@ -66,28 +65,26 @@ function LoadedMappingPanel({
   }, [requested, missing, onClose]);
 
   const reload = () => {
-    void mapping.refetch().then(() => setVersion((v) => v + 1));
+    void mix.refetch().then(() => setVersion((v) => v + 1));
   };
 
   let body;
-  if (mapping.data) {
+  if (mix.data) {
     body = (
-      <MappingEditor
-        key={`${mapping.data.id}:${version}`}
-        mapping={mapping.data}
+      <MixEditor
+        key={`${mix.data.id}:${version}`}
+        mix={mix.data}
         onDirtyChange={onDirtyChange}
         onSaved={() => setVersion((v) => v + 1)}
         onReload={reload}
         onGone={onClose}
       />
     );
-  } else if (mapping.isError) {
+  } else if (mix.isError) {
     body = (
       <Stack align="center" p="xl">
-        <Text>{errorText(tErrors, mapping.error)}</Text>
-        <Button onClick={() => void mapping.refetch()}>
-          {tCommon("retry")}
-        </Button>
+        <Text>{errorText(tErrors, mix.error)}</Text>
+        <Button onClick={() => void mix.refetch()}>{tCommon("retry")}</Button>
       </Stack>
     );
   } else {
@@ -102,8 +99,8 @@ function LoadedMappingPanel({
     <BottomPanel
       opened={opened}
       onClose={onClose}
-      title={mapping.data?.name ?? t("detail.title")}
-      badges={mapping.data && <HealthBadges mapping={mapping.data} />}
+      title={mix.data?.name ?? t("detail.title")}
+      badges={mix.data && <HealthBadges mix={mix.data} />}
     >
       {body}
     </BottomPanel>

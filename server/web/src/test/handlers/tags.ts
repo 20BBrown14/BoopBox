@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import type { components } from "../../api/schema";
-import type { MappingsStore } from "./mappings";
+import type { MixesStore } from "./mixes";
 import { sortRows } from "./sort";
 
 type Tag = components["schemas"]["TagOut"];
@@ -15,8 +15,8 @@ type IdParams = { id: string };
 
 const DEFAULT_LIMIT = 50;
 
-/** What a tag row holds; `mapping` and `slug_valid` come from the handlers. */
-export type TagRow = Omit<Tag, "mapping" | "slug_valid">;
+/** What a tag row holds; `mix` and `slug_valid` come from the handlers. */
+export type TagRow = Omit<Tag, "mix" | "slug_valid">;
 
 export function tagFixture(overrides: Partial<TagRow> = {}): TagRow {
   return {
@@ -34,32 +34,32 @@ export function tagFixture(overrides: Partial<TagRow> = {}): TagRow {
 }
 
 /** The server's matching rules, close enough for tests. */
-function withMapping(row: TagRow, mappings: MappingsStore): Tag {
+function withMix(row: TagRow, mixes: MixesStore): Tag {
   const slug = row.last_slug.trim().toLowerCase();
-  const mapping = mappings.mappings.find((m) => m.slug === slug);
+  const mix = mixes.mixes.find((m) => m.slug === slug);
   return {
     ...row,
     slug_valid: /^[a-z0-9/_-]{1,128}$/.test(slug),
-    mapping: mapping ? { id: mapping.id, name: mapping.name } : null,
+    mix: mix ? { id: mix.id, name: mix.name } : null,
   };
 }
 
 /**
- * Install with `server.use(...tagsHandlers(rows, mappings))`. Mappings come
- * from the mappings store, so creating one there maps its tags.
+ * Install with `server.use(...tagsHandlers(rows, mixes))`. Mixes come
+ * from the mixes store, so creating one there maps its tags.
  */
-export function tagsHandlers(rows: TagRow[], mappings: MappingsStore) {
+export function tagsHandlers(rows: TagRow[], mixes: MixesStore) {
   return [
     http.get<never, never, TagPage>("*/api/tags", ({ request }) => {
       const query = new URL(request.url).searchParams;
       const limit = Number(query.get("limit") ?? DEFAULT_LIMIT);
       const offset = Number(query.get("offset") ?? 0);
-      const mapped = query.get("mapped");
+      const hasMix = query.get("has_mix");
       const tags = rows
-        .map((row) => withMapping(row, mappings))
+        .map((row) => withMix(row, mixes))
         .filter(
           (tag) =>
-            mapped === null || (tag.mapping !== null) === (mapped === "true"),
+            hasMix === null || (tag.mix !== null) === (hasMix === "true"),
         );
       const sorted = sortRows(tags, query, {
         first_seen_at: (tag) => tag.first_seen_at,
@@ -79,7 +79,7 @@ export function tagsHandlers(rows: TagRow[], mappings: MappingsStore) {
       ({ params }) => {
         const row = rows.find((tag) => tag.id === Number(params.id));
         return row
-          ? HttpResponse.json(withMapping(row, mappings))
+          ? HttpResponse.json(withMix(row, mixes))
           : HttpResponse.json(
               { code: "not_found", message: "not found" },
               { status: 404 },

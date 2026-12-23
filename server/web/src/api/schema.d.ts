@@ -230,59 +230,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/mappings": {
+    "/api/me": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * List Mappings
-         * @description `needs_attention` keeps mappings with nothing to play, or with missing
-         *     or unusable entries. `search` matches the name or the slug.
-         */
-        get: operations["list_mappings_api_mappings_get"];
+        /** Me */
+        get: operations["me_api_me_get"];
         put?: never;
-        /**
-         * Create Mapping
-         * @description A new mapping applies to every box and has no entries. A given slug
-         *     that's taken is a conflict; a proposed one gets a random suffix instead.
-         */
-        post: operations["create_mapping_api_mappings_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/mappings/{mapping_id}": {
+    "/api/mixes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Mapping */
-        get: operations["get_mapping_api_mappings__mapping_id__get"];
         /**
-         * Save Mapping
-         * @description Replaces the whole mapping. A body equal to the current state changes
-         *     nothing, `updated_at` included.
+         * List Mixes
+         * @description `needs_attention` keeps mixes with nothing to play, or with missing
+         *     or unusable entries. `search` matches the name or the slug.
          */
-        put: operations["save_mapping_api_mappings__mapping_id__put"];
-        post?: never;
+        get: operations["list_mixes_api_mixes_get"];
+        put?: never;
         /**
-         * Delete Mapping
-         * @description A hard delete: the slug stops resolving at once and is free again.
+         * Create Mix
+         * @description A new mix applies to every box and has no entries. A given slug
+         *     that's taken is a conflict; a proposed one gets a random suffix instead.
          */
-        delete: operations["delete_mapping_api_mappings__mapping_id__delete"];
+        post: operations["create_mix_api_mixes_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/mappings/{mapping_id}/check": {
+    "/api/mixes/{mix_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mix */
+        get: operations["get_mix_api_mixes__mix_id__get"];
+        /**
+         * Save Mix
+         * @description Replaces the whole mix. A body equal to the current state changes
+         *     nothing, `updated_at` included.
+         */
+        put: operations["save_mix_api_mixes__mix_id__put"];
+        post?: never;
+        /**
+         * Delete Mix
+         * @description A hard delete: the slug stops resolving at once and is free again.
+         */
+        delete: operations["delete_mix_api_mixes__mix_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mixes/{mix_id}/check": {
         parameters: {
             query?: never;
             header?: never;
@@ -292,18 +309,18 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Check Mapping
+         * Check Mix
          * @description Looks every live entry up on its source. Sources are called outside
          *     any transaction, so a slow one doesn't hold the database.
          */
-        post: operations["check_mapping_api_mappings__mapping_id__check_post"];
+        post: operations["check_mix_api_mixes__mix_id__check_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/mappings/{mapping_id}/write-tag": {
+    "/api/mixes/{mix_id}/write-tag": {
         parameters: {
             query?: never;
             header?: never;
@@ -317,24 +334,7 @@ export interface paths {
          * @description Sends the box `write_tag` with the slug. 202 means only that it was
          *     sent; the box doesn't report back.
          */
-        post: operations["write_tag_api_mappings__mapping_id__write_tag_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Me */
-        get: operations["me_api_me_get"];
-        put?: never;
-        post?: never;
+        post: operations["write_tag_api_mixes__mix_id__write_tag_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -558,7 +558,7 @@ export interface paths {
         };
         /**
          * List Tags
-         * @description `mapped=false` includes tags whose slug isn't a BoopBox slug.
+         * @description `has_mix=false` includes tags whose slug isn't a BoopBox slug.
          */
         get: operations["list_tags_api_tags_get"];
         put?: never;
@@ -1018,15 +1018,28 @@ export interface components {
             /** Username */
             username: string | null;
         };
-        /** MappingCreate */
-        MappingCreate: {
+        /** MeOut */
+        MeOut: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            /** Is Owner */
+            is_owner: boolean;
+            login: components["schemas"]["LoginOut"] | null;
+            /** Must Change Password */
+            must_change_password: boolean;
+            permissions: components["schemas"]["PermissionsOut"];
+        };
+        /** MixCreate */
+        MixCreate: {
             /** Name */
             name: string;
             /** Slug */
             slug?: string | null;
         };
-        /** MappingDetail */
-        MappingDetail: {
+        /** MixDetail */
+        MixDetail: {
             /** All Devices */
             all_devices: boolean;
             /** Created At */
@@ -1062,8 +1075,8 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
-        /** MappingOut */
-        MappingOut: {
+        /** MixOut */
+        MixOut: {
             /** All Devices */
             all_devices: boolean;
             /** Device Count */
@@ -1093,10 +1106,10 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
-        /** MappingPage */
-        MappingPage: {
+        /** MixPage */
+        MixPage: {
             /** Items */
-            items: components["schemas"]["MappingOut"][];
+            items: components["schemas"]["MixOut"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -1104,8 +1117,8 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** MappingSave */
-        MappingSave: {
+        /** MixSave */
+        MixSave: {
             /** All Devices */
             all_devices: boolean;
             /** Device Ids */
@@ -1128,23 +1141,10 @@ export interface components {
             play_type: "one" | "all" | "all_repeat";
         };
         /**
-         * MappingSort
+         * MixSort
          * @enum {string}
          */
-        MappingSort: "id" | "name" | "slug" | "updated_at";
-        /** MeOut */
-        MeOut: {
-            /** Display Name */
-            display_name: string;
-            /** Id */
-            id: number;
-            /** Is Owner */
-            is_owner: boolean;
-            login: components["schemas"]["LoginOut"] | null;
-            /** Must Change Password */
-            must_change_password: boolean;
-            permissions: components["schemas"]["PermissionsOut"];
-        };
+        MixSort: "id" | "name" | "slug" | "updated_at";
         /** OtaUpdateRequest */
         OtaUpdateRequest: {
             /** Device Id */
@@ -1352,8 +1352,8 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** TagMapping */
-        TagMapping: {
+        /** TagMix */
+        TagMix: {
             /** Id */
             id: number;
             /** Name */
@@ -1375,7 +1375,7 @@ export interface components {
             last_seen_device_id: string;
             /** Last Slug */
             last_slug: string;
-            mapping: components["schemas"]["TagMapping"] | null;
+            mix: components["schemas"]["TagMix"] | null;
             /** Rewritten */
             rewritten: boolean;
             /** Slug Valid */
@@ -1986,14 +1986,34 @@ export interface operations {
             };
         };
     };
-    list_mappings_api_mappings_get: {
+    me_api_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    list_mixes_api_mixes_get: {
         parameters: {
             query?: {
                 search?: string | null;
                 needs_attention?: boolean;
                 limit?: number;
                 offset?: number;
-                sort?: components["schemas"]["MappingSort"];
+                sort?: components["schemas"]["MixSort"];
                 order?: components["schemas"]["SortOrder"];
             };
             header?: never;
@@ -2008,7 +2028,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MappingPage"];
+                    "application/json": components["schemas"]["MixPage"];
                 };
             };
             /** @description Validation Error */
@@ -2022,7 +2042,7 @@ export interface operations {
             };
         };
     };
-    create_mapping_api_mappings_post: {
+    create_mix_api_mixes_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2031,7 +2051,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MappingCreate"];
+                "application/json": components["schemas"]["MixCreate"];
             };
         };
         responses: {
@@ -2041,7 +2061,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MappingDetail"];
+                    "application/json": components["schemas"]["MixDetail"];
                 };
             };
             /** @description Validation Error */
@@ -2055,12 +2075,12 @@ export interface operations {
             };
         };
     };
-    get_mapping_api_mappings__mapping_id__get: {
+    get_mix_api_mixes__mix_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                mapping_id: number;
+                mix_id: number;
             };
             cookie?: never;
         };
@@ -2072,7 +2092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MappingDetail"];
+                    "application/json": components["schemas"]["MixDetail"];
                 };
             };
             /** @description Validation Error */
@@ -2086,18 +2106,18 @@ export interface operations {
             };
         };
     };
-    save_mapping_api_mappings__mapping_id__put: {
+    save_mix_api_mixes__mix_id__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                mapping_id: number;
+                mix_id: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MappingSave"];
+                "application/json": components["schemas"]["MixSave"];
             };
         };
         responses: {
@@ -2107,7 +2127,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MappingDetail"];
+                    "application/json": components["schemas"]["MixDetail"];
                 };
             };
             /** @description Validation Error */
@@ -2121,12 +2141,12 @@ export interface operations {
             };
         };
     };
-    delete_mapping_api_mappings__mapping_id__delete: {
+    delete_mix_api_mixes__mix_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                mapping_id: number;
+                mix_id: number;
             };
             cookie?: never;
         };
@@ -2150,12 +2170,12 @@ export interface operations {
             };
         };
     };
-    check_mapping_api_mappings__mapping_id__check_post: {
+    check_mix_api_mixes__mix_id__check_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                mapping_id: number;
+                mix_id: number;
             };
             cookie?: never;
         };
@@ -2167,7 +2187,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MappingDetail"];
+                    "application/json": components["schemas"]["MixDetail"];
                 };
             };
             /** @description Validation Error */
@@ -2181,12 +2201,12 @@ export interface operations {
             };
         };
     };
-    write_tag_api_mappings__mapping_id__write_tag_post: {
+    write_tag_api_mixes__mix_id__write_tag_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                mapping_id: number;
+                mix_id: number;
             };
             cookie?: never;
         };
@@ -2212,26 +2232,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    me_api_me_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeOut"];
                 };
             };
         };
@@ -2693,7 +2693,7 @@ export interface operations {
     list_tags_api_tags_get: {
         parameters: {
             query?: {
-                mapped?: boolean | null;
+                has_mix?: boolean | null;
                 limit?: number;
                 offset?: number;
                 sort?: components["schemas"]["TagSort"];

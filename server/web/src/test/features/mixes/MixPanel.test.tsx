@@ -10,11 +10,11 @@ import {
   devicesHandlers,
 } from "../../handlers/devices";
 import {
-  createMappingsStore,
-  mappingFixture,
-  mappingsHandlers,
-  type MappingsStore,
-} from "../../handlers/mappings";
+  createMixesStore,
+  mixFixture,
+  mixesHandlers,
+  type MixesStore,
+} from "../../handlers/mixes";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
 
@@ -33,14 +33,14 @@ const ENTRY = {
   status_checked_at: null,
 };
 
-let store: MappingsStore;
+let store: MixesStore;
 let saves: unknown[];
 let detailReads: number;
 
 beforeEach(() => {
-  store = createMappingsStore(
+  store = createMixesStore(
     [
-      mappingFixture({
+      mixFixture({
         id: 1,
         name: "Zelda",
         slug: "zelda",
@@ -50,7 +50,7 @@ beforeEach(() => {
         entries: [ENTRY],
         updated_at: T,
       }),
-      mappingFixture({ id: 2, name: "Mario", slug: "mario" }),
+      mixFixture({ id: 2, name: "Mario", slug: "mario" }),
     ],
     ["kitchen", "attic", "gone-box"],
   );
@@ -58,13 +58,13 @@ beforeEach(() => {
   detailReads = 0;
   server.use(
     // Return nothing, so MSW falls through to the store's handlers.
-    http.put("*/api/mappings/:id", async ({ request }) => {
+    http.put("*/api/mixes/:id", async ({ request }) => {
       saves.push(await request.clone().json());
     }),
-    http.get("*/api/mappings/:id", () => {
+    http.get("*/api/mixes/:id", () => {
       detailReads += 1;
     }),
-    ...mappingsHandlers(store),
+    ...mixesHandlers(store),
     ...devicesHandlers(
       createDevicesStore([
         deviceFixture({ id: "kitchen", friendly_name: "Kitchen" }),
@@ -79,7 +79,7 @@ afterEach(() => {
 });
 
 async function openZelda() {
-  const view = renderWithProviders(<App />, { route: "/mappings/1" });
+  const view = renderWithProviders(<App />, { route: "/mixes/1" });
   const region = await screen.findByRole("region", { name: "Zelda" });
   const panel = within(region);
   await panel.findByText("Kitchen", { selector: PILL });
@@ -168,12 +168,12 @@ test("a background refetch leaves the draft alone, and a stale save is a conflic
   const { panel, user, queryClient } = await openZelda();
   await user.type(nameInput(panel), " Songs");
 
-  Object.assign(store.mappings[0], {
+  Object.assign(store.mixes[0], {
     name: "Changed elsewhere",
     updated_at: "2026-02-01T00:00:00.000Z",
   });
   const reads = detailReads;
-  await queryClient.invalidateQueries({ queryKey: queryKeys.mappings.all });
+  await queryClient.invalidateQueries({ queryKey: queryKeys.mixes.all });
   await waitFor(() => expect(detailReads).toBeGreaterThan(reads));
   const region = await screen.findByRole("region", {
     name: "Changed elsewhere",
@@ -184,7 +184,7 @@ test("a background refetch leaves the draft alone, and a stale save is a conflic
   await user.click(saveButton(fresh));
 
   expect(
-    await fresh.findByText("This mapping changed since you opened it."),
+    await fresh.findByText("This mix changed since you opened it."),
   ).toBeInTheDocument();
   expect(saves).toEqual([expect.objectContaining({ expected_updated_at: T })]);
 
@@ -193,9 +193,7 @@ test("a background refetch leaves the draft alone, and a stale save is a conflic
   await waitFor(() =>
     expect(nameInput(fresh)).toHaveValue("Changed elsewhere"),
   );
-  expect(
-    fresh.queryByText("This mapping changed since you opened it."),
-  ).toBeNull();
+  expect(fresh.queryByText("This mix changed since you opened it.")).toBeNull();
   expect(saveButton(fresh)).toBeDisabled();
 });
 
@@ -232,7 +230,7 @@ test("closing a clean drawer doesn't ask", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("switching mappings with unsaved changes asks first", async () => {
+test("switching mixes with unsaved changes asks first", async () => {
   const { panel, user } = await openZelda();
   await user.type(nameInput(panel), " Songs");
 
@@ -281,37 +279,35 @@ test("delete confirms with the name and slug, then closes the drawer", async () 
   const { panel, user } = await openZelda();
   await user.type(nameInput(panel), " Songs");
 
-  await user.click(panel.getByRole("button", { name: "Delete mapping" }));
+  await user.click(panel.getByRole("button", { name: "Delete mix" }));
   const confirm = within(
-    await screen.findByRole("dialog", { name: "Delete mapping" }),
+    await screen.findByRole("dialog", { name: "Delete mix" }),
   );
   expect(
     confirm.getByText("The slug stops working at once and can be used again."),
   ).toBeInTheDocument();
   expect(confirm.getByText("Zelda (zelda)")).toBeInTheDocument();
-  await user.click(confirm.getByRole("button", { name: "Delete mapping" }));
+  await user.click(confirm.getByRole("button", { name: "Delete mix" }));
 
-  expect(await screen.findByText("Mapping deleted.")).toBeInTheDocument();
+  expect(await screen.findByText("Mix deleted.")).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: /Zelda/ })).toBeNull(),
   );
   expect(screen.queryByRole("dialog", { name: "Discard changes?" })).toBeNull();
-  expect(store.mappings.map((m) => m.id)).toEqual([2]);
+  expect(store.mixes.map((m) => m.id)).toEqual([2]);
   await waitFor(() =>
     expect(screen.queryByRole("link", { name: /Zelda/ })).toBeNull(),
   );
 });
 
-test("saving a mapping deleted elsewhere closes the drawer", async () => {
+test("saving a mix deleted elsewhere closes the drawer", async () => {
   const { panel, user } = await openZelda();
   await user.type(nameInput(panel), " Songs");
-  store.mappings = store.mappings.filter((m) => m.id !== 1);
+  store.mixes = store.mixes.filter((m) => m.id !== 1);
 
   await user.click(saveButton(panel));
 
-  expect(
-    await screen.findByText("This mapping was deleted."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("This mix was deleted.")).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: /Zelda/ })).toBeNull(),
   );

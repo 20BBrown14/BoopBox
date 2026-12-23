@@ -3,26 +3,26 @@ import { http } from "msw";
 import { expect, test } from "vitest";
 import { App } from "../../../App";
 import {
-  createMappingsStore,
-  mappingFixture,
-  mappingsHandlers,
-  type MappingsStore,
-} from "../../handlers/mappings";
+  createMixesStore,
+  mixFixture,
+  mixesHandlers,
+  type MixesStore,
+} from "../../handlers/mixes";
 import { meHandler, userFixture } from "../../handlers/me";
 import { LocationDisplay } from "../../LocationDisplay";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
 
 function mixedStore() {
-  return createMappingsStore([
-    mappingFixture({
+  return createMixesStore([
+    mixFixture({
       id: 1,
       name: "Zelda",
       slug: "boop/zelda",
       entry_count: 3,
       updated_at: "2026-01-03T00:00:00.000Z",
     }),
-    mappingFixture({
+    mixFixture({
       id: 2,
       name: "bedtime",
       slug: "bed",
@@ -31,7 +31,7 @@ function mixedStore() {
       play_order: "sequential",
       play_type: "all_repeat",
     }),
-    mappingFixture({
+    mixFixture({
       id: 3,
       name: "Mario",
       slug: "mario",
@@ -47,23 +47,23 @@ function mixedStore() {
 }
 
 /** Records each list request's query string and each create's body. */
-function serveMappings(store: MappingsStore) {
+function serveMixes(store: MixesStore) {
   const queries: URLSearchParams[] = [];
   const posts: unknown[] = [];
   server.use(
     // Return nothing, so MSW falls through to the store's handlers.
-    http.get("*/api/mappings", ({ request }) => {
+    http.get("*/api/mixes", ({ request }) => {
       queries.push(new URL(request.url).searchParams);
     }),
-    http.post("*/api/mappings", async ({ request }) => {
+    http.post("*/api/mixes", async ({ request }) => {
       posts.push(await request.clone().json());
     }),
-    ...mappingsHandlers(store),
+    ...mixesHandlers(store),
   );
   return { queries, posts };
 }
 
-function renderMappings(route = "/mappings") {
+function renderMixes(route = "/mixes") {
   return renderWithProviders(
     <>
       <App />
@@ -83,18 +83,18 @@ function listedIds() {
   return screen
     .queryAllByRole("link")
     .map((link) => link.getAttribute("href") ?? "")
-    .filter((href) => href.startsWith("/mappings/"))
-    .map((href) => Number(href.slice("/mappings/".length)));
+    .filter((href) => href.startsWith("/mixes/"))
+    .map((href) => Number(href.slice("/mixes/".length)));
 }
 
-async function openAdd(user: ReturnType<typeof renderMappings>["user"]) {
-  await user.click(await screen.findByRole("button", { name: "Add mapping" }));
-  return within(await screen.findByRole("dialog", { name: "Add mapping" }));
+async function openAdd(user: ReturnType<typeof renderMixes>["user"]) {
+  await user.click(await screen.findByRole("button", { name: "Add mix" }));
+  return within(await screen.findByRole("dialog", { name: "Add mix" }));
 }
 
 test("rows show the slug, entries, boxes, playback and health", async () => {
-  serveMappings(mixedStore());
-  renderMappings();
+  serveMixes(mixedStore());
+  renderMixes();
 
   const zelda = await card("Zelda");
   expect(zelda.getByText("boop/zelda")).toBeInTheDocument();
@@ -115,17 +115,15 @@ test("rows show the slug, entries, boxes, playback and health", async () => {
   expect(mario.getByText("2 on unavailable sources")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Mario/ })).toHaveAttribute(
     "href",
-    "/mappings/3",
+    "/mixes/3",
   );
 });
 
 test("names and slugs render as text", async () => {
-  serveMappings(
-    createMappingsStore([
-      mappingFixture({ name: "<b>Not bold</b>", slug: "a/<i>" }),
-    ]),
+  serveMixes(
+    createMixesStore([mixFixture({ name: "<b>Not bold</b>", slug: "a/<i>" })]),
   );
-  renderMappings();
+  renderMixes();
 
   const row = await card("Not bold");
   expect(row.getByText("<b>Not bold</b>")).toBeInTheDocument();
@@ -134,8 +132,8 @@ test("names and slugs render as text", async () => {
 });
 
 test("sorted by name by default, with the sort in the request", async () => {
-  const { queries } = serveMappings(mixedStore());
-  renderMappings();
+  const { queries } = serveMixes(mixedStore());
+  renderMixes();
 
   await card("Zelda");
   expect(listedIds()).toEqual([2, 3, 1]);
@@ -146,23 +144,21 @@ test("sorted by name by default, with the sort in the request", async () => {
 });
 
 test("last changed sorts newest first", async () => {
-  const { queries } = serveMappings(mixedStore());
-  const { user } = renderMappings();
+  const { queries } = serveMixes(mixedStore());
+  const { user } = renderMixes();
   await card("Zelda");
 
   await user.click(screen.getByRole("combobox", { name: "Sort by" }));
   await user.click(await screen.findByRole("option", { name: "Last changed" }));
 
   await waitFor(() => expect(listedIds()).toEqual([1, 3, 2]));
-  expect(location()).toHaveTextContent(
-    /^\/mappings\?sort=updated_at&order=desc$/,
-  );
+  expect(location()).toHaveTextContent(/^\/mixes\?sort=updated_at&order=desc$/);
   expect(queries.at(-1)?.get("sort")).toBe("updated_at");
 });
 
 test("search waits for a pause, then goes in the URL and the request", async () => {
-  const { queries } = serveMappings(mixedStore());
-  const { user } = renderMappings();
+  const { queries } = serveMixes(mixedStore());
+  const { user } = renderMixes();
   await card("Zelda");
   const before = queries.length;
 
@@ -170,20 +166,20 @@ test("search waits for a pause, then goes in the URL and the request", async () 
 
   expect(queries.length).toBe(before);
   await waitFor(() => expect(listedIds()).toEqual([3]));
-  expect(location()).toHaveTextContent(/^\/mappings\?search=mar$/);
+  expect(location()).toHaveTextContent(/^\/mixes\?search=mar$/);
   expect(queries.at(-1)?.get("search")).toBe("mar");
   expect(queries.length).toBe(before + 1);
 
   await user.click(screen.getByRole("button", { name: "Clear search" }));
 
   await waitFor(() => expect(listedIds()).toEqual([2, 3, 1]));
-  expect(location()).toHaveTextContent(/^\/mappings$/);
+  expect(location()).toHaveTextContent(/^\/mixes$/);
   expect(screen.getByRole("textbox", { name: "Search" })).toHaveValue("");
 });
 
 test("a search in the URL fills the box", async () => {
-  const { queries } = serveMappings(mixedStore());
-  renderMappings("/mappings?search=zel");
+  const { queries } = serveMixes(mixedStore());
+  renderMixes("/mixes?search=zel");
 
   await card("Zelda");
   expect(listedIds()).toEqual([1]);
@@ -192,8 +188,8 @@ test("a search in the URL fills the box", async () => {
 });
 
 test("the needs attention switch filters and goes in the URL", async () => {
-  const { queries } = serveMappings(mixedStore());
-  const { user } = renderMappings();
+  const { queries } = serveMixes(mixedStore());
+  const { user } = renderMixes();
   await card("Zelda");
 
   const toggle = screen.getByRole("switch", { name: /Needs attention/ });
@@ -201,85 +197,85 @@ test("the needs attention switch filters and goes in the URL", async () => {
   await user.click(toggle);
 
   await waitFor(() => expect(listedIds()).toEqual([2, 3]));
-  expect(location()).toHaveTextContent(/^\/mappings\?needs_attention=true$/);
+  expect(location()).toHaveTextContent(/^\/mixes\?needs_attention=true$/);
   expect(queries.at(-1)?.get("needs_attention")).toBe("true");
 
   await user.click(toggle);
 
   await waitFor(() => expect(listedIds()).toEqual([2, 3, 1]));
-  expect(location()).toHaveTextContent(/^\/mappings$/);
+  expect(location()).toHaveTextContent(/^\/mixes$/);
 });
 
-test("the empty list says what mappings are for", async () => {
-  serveMappings(createMappingsStore());
-  renderMappings();
+test("the empty list says what mixes are for", async () => {
+  serveMixes(createMixesStore());
+  renderMixes();
   expect(
     await screen.findByText(
-      "No mappings yet. Add one to choose what a tag plays.",
+      "No mixes yet. Add one to choose what a tag plays.",
     ),
   ).toBeInTheDocument();
 });
 
 test("a filter with no results says nothing matches", async () => {
-  serveMappings(mixedStore());
-  renderMappings("/mappings?search=nothing");
-  expect(await screen.findByText("No mappings match.")).toBeInTheDocument();
+  serveMixes(mixedStore());
+  renderMixes("/mixes?search=nothing");
+  expect(await screen.findByText("No mixes match.")).toBeInTheDocument();
 });
 
-test("without mappings.edit the nav item and the page are hidden", async () => {
-  // No mappings handlers: a list request would fail the test.
+test("without mixes.edit the nav item and the page are hidden", async () => {
+  // No mixes handlers: a list request would fail the test.
   server.use(meHandler(userFixture({ global: ["sources.manage"] })));
-  renderMappings();
+  renderMixes();
 
   expect(
     await screen.findByRole("heading", { level: 1, name: "No permission" }),
   ).toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Main" });
-  expect(within(nav).queryByText("Mappings")).not.toBeInTheDocument();
+  expect(within(nav).queryByText("Mixes")).not.toBeInTheDocument();
 });
 
-test("with mappings.edit the nav item shows", async () => {
-  serveMappings(mixedStore());
-  server.use(meHandler(userFixture({ global: ["mappings.edit"] })));
-  renderMappings();
+test("with mixes.edit the nav item shows", async () => {
+  serveMixes(mixedStore());
+  server.use(meHandler(userFixture({ global: ["mixes.edit"] })));
+  renderMixes();
 
   await card("Zelda");
   const nav = screen.getByRole("navigation", { name: "Main" });
-  expect(within(nav).getByText("Mappings")).toBeInTheDocument();
+  expect(within(nav).getByText("Mixes")).toBeInTheDocument();
 });
 
-test("a row opens the mapping in the panel", async () => {
-  serveMappings(mixedStore());
-  const { user } = renderMappings();
+test("a row opens the mix in the panel", async () => {
+  serveMixes(mixedStore());
+  const { user } = renderMixes();
 
   await user.click(await screen.findByRole("link", { name: /Mario/ }));
 
   const panel = within(await screen.findByRole("region", { name: "Mario" }));
   expect(panel.getByText("mario")).toBeInTheDocument();
-  expect(location()).toHaveTextContent(/^\/mappings$/);
+  expect(location()).toHaveTextContent(/^\/mixes$/);
 });
 
-test("/mappings/:id opens that mapping in the panel", async () => {
-  serveMappings(mixedStore());
-  renderMappings("/mappings/2");
+test("/mixes/:id opens that mix in the panel", async () => {
+  serveMixes(mixedStore());
+  renderMixes("/mixes/2");
 
   expect(
     await screen.findByRole("region", { name: "bedtime" }),
   ).toBeInTheDocument();
-  expect(location()).toHaveTextContent(/^\/mappings$/);
+  expect(location()).toHaveTextContent(/^\/mixes$/);
 });
 
 test("adding without a slug lets the server make one, then opens it", async () => {
   const store = mixedStore();
-  const { posts } = serveMappings(store);
-  const { user } = renderMappings();
+  const { posts } = serveMixes(store);
+  const { user } = renderMixes();
   const dialog = await openAdd(user);
 
   expect(dialog.getByLabelText(/^Slug/)).toHaveAccessibleDescription(
     /Leave it blank to make one from the name/,
   );
   await user.type(dialog.getByLabelText(/^Name/), "  Song of Storms ");
-  await user.click(dialog.getByRole("button", { name: "Add mapping" }));
+  await user.click(dialog.getByRole("button", { name: "Add mix" }));
 
   const panel = within(
     await screen.findByRole("region", { name: "Song of Storms" }),
@@ -288,15 +284,15 @@ test("adding without a slug lets the server make one, then opens it", async () =
   expect(posts).toEqual([{ name: "Song of Storms", slug: null }]);
   await waitFor(() =>
     expect(
-      screen.queryByRole("dialog", { name: "Add mapping" }),
+      screen.queryByRole("dialog", { name: "Add mix" }),
     ).not.toBeInTheDocument(),
   );
   await card("Song of Storms");
 });
 
 test("the slug placeholder follows the name until a slug is typed", async () => {
-  serveMappings(mixedStore());
-  const { user } = renderMappings();
+  serveMixes(mixedStore());
+  const { user } = renderMixes();
   const dialog = await openAdd(user);
   const slug = dialog.getByLabelText(/^Slug/);
   expect(slug).not.toHaveAttribute("placeholder");
@@ -317,13 +313,13 @@ test("the slug placeholder follows the name until a slug is typed", async () => 
 });
 
 test("a given slug is sent trimmed and lowercase", async () => {
-  const { posts } = serveMappings(mixedStore());
-  const { user } = renderMappings();
+  const { posts } = serveMixes(mixedStore());
+  const { user } = renderMixes();
   const dialog = await openAdd(user);
 
   await user.type(dialog.getByLabelText(/^Name/), "Ocarina");
   await user.type(dialog.getByLabelText(/^Slug/), " Boop/Ocarina ");
-  await user.click(dialog.getByRole("button", { name: "Add mapping" }));
+  await user.click(dialog.getByRole("button", { name: "Add mix" }));
 
   expect(
     await screen.findByRole("region", { name: "Ocarina" }),
@@ -332,28 +328,28 @@ test("a given slug is sent trimmed and lowercase", async () => {
 });
 
 test("a taken slug lands on the slug field", async () => {
-  const { posts } = serveMappings(mixedStore());
-  const { user } = renderMappings();
+  const { posts } = serveMixes(mixedStore());
+  const { user } = renderMixes();
   const dialog = await openAdd(user);
 
   await user.type(dialog.getByLabelText(/^Name/), "Another");
   await user.type(dialog.getByLabelText(/^Slug/), "boop/zelda");
-  await user.click(dialog.getByRole("button", { name: "Add mapping" }));
+  await user.click(dialog.getByRole("button", { name: "Add mix" }));
 
   expect(
-    await dialog.findByText("Another mapping already uses that slug."),
+    await dialog.findByText("Another mix already uses that slug."),
   ).toBeInTheDocument();
   expect(posts).toHaveLength(1);
-  expect(screen.getByRole("dialog", { name: "Add mapping" })).toBeVisible();
+  expect(screen.getByRole("dialog", { name: "Add mix" })).toBeVisible();
 });
 
 test("the form checks fields before sending", async () => {
-  const { posts } = serveMappings(mixedStore());
-  const { user } = renderMappings();
+  const { posts } = serveMixes(mixedStore());
+  const { user } = renderMixes();
   const dialog = await openAdd(user);
 
   await user.type(dialog.getByLabelText(/^Slug/), "boop zelda");
-  await user.click(dialog.getByRole("button", { name: "Add mapping" }));
+  await user.click(dialog.getByRole("button", { name: "Add mix" }));
 
   expect(
     await dialog.findByText("Use 1 to 100 characters."),
@@ -364,7 +360,7 @@ test("the form checks fields before sending", async () => {
 
   await user.clear(dialog.getByLabelText(/^Slug/));
   await user.type(dialog.getByLabelText(/^Slug/), "x".repeat(129));
-  await user.click(dialog.getByRole("button", { name: "Add mapping" }));
+  await user.click(dialog.getByRole("button", { name: "Add mix" }));
 
   expect(
     await dialog.findByText("Use at most 128 characters."),
@@ -373,14 +369,14 @@ test("the form checks fields before sending", async () => {
 });
 
 test("cancelling drops what was typed", async () => {
-  serveMappings(mixedStore());
-  const { user } = renderMappings();
+  serveMixes(mixedStore());
+  const { user } = renderMixes();
   let dialog = await openAdd(user);
   await user.type(dialog.getByLabelText(/^Name/), "Draft");
   await user.click(dialog.getByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(
-      screen.queryByRole("dialog", { name: "Add mapping" }),
+      screen.queryByRole("dialog", { name: "Add mix" }),
     ).not.toBeInTheDocument(),
   );
 

@@ -88,7 +88,7 @@ export function ItemPicker({
   replacing: DraftEntry | null;
   onPick: (node: PickedNode, source: PickerSource) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tCommon } = useTranslation();
   const theme = useMantineTheme();
   const wide = useMediaQuery(`(min-width: ${theme.breakpoints.sm})`, true, {
@@ -123,7 +123,7 @@ function PickerBody({
   replacing: DraftEntry | null;
   onPick: (node: PickedNode, source: PickerSource) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
   const sources = useAllSources();
@@ -180,7 +180,7 @@ function Browser({
   entries: readonly DraftEntry[];
   onPick: (node: PickedNode, source: PickerSource) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
   const [chosenId, setChosenId] = useState(remembered.sourceId);
@@ -366,7 +366,7 @@ function NodeRow({
   onOpen: () => void;
   onPick: (node: PickedNode) => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const NodeIcon = NODE_ICONS[node.type];
   const typeLabel = t(`nodeType.${node.type}`);
   const kind = node.kind;

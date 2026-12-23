@@ -139,14 +139,14 @@ test("the empty list says what sources are for", async () => {
   renderSources();
   expect(
     await screen.findByText(
-      "No media sources yet. Add one so mappings have something to play.",
+      "No media sources yet. Add one so mixes have something to play.",
     ),
   ).toBeInTheDocument();
 });
 
 test("without sources.manage the nav item and the page are hidden", async () => {
   // No sources handlers: a list request would fail the test.
-  server.use(meHandler(userFixture({ global: ["mappings.edit"] })));
+  server.use(meHandler(userFixture({ global: ["mixes.edit"] })));
   renderSources();
 
   expect(

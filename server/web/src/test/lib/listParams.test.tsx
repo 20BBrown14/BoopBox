@@ -10,7 +10,7 @@ import {
 
 type TagSort = "id" | "name" | "last_seen_at";
 
-const FILTERS = { search: "text", mapped: "flag" } as const;
+const FILTERS = { search: "text", has_mix: "flag" } as const;
 
 const OPTIONS: ListParamsOptions<TagSort, typeof FILTERS> = {
   sorts: ["id", "name", "last_seen_at"],
@@ -64,20 +64,20 @@ describe("reading", () => {
 
   test("reads every param", () => {
     const { list } = setup(
-      "?page=3&sort=name&order=asc&search=%20kid%20&mapped=false",
+      "?page=3&sort=name&order=asc&search=%20kid%20&has_mix=false",
     ).current;
 
     expect(list.page).toBe(3);
     expect(list.sort).toBe("name");
     expect(list.order).toBe("asc");
-    expect(list.filters).toEqual({ search: "kid", mapped: false });
+    expect(list.filters).toEqual({ search: "kid", has_mix: false });
     expect(list.query).toEqual({
       limit: 50,
       offset: 100,
       sort: "name",
       order: "asc",
       search: "kid",
-      mapped: false,
+      has_mix: false,
     });
   });
 
@@ -97,18 +97,18 @@ describe("reading", () => {
   });
 
   test.each(["yes", "1", "TRUE", ""])("flag %j is unset", (raw) => {
-    const { list } = setup(`?mapped=${raw}`).current;
+    const { list } = setup(`?has_mix=${raw}`).current;
     expect(list.filters).toEqual({});
-    expect(list.query).not.toHaveProperty("mapped");
+    expect(list.query).not.toHaveProperty("has_mix");
   });
 
   test("blank text is unset", () => {
     expect(setup("?search=%20%20").current.list.filters).toEqual({});
   });
 
-  test("mapped=true is true", () => {
-    expect(setup("?mapped=true").current.list.filters).toEqual({
-      mapped: true,
+  test("has_mix=true is true", () => {
+    expect(setup("?has_mix=true").current.list.filters).toEqual({
+      has_mix: true,
     });
   });
 });
@@ -149,8 +149,8 @@ describe("writing", () => {
   test("setFilter goes back to page 1", () => {
     const result = setup("?page=3&search=old");
 
-    act(() => result.current.list.setFilter("mapped", false));
-    expect(result.current.location.search).toBe("?search=old&mapped=false");
+    act(() => result.current.list.setFilter("has_mix", false));
+    expect(result.current.location.search).toBe("?search=old&has_mix=false");
   });
 
   test("text is trimmed, and blank or undefined removes it", () => {
@@ -168,9 +168,9 @@ describe("writing", () => {
   });
 
   test("a flag can be cleared", () => {
-    const result = setup("?mapped=true");
+    const result = setup("?has_mix=true");
 
-    act(() => result.current.list.setFilter("mapped", undefined));
+    act(() => result.current.list.setFilter("has_mix", undefined));
     expect(result.current.list.filters).toEqual({});
     expect(result.current.location.search).toBe("");
   });
@@ -181,7 +181,7 @@ describe("writing", () => {
     act(() => result.current.list.setFilter("search", "kid"));
     expect(result.current.navigationType).toBe("REPLACE");
 
-    act(() => result.current.list.setFilter("mapped", true));
+    act(() => result.current.list.setFilter("has_mix", true));
     expect(result.current.navigationType).toBe("PUSH");
 
     act(() => result.current.list.setFilter("search", "kids"));
@@ -203,7 +203,7 @@ describe("writing", () => {
     expect(result.current.location.state).toEqual(open);
     act(() => result.current.list.setFilter("search", "kid"));
     expect(result.current.location.state).toEqual(open);
-    act(() => result.current.list.setFilter("mapped", false));
+    act(() => result.current.list.setFilter("has_mix", false));
     expect(result.current.location.state).toEqual(open);
   });
 });

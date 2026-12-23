@@ -10,8 +10,8 @@ import { RequirePermission } from "./features/auth/RequirePermission";
 import { DeviceLinkRedirect } from "./features/devices/openDevice";
 import { DevicesPage } from "./features/devices/DevicesPage";
 import { InvitePage } from "./features/invite/InvitePage";
-import { MappingsPage } from "./features/mappings/MappingsPage";
-import { MappingLinkRedirect } from "./features/mappings/openMapping";
+import { MixesPage } from "./features/mixes/MixesPage";
+import { MixLinkRedirect } from "./features/mixes/openMix";
 import { TagLinkRedirect } from "./features/tags/openTag";
 import { TagsPage } from "./features/tags/TagsPage";
 import { ServerSettingsPage } from "./features/serverSettings/ServerSettingsPage";
@@ -39,25 +39,25 @@ export function App() {
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<DeviceLinkRedirect />} />
           <Route
-            path="mappings"
+            path="mixes"
             element={
-              <RequirePermission permission="mappings.edit">
-                <MappingsPage />
+              <RequirePermission permission="mixes.edit">
+                <MixesPage />
               </RequirePermission>
             }
           />
           <Route
-            path="mappings/:id"
+            path="mixes/:id"
             element={
-              <RequirePermission permission="mappings.edit">
-                <MappingLinkRedirect />
+              <RequirePermission permission="mixes.edit">
+                <MixLinkRedirect />
               </RequirePermission>
             }
           />
           <Route
             path="tags"
             element={
-              <RequirePermission permission="mappings.edit">
+              <RequirePermission permission="mixes.edit">
                 <TagsPage />
               </RequirePermission>
             }
@@ -65,7 +65,7 @@ export function App() {
           <Route
             path="tags/:id"
             element={
-              <RequirePermission permission="mappings.edit">
+              <RequirePermission permission="mixes.edit">
                 <TagLinkRedirect />
               </RequirePermission>
             }

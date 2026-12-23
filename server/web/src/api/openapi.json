@@ -829,7 +829,50 @@
         "title": "LoginOut",
         "type": "object"
       },
-      "MappingCreate": {
+      "MeOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoginOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "must_change_password": {
+            "title": "Must Change Password",
+            "type": "boolean"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/PermissionsOut"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "is_owner",
+          "must_change_password",
+          "login",
+          "permissions"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "MixCreate": {
         "properties": {
           "name": {
             "title": "Name",
@@ -850,10 +893,10 @@
         "required": [
           "name"
         ],
-        "title": "MappingCreate",
+        "title": "MixCreate",
         "type": "object"
       },
-      "MappingDetail": {
+      "MixDetail": {
         "properties": {
           "all_devices": {
             "title": "All Devices",
@@ -943,10 +986,10 @@
           "entries",
           "created_at"
         ],
-        "title": "MappingDetail",
+        "title": "MixDetail",
         "type": "object"
       },
-      "MappingOut": {
+      "MixOut": {
         "properties": {
           "all_devices": {
             "title": "All Devices",
@@ -1015,14 +1058,14 @@
           "unusable_count",
           "updated_at"
         ],
-        "title": "MappingOut",
+        "title": "MixOut",
         "type": "object"
       },
-      "MappingPage": {
+      "MixPage": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/MappingOut"
+              "$ref": "#/components/schemas/MixOut"
             },
             "title": "Items",
             "type": "array"
@@ -1046,10 +1089,10 @@
           "limit",
           "offset"
         ],
-        "title": "MappingPage",
+        "title": "MixPage",
         "type": "object"
       },
-      "MappingSave": {
+      "MixSave": {
         "properties": {
           "all_devices": {
             "title": "All Devices",
@@ -1105,61 +1148,18 @@
           "device_ids",
           "entries"
         ],
-        "title": "MappingSave",
+        "title": "MixSave",
         "type": "object"
       },
-      "MappingSort": {
+      "MixSort": {
         "enum": [
           "id",
           "name",
           "slug",
           "updated_at"
         ],
-        "title": "MappingSort",
+        "title": "MixSort",
         "type": "string"
-      },
-      "MeOut": {
-        "properties": {
-          "display_name": {
-            "title": "Display Name",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "is_owner": {
-            "title": "Is Owner",
-            "type": "boolean"
-          },
-          "login": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/LoginOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "must_change_password": {
-            "title": "Must Change Password",
-            "type": "boolean"
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/PermissionsOut"
-          }
-        },
-        "required": [
-          "id",
-          "display_name",
-          "is_owner",
-          "must_change_password",
-          "login",
-          "permissions"
-        ],
-        "title": "MeOut",
-        "type": "object"
       },
       "OtaUpdateRequest": {
         "properties": {
@@ -1744,7 +1744,7 @@
         "title": "SourceUpdate",
         "type": "object"
       },
-      "TagMapping": {
+      "TagMix": {
         "properties": {
           "id": {
             "title": "Id",
@@ -1759,7 +1759,7 @@
           "id",
           "name"
         ],
-        "title": "TagMapping",
+        "title": "TagMix",
         "type": "object"
       },
       "TagOut": {
@@ -1792,10 +1792,10 @@
             "title": "Last Slug",
             "type": "string"
           },
-          "mapping": {
+          "mix": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TagMapping"
+                "$ref": "#/components/schemas/TagMix"
               },
               {
                 "type": "null"
@@ -1826,7 +1826,7 @@
           "last_slug",
           "rewritten",
           "slug_valid",
-          "mapping"
+          "mix"
         ],
         "title": "TagOut",
         "type": "object"
@@ -2805,10 +2805,28 @@
         "summary": "Redeem Invite"
       }
     },
-    "/api/mappings": {
+    "/api/me": {
       "get": {
-        "description": "`needs_attention` keeps mappings with nothing to play, or with missing\nor unusable entries. `search` matches the name or the slug.",
-        "operationId": "list_mappings_api_mappings_get",
+        "operationId": "me_api_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me"
+      }
+    },
+    "/api/mixes": {
+      "get": {
+        "description": "`needs_attention` keeps mixes with nothing to play, or with missing\nor unusable entries. `search` matches the name or the slug.",
+        "operationId": "list_mixes_api_mixes_get",
         "parameters": [
           {
             "in": "query",
@@ -2864,7 +2882,7 @@
             "name": "sort",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MappingSort",
+              "$ref": "#/components/schemas/MixSort",
               "default": "id"
             }
           },
@@ -2883,7 +2901,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MappingPage"
+                  "$ref": "#/components/schemas/MixPage"
                 }
               }
             },
@@ -2900,16 +2918,16 @@
             "description": "Validation Error"
           }
         },
-        "summary": "List Mappings"
+        "summary": "List Mixes"
       },
       "post": {
-        "description": "A new mapping applies to every box and has no entries. A given slug\nthat's taken is a conflict; a proposed one gets a random suffix instead.",
-        "operationId": "create_mapping_api_mappings_post",
+        "description": "A new mix applies to every box and has no entries. A given slug\nthat's taken is a conflict; a proposed one gets a random suffix instead.",
+        "operationId": "create_mix_api_mixes_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MappingCreate"
+                "$ref": "#/components/schemas/MixCreate"
               }
             }
           },
@@ -2920,7 +2938,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MappingDetail"
+                  "$ref": "#/components/schemas/MixDetail"
                 }
               }
             },
@@ -2937,20 +2955,20 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Create Mapping"
+        "summary": "Create Mix"
       }
     },
-    "/api/mappings/{mapping_id}": {
+    "/api/mixes/{mix_id}": {
       "delete": {
         "description": "A hard delete: the slug stops resolving at once and is free again.",
-        "operationId": "delete_mapping_api_mappings__mapping_id__delete",
+        "operationId": "delete_mix_api_mixes__mix_id__delete",
         "parameters": [
           {
             "in": "path",
-            "name": "mapping_id",
+            "name": "mix_id",
             "required": true,
             "schema": {
-              "title": "Mapping Id",
+              "title": "Mix Id",
               "type": "integer"
             }
           }
@@ -2970,17 +2988,17 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Delete Mapping"
+        "summary": "Delete Mix"
       },
       "get": {
-        "operationId": "get_mapping_api_mappings__mapping_id__get",
+        "operationId": "get_mix_api_mixes__mix_id__get",
         "parameters": [
           {
             "in": "path",
-            "name": "mapping_id",
+            "name": "mix_id",
             "required": true,
             "schema": {
-              "title": "Mapping Id",
+              "title": "Mix Id",
               "type": "integer"
             }
           }
@@ -2990,7 +3008,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MappingDetail"
+                  "$ref": "#/components/schemas/MixDetail"
                 }
               }
             },
@@ -3007,18 +3025,18 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Get Mapping"
+        "summary": "Get Mix"
       },
       "put": {
-        "description": "Replaces the whole mapping. A body equal to the current state changes\nnothing, `updated_at` included.",
-        "operationId": "save_mapping_api_mappings__mapping_id__put",
+        "description": "Replaces the whole mix. A body equal to the current state changes\nnothing, `updated_at` included.",
+        "operationId": "save_mix_api_mixes__mix_id__put",
         "parameters": [
           {
             "in": "path",
-            "name": "mapping_id",
+            "name": "mix_id",
             "required": true,
             "schema": {
-              "title": "Mapping Id",
+              "title": "Mix Id",
               "type": "integer"
             }
           }
@@ -3027,7 +3045,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MappingSave"
+                "$ref": "#/components/schemas/MixSave"
               }
             }
           },
@@ -3038,7 +3056,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MappingDetail"
+                  "$ref": "#/components/schemas/MixDetail"
                 }
               }
             },
@@ -3055,20 +3073,20 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Save Mapping"
+        "summary": "Save Mix"
       }
     },
-    "/api/mappings/{mapping_id}/check": {
+    "/api/mixes/{mix_id}/check": {
       "post": {
         "description": "Looks every live entry up on its source. Sources are called outside\nany transaction, so a slow one doesn't hold the database.",
-        "operationId": "check_mapping_api_mappings__mapping_id__check_post",
+        "operationId": "check_mix_api_mixes__mix_id__check_post",
         "parameters": [
           {
             "in": "path",
-            "name": "mapping_id",
+            "name": "mix_id",
             "required": true,
             "schema": {
-              "title": "Mapping Id",
+              "title": "Mix Id",
               "type": "integer"
             }
           }
@@ -3078,7 +3096,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MappingDetail"
+                  "$ref": "#/components/schemas/MixDetail"
                 }
               }
             },
@@ -3095,20 +3113,20 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Check Mapping"
+        "summary": "Check Mix"
       }
     },
-    "/api/mappings/{mapping_id}/write-tag": {
+    "/api/mixes/{mix_id}/write-tag": {
       "post": {
         "description": "Sends the box `write_tag` with the slug. 202 means only that it was\nsent; the box doesn't report back.",
-        "operationId": "write_tag_api_mappings__mapping_id__write_tag_post",
+        "operationId": "write_tag_api_mixes__mix_id__write_tag_post",
         "parameters": [
           {
             "in": "path",
-            "name": "mapping_id",
+            "name": "mix_id",
             "required": true,
             "schema": {
-              "title": "Mapping Id",
+              "title": "Mix Id",
               "type": "integer"
             }
           }
@@ -3144,24 +3162,6 @@
           }
         },
         "summary": "Write Tag"
-      }
-    },
-    "/api/me": {
-      "get": {
-        "operationId": "me_api_me_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Me"
       }
     },
     "/api/ota/update": {
@@ -3805,12 +3805,12 @@
     },
     "/api/tags": {
       "get": {
-        "description": "`mapped=false` includes tags whose slug isn't a BoopBox slug.",
+        "description": "`has_mix=false` includes tags whose slug isn't a BoopBox slug.",
         "operationId": "list_tags_api_tags_get",
         "parameters": [
           {
             "in": "query",
-            "name": "mapped",
+            "name": "has_mix",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3821,7 +3821,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Mapped"
+              "title": "Has Mix"
             }
           },
           {

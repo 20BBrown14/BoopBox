@@ -18,7 +18,7 @@ export function catalogFixture(overrides: Partial<Catalog> = {}): Catalog {
     permissions: [
       { id: "users.manage", scope: "global" },
       { id: "devices.manage", scope: "global" },
-      { id: "mappings.edit", scope: "global" },
+      { id: "mixes.edit", scope: "global" },
       { id: "device.view", scope: "both" },
       { id: "device.control", scope: "both" },
       { id: "device.manage", scope: "both" },

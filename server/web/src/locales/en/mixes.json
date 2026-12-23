@@ -1,5 +1,5 @@
 {
-  "title": "Mappings",
+  "title": "Mixes",
   "columns": {
     "name": "Name",
     "entries": "Entries",
@@ -38,15 +38,15 @@
   },
   "needsAttention": {
     "label": "Needs attention",
-    "hint": "Show only mappings with nothing to play"
+    "hint": "Show only mixes with nothing to play"
   },
-  "empty": "No mappings yet. Add one to choose what a tag plays.",
-  "noMatches": "No mappings match.",
+  "empty": "No mixes yet. Add one to choose what a tag plays.",
+  "noMatches": "No mixes match.",
   "pages": "Pages",
   "add": {
-    "open": "Add mapping",
-    "title": "Add mapping",
-    "submit": "Add mapping"
+    "open": "Add mix",
+    "title": "Add mix",
+    "submit": "Add mix"
   },
   "form": {
     "name": "Name",
@@ -56,10 +56,10 @@
     "slugHint": "Leave it blank to make one from the name.",
     "slugCharacters": "Use only letters a-z, numbers, /, _ and -.",
     "slugLength": "Use at most {{max}} characters.",
-    "slugTaken": "Another mapping already uses that slug."
+    "slugTaken": "Another mix already uses that slug."
   },
   "detail": {
-    "title": "Mapping",
+    "title": "Mix",
     "slug": "Slug"
   },
   "editor": {
@@ -73,9 +73,9 @@
     "save": "Save",
     "discard": "Discard",
     "saved": "Saved.",
-    "conflict": "This mapping changed since you opened it.",
+    "conflict": "This mix changed since you opened it.",
     "reload": "Reload",
-    "gone": "This mapping was deleted."
+    "gone": "This mix was deleted."
   },
   "playOrderHint": {
     "random": "Shuffles the entries.",
@@ -158,9 +158,9 @@
   },
   "danger": {
     "title": "Danger zone",
-    "delete": "Delete mapping",
+    "delete": "Delete mix",
     "confirmDelete": "The slug stops working at once and can be used again.",
     "target": "{{name}} ({{slug}})",
-    "deleted": "Mapping deleted."
+    "deleted": "Mix deleted."
   }
 }

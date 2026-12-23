@@ -33,7 +33,7 @@ export const SEED_POLL_MS = 2000;
 const sourcePath = (id: number) => ({ params: { path: { source_id: id } } });
 
 /**
- * Entries show their source's state, so a source write refreshes mappings too.
+ * Entries show their source's state, so a source write refreshes mixes too.
  * Returned from onSuccess, so the mutation stays pending until the refetch.
  */
 function useInvalidateSources() {
@@ -41,7 +41,7 @@ function useInvalidateSources() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.sources.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.mappings.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.mixes.all }),
     ]);
 }
 
@@ -192,7 +192,7 @@ export function useDeleteSource(id: number) {
           queryKey: queryKeys.sources.all,
           predicate: (query) => query.queryHash !== hashKey(detail),
         }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.mappings.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.mixes.all }),
       ]);
     },
   });

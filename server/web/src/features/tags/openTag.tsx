@@ -1,6 +1,6 @@
 import { Navigate, useLocation, useParams } from "react-router";
 
-/** As for mappings: the open tag lives in router state, not the URL. */
+/** As for mixes: the open tag lives in router state, not the URL. */
 interface OpenTagState {
   openTag: number;
 }

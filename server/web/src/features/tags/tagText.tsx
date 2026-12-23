@@ -9,13 +9,13 @@ export function boxName(devices: readonly Device[], id: string): string {
   return device?.friendly_name ?? id;
 }
 
-/** The mapping's name, or why the tag has none. */
-export function TagMapping({ tag }: { tag: Tag }) {
+/** The mix's name, or why the tag has none. */
+export function TagMix({ tag }: { tag: Tag }) {
   const { t } = useTranslation("tags");
-  if (tag.mapping) return <span>{tag.mapping.name}</span>;
+  if (tag.mix) return <span>{tag.mix.name}</span>;
   return tag.slug_valid ? (
     <Badge color="yellow" variant="light">
-      {t("status.unmapped")}
+      {t("status.noMix")}
     </Badge>
   ) : (
     <Badge color="gray" variant="light">

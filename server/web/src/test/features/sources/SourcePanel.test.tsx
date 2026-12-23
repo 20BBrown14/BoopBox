@@ -223,7 +223,7 @@ test("disabling confirms with the entry count; enabling doesn't", async () => {
   );
   expect(
     confirm.getByText(
-      "3 mapping entries play from this source. They will be skipped until the source is enabled again.",
+      "3 mix entries play from this source. They will be skipped until the source is enabled again.",
     ),
   ).toBeInTheDocument();
   expect(confirm.getByText("Home")).toBeInTheDocument();
@@ -264,7 +264,7 @@ test("delete confirms with the name and count, then closes the panel", async () 
   );
   expect(confirm.getByText("Attic")).toBeInTheDocument();
   expect(
-    confirm.getByText(/^1 mapping entry plays from this source\. It stays/),
+    confirm.getByText(/^1 mix entry plays from this source\. It stays/),
   ).toBeInTheDocument();
   await user.click(confirm.getByRole("button", { name: "Delete source" }));
 

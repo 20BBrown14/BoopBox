@@ -8,7 +8,7 @@
   },
   "disabled": "Disabled",
   "noCredential": "No credential",
-  "empty": "No media sources yet. Add one so mappings have something to play.",
+  "empty": "No media sources yet. Add one so mixes have something to play.",
   "pages": "Pages",
   "types": {
     "jellyfin": {
@@ -52,7 +52,7 @@
     "title": "Details",
     "type": "Type",
     "url": "URL",
-    "entries": "Mapping entries",
+    "entries": "Mix entries",
     "added": "Added",
     "updated": "Updated"
   },
@@ -84,9 +84,9 @@
     "enabled": "Enabled",
     "enabledHint": "A disabled source isn't used for playback: boops skip the entries that play from it, and the item picker can't browse it. Its entries, settings and credential are kept, so enabling it again puts everything back.",
     "disable": "Disable source",
-    "confirmDisable_one": "{{count}} mapping entry plays from this source. It will be skipped until the source is enabled again.",
-    "confirmDisable_other": "{{count}} mapping entries play from this source. They will be skipped until the source is enabled again.",
-    "confirmDisable_zero": "No mapping entries play from this source yet. It can't be browsed until it's enabled again."
+    "confirmDisable_one": "{{count}} mix entry plays from this source. It will be skipped until the source is enabled again.",
+    "confirmDisable_other": "{{count}} mix entries play from this source. They will be skipped until the source is enabled again.",
+    "confirmDisable_zero": "No mix entries play from this source yet. It can't be browsed until it's enabled again."
   },
   "index": {
     "title": "Index",
@@ -104,9 +104,9 @@
   "danger": {
     "title": "Danger zone",
     "delete": "Delete source",
-    "confirmDelete_one": "{{count}} mapping entry plays from this source. It stays on its mapping but stops playing. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
-    "confirmDelete_other": "{{count}} mapping entries play from this source. They stay on their mappings but stop playing. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
-    "confirmDelete_zero": "No mapping entries play from this source. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
+    "confirmDelete_one": "{{count}} mix entry plays from this source. It stays on its mix but stops playing. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
+    "confirmDelete_other": "{{count}} mix entries play from this source. They stay on their mixes but stop playing. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
+    "confirmDelete_zero": "No mix entries play from this source. The saved credential is erased, and the name and URL become free to use again. This can't be undone.",
     "deleted": "Source deleted."
   }
 }

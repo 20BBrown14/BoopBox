@@ -25,7 +25,7 @@ import { type Device, useAllDevices } from "../devices/api";
 import { type Tag, type TagSort, useTags } from "./api";
 import { openTagFrom, openTagState } from "./openTag";
 import { TagPanel } from "./TagPanel";
-import { boxName, SlugText, TagMapping } from "./tagText";
+import { boxName, SlugText, TagMix } from "./tagText";
 
 export const TAGS_PAGE_SIZE = 50;
 
@@ -39,7 +39,7 @@ const DEFAULT_SORT: ListSort<TagSort> = {
   field: "last_seen_at",
   order: "desc",
 };
-const FILTERS = { mapped: "flag" } as const;
+const FILTERS = { has_mix: "flag" } as const;
 
 function columns(
   t: TFunction<"tags">,
@@ -63,9 +63,9 @@ function columns(
       render: (tag) => <SlugText slug={tag.last_slug} />,
     },
     {
-      id: "mapping",
-      header: t("columns.mapping"),
-      render: (tag) => <TagMapping tag={tag} />,
+      id: "mix",
+      header: t("columns.mix"),
+      render: (tag) => <TagMix tag={tag} />,
     },
     {
       id: "lastSeen",
@@ -98,7 +98,7 @@ export function TagsPage() {
   });
   const tags = useTags(list.query);
   const devices = useAllDevices();
-  const unmappedOnly = list.filters.mapped === false;
+  const noMixOnly = list.filters.has_mix === false;
 
   const { search } = location;
   const state: unknown = location.state;
@@ -147,7 +147,7 @@ export function TagsPage() {
           onRowClick={(tag) => openTag(tag.id)}
           columns={columns(t, devices.data?.items ?? [])}
           empty={
-            <Text c="dimmed">{unmappedOnly ? t("allSetUp") : t("empty")}</Text>
+            <Text c="dimmed">{noMixOnly ? t("allSetUp") : t("empty")}</Text>
           }
           sort={{ field: list.sort, order: list.order }}
           defaultSort={DEFAULT_SORT}
@@ -173,11 +173,11 @@ export function TagsPage() {
         aria-label={t("filter.label")}
         data={[
           { value: "all", label: t("filter.all") },
-          { value: "unmapped", label: t("filter.unmapped") },
+          { value: "noMix", label: t("filter.noMix") },
         ]}
-        value={unmappedOnly ? "unmapped" : "all"}
+        value={noMixOnly ? "noMix" : "all"}
         onChange={(value) =>
-          list.setFilter("mapped", value === "unmapped" ? false : undefined)
+          list.setFilter("has_mix", value === "noMix" ? false : undefined)
         }
         style={{ alignSelf: "flex-start" }}
       />

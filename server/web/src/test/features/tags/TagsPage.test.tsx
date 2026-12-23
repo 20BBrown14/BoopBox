@@ -10,11 +10,11 @@ import {
   devicesHandlers,
 } from "../../handlers/devices";
 import {
-  createMappingsStore,
-  mappingFixture,
-  mappingsHandlers,
-  type MappingsStore,
-} from "../../handlers/mappings";
+  createMixesStore,
+  mixFixture,
+  mixesHandlers,
+  type MixesStore,
+} from "../../handlers/mixes";
 import { meHandler, userFixture } from "../../handlers/me";
 import { tagFixture, tagsHandlers } from "../../handlers/tags";
 import { LocationDisplay } from "../../LocationDisplay";
@@ -23,7 +23,7 @@ import { server } from "../../server";
 
 const HOSTILE = '<img src=x onerror="alert(1)">';
 
-let mappings: MappingsStore;
+let mixes: MixesStore;
 let queries: URLSearchParams[];
 
 function rows() {
@@ -60,8 +60,8 @@ function serve(tagRows = rows()) {
     http.get("*/api/tags", ({ request }) => {
       queries.push(new URL(request.url).searchParams);
     }),
-    ...tagsHandlers(tagRows, mappings),
-    ...mappingsHandlers(mappings),
+    ...tagsHandlers(tagRows, mixes),
+    ...mixesHandlers(mixes),
     ...devicesHandlers(
       createDevicesStore([
         deviceFixture({ id: "kitchen", friendly_name: "Kitchen" }),
@@ -72,8 +72,8 @@ function serve(tagRows = rows()) {
 }
 
 beforeEach(() => {
-  mappings = createMappingsStore([
-    mappingFixture({ id: 7, name: "Zelda songs", slug: "zelda" }),
+  mixes = createMixesStore([
+    mixFixture({ id: 7, name: "Zelda songs", slug: "zelda" }),
   ]);
   queries = [];
 });
@@ -106,18 +106,18 @@ function listedIds() {
     .map((href) => Number(href.slice("/tags/".length)));
 }
 
-test("rows show the slug, the mapping or why there's none, and where it was last seen", async () => {
+test("rows show the slug, the mix or why there's none, and where it was last seen", async () => {
   serve();
   renderTags();
 
-  const mapped = await card("04:00:01");
-  expect(mapped.getByText("Zelda")).toBeInTheDocument();
-  expect(mapped.getByText("Zelda songs")).toBeInTheDocument();
-  expect(mapped.getByText("Kitchen")).toBeInTheDocument();
+  const withMix = await card("04:00:01");
+  expect(withMix.getByText("Zelda")).toBeInTheDocument();
+  expect(withMix.getByText("Zelda songs")).toBeInTheDocument();
+  expect(withMix.getByText("Kitchen")).toBeInTheDocument();
 
-  const unmapped = await card("04:00:02");
-  expect(unmapped.getByText("Not set up")).toBeInTheDocument();
-  expect(unmapped.getByText("gone-box")).toBeInTheDocument();
+  const withoutMix = await card("04:00:02");
+  expect(withoutMix.getByText("Not set up")).toBeInTheDocument();
+  expect(withoutMix.getByText("gone-box")).toBeInTheDocument();
 
   const foreign = await card("04:00:03");
   expect(foreign.getByText("Not a BoopBox tag")).toBeInTheDocument();
@@ -157,8 +157,8 @@ test("Not set up filters through the URL, and All clears it", async () => {
   await user.click(screen.getByRole("radio", { name: "Not set up" }));
 
   await waitFor(() => expect(listedIds()).toEqual([2, 3]));
-  expect(location()).toHaveTextContent(/^\/tags\?mapped=false$/);
-  expect(queries.at(-1)?.get("mapped")).toBe("false");
+  expect(location()).toHaveTextContent(/^\/tags\?has_mix=false$/);
+  expect(queries.at(-1)?.get("has_mix")).toBe("false");
 
   await user.click(screen.getByRole("radio", { name: "All" }));
   await waitFor(() => expect(listedIds()).toEqual([2, 3, 1]));
@@ -167,7 +167,7 @@ test("Not set up filters through the URL, and All clears it", async () => {
 
 test("empty lists say why", async () => {
   serve([rows()[0]]);
-  renderTags("/tags?mapped=false");
+  renderTags("/tags?has_mix=false");
   expect(await screen.findByText("Every tag is set up.")).toBeInTheDocument();
 });
 
@@ -196,7 +196,7 @@ test("the drawer shows both sightings and notes a rewrite", async () => {
   expect(sightings.getByText("Attic")).toBeInTheDocument();
   expect(sightings.getByText("gone-box")).toBeInTheDocument();
   expect(
-    panel.getByText("No mapping uses this tag's slug yet."),
+    panel.getByText("No mix uses this tag's slug yet."),
   ).toBeInTheDocument();
 });
 
@@ -212,48 +212,44 @@ test("a tag that isn't a BoopBox tag can't be set up", async () => {
   expect(panel.queryByRole("button", { name: "Set up" })).toBeNull();
 });
 
-test("Open mapping goes to the mapping's drawer", async () => {
+test("Open mix goes to the mix's drawer", async () => {
   serve();
   const { user } = renderTags("/tags/1");
   const panel = within(await screen.findByRole("region", { name: "04:00:01" }));
 
-  await user.click(panel.getByRole("button", { name: "Open mapping" }));
+  await user.click(panel.getByRole("button", { name: "Open mix" }));
 
   expect(
     await screen.findByRole("region", { name: "Zelda songs" }),
   ).toBeInTheDocument();
-  expect(location()).toHaveTextContent(/^\/mappings$/);
+  expect(location()).toHaveTextContent(/^\/mixes$/);
 });
 
-test("Set up creates a mapping with the slug and opens it, and tags refresh", async () => {
+test("Set up creates a mix with the slug and opens it, and tags refresh", async () => {
   serve();
   const { user, queryClient } = renderTags("/tags/2");
   const panel = within(await screen.findByRole("region", { name: "04:00:02" }));
 
   await user.click(panel.getByRole("button", { name: "Set up" }));
-  const add = within(
-    await screen.findByRole("dialog", { name: "Add mapping" }),
-  );
+  const add = within(await screen.findByRole("dialog", { name: "Add mix" }));
   expect(add.getByRole("textbox", { name: /^Slug/ })).toHaveValue("kirby");
   await user.type(add.getByRole("textbox", { name: /^Name/ }), "Kirby");
-  await user.click(add.getByRole("button", { name: "Add mapping" }));
+  await user.click(add.getByRole("button", { name: "Add mix" }));
 
   const drawer = within(await screen.findByRole("region", { name: "Kirby" }));
   expect(drawer.getByText("kirby")).toBeInTheDocument();
-  expect(location()).toHaveTextContent(/^\/mappings$/);
-  // Creating the mapping refetched the tags, which now find it.
+  expect(location()).toHaveTextContent(/^\/mixes$/);
+  // Creating the mix refetched the tags, which now find it.
   const lists = queryClient.getQueriesData<{
-    items: { id: number; mapping: { name: string } | null }[];
+    items: { id: number; mix: { name: string } | null }[];
   }>({ queryKey: [...queryKeys.tags.all, "list"] });
   expect(lists.length).toBeGreaterThan(0);
   for (const [, page] of lists) {
-    expect(page?.items.find((tag) => tag.id === 2)?.mapping?.name).toBe(
-      "Kirby",
-    );
+    expect(page?.items.find((tag) => tag.id === 2)?.mix?.name).toBe("Kirby");
   }
 });
 
-test("Tags needs mappings.edit", async () => {
+test("Tags needs mixes.edit", async () => {
   server.use(meHandler(userFixture()));
   serve();
   renderTags("/tags");

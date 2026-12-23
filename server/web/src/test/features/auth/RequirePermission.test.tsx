@@ -18,7 +18,7 @@ describe("nav", () => {
     renderWithProviders(<App />, { route: "/devices" });
     expect(await navLabels()).toEqual([
       "Devices",
-      "Mappings",
+      "Mixes",
       "Tags",
       "Sources",
       "Users",

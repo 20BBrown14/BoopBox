@@ -5,7 +5,7 @@ type ListQuery<Op extends keyof operations> = NonNullable<
 >;
 
 export type DeviceListQuery = ListQuery<"list_devices_api_devices_get">;
-export type MappingListQuery = ListQuery<"list_mappings_api_mappings_get">;
+export type MixListQuery = ListQuery<"list_mixes_api_mixes_get">;
 export type SourceListQuery = ListQuery<"list_sources_api_sources_get">;
 export type TagListQuery = ListQuery<"list_tags_api_tags_get">;
 export type SourceItemsQuery = Pick<
@@ -25,10 +25,10 @@ export const queryKeys = {
     list: (query: DeviceListQuery) => ["devices", "list", query] as const,
     detail: (id: string) => ["devices", id] as const,
   },
-  mappings: {
-    all: ["mappings"],
-    list: (query: MappingListQuery) => ["mappings", "list", query] as const,
-    detail: (id: number) => ["mappings", id] as const,
+  mixes: {
+    all: ["mixes"],
+    list: (query: MixListQuery) => ["mixes", "list", query] as const,
+    detail: (id: number) => ["mixes", id] as const,
   },
   sources: {
     all: ["sources"],

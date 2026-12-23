@@ -6,7 +6,7 @@ export type Permission =
   | "users.manage"
   | "devices.manage"
   | "sources.manage"
-  | "mappings.edit"
+  | "mixes.edit"
   | "ota.manage"
   | "server_settings.manage"
   | "device.view"

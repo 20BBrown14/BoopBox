@@ -7,11 +7,11 @@ import { App } from "../../../App";
 import type { components } from "../../../api/schema";
 import { createDevicesStore, devicesHandlers } from "../../handlers/devices";
 import {
-  createMappingsStore,
-  mappingFixture,
-  mappingsHandlers,
-  type MappingsStore,
-} from "../../handlers/mappings";
+  createMixesStore,
+  mixFixture,
+  mixesHandlers,
+  type MixesStore,
+} from "../../handlers/mixes";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
 
@@ -47,26 +47,26 @@ const ENTRIES = [
   }),
 ];
 
-let store: MappingsStore;
+let store: MixesStore;
 let saves: unknown[];
 let checks: number;
 
 beforeEach(() => {
-  store = createMappingsStore([
-    mappingFixture({ id: 1, name: "Zelda", entries: ENTRIES }),
-    mappingFixture({ id: 2, name: "Empty", slug: "empty", entries: [] }),
+  store = createMixesStore([
+    mixFixture({ id: 1, name: "Zelda", entries: ENTRIES }),
+    mixFixture({ id: 2, name: "Empty", slug: "empty", entries: [] }),
   ]);
   saves = [];
   checks = 0;
   server.use(
     // Return nothing, so MSW falls through to the store's handlers.
-    http.put("*/api/mappings/:id", async ({ request }) => {
+    http.put("*/api/mixes/:id", async ({ request }) => {
       saves.push(await request.clone().json());
     }),
-    http.post("*/api/mappings/:id/check", () => {
+    http.post("*/api/mixes/:id/check", () => {
       checks += 1;
     }),
-    ...mappingsHandlers(store),
+    ...mixesHandlers(store),
     ...devicesHandlers(createDevicesStore([])),
   );
 });
@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 async function open(id = 1, name = "Zelda") {
-  const view = renderWithProviders(<App />, { route: `/mappings/${id}` });
+  const view = renderWithProviders(<App />, { route: `/mixes/${id}` });
   const region = await screen.findByRole("region", { name });
   const panel = within(region);
   return {
@@ -116,7 +116,7 @@ test("each row shows its title, source, kind and health", async () => {
   expect(unusable.queryByText("Found")).toBeNull();
 });
 
-test("a mapping with no entries says the tag plays nothing", async () => {
+test("a mix with no entries says the tag plays nothing", async () => {
   const { entries } = await open(2, "Empty");
   expect(
     entries.getByText("This tag plays nothing until you add an entry."),
@@ -255,15 +255,13 @@ test("Check entries refreshes the statuses and keeps focus", async () => {
   expect(checkButton(entries)).not.toHaveAttribute("aria-disabled");
 });
 
-test("checking a mapping deleted elsewhere closes the drawer", async () => {
+test("checking a mix deleted elsewhere closes the drawer", async () => {
   const { entries, user } = await open();
-  store.mappings = store.mappings.filter((m) => m.id !== 1);
+  store.mixes = store.mixes.filter((m) => m.id !== 1);
 
   await user.click(checkButton(entries));
 
-  expect(
-    await screen.findByText("This mapping was deleted."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("This mix was deleted.")).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: "Zelda" })).toBeNull(),
   );
@@ -271,11 +269,11 @@ test("checking a mapping deleted elsewhere closes the drawer", async () => {
 
 test("a server error on an entry shows on its row and moves with it", async () => {
   server.use(
-    http.put("*/api/mappings/:id", () =>
+    http.put("*/api/mixes/:id", () =>
       HttpResponse.json(
         {
           code: "invalid_request",
-          message: "is already in this mapping",
+          message: "is already in this mix",
           field: "entries.2.item",
         },
         { status: 422 },
@@ -291,15 +289,15 @@ test("a server error on an entry shows on its row and moves with it", async () =
 
   const lost = () => rows(entries)[2];
   expect(
-    await within(lost()).findByText("is already in this mapping"),
+    await within(lost()).findByText("is already in this mix"),
   ).toBeInTheDocument();
 
   await user.click(entries.getByRole("button", { name: "Move Lost Woods up" }));
   expect(
-    within(rows(entries)[1]).getByText("is already in this mapping"),
+    within(rows(entries)[1]).getByText("is already in this mix"),
   ).toBeInTheDocument();
   expect(
-    within(rows(entries)[2]).queryByText("is already in this mapping"),
+    within(rows(entries)[2]).queryByText("is already in this mix"),
   ).toBeNull();
 });
 
@@ -326,7 +324,7 @@ test("a save that leaves entries unchecked checks them quietly", async () => {
 });
 
 test("a save with every entry checked doesn't check", async () => {
-  store.mappings[0].entries = [ENTRIES[0], ENTRIES[2]];
+  store.mixes[0].entries = [ENTRIES[0], ENTRIES[2]];
   const { panel, user } = await open();
   await rename(panel, user);
   expect(checks).toBe(0);
@@ -334,7 +332,7 @@ test("a save with every entry checked doesn't check", async () => {
 
 test("a check that fails after a save is silent", async () => {
   server.use(
-    http.post("*/api/mappings/:id/check", () =>
+    http.post("*/api/mixes/:id/check", () =>
       HttpResponse.json(
         { code: "source_unavailable", message: "unavailable" },
         { status: 502 },

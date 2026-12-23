@@ -4,24 +4,24 @@ import { useTranslation } from "react-i18next";
 import { errorText } from "../../api/errorText";
 import { confirmDanger } from "../../components/confirmDanger";
 import { Section } from "../../components/Section";
-import { type MappingDetail, useDeleteMapping } from "./api";
+import { type MixDetail, useDeleteMix } from "./api";
 
-export function MappingDangerZone({
-  mapping,
+export function MixDangerZone({
+  mix,
   onDeleted,
 }: {
-  mapping: MappingDetail;
+  mix: MixDetail;
   onDeleted: () => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tErrors } = useTranslation("errors");
-  const remove = useDeleteMapping(mapping.id);
+  const remove = useDeleteMix(mix.id);
 
   const confirmDelete = async () => {
     const ok = await confirmDanger({
       title: t("danger.delete"),
       message: t("danger.confirmDelete"),
-      target: t("danger.target", { name: mapping.name, slug: mapping.slug }),
+      target: t("danger.target", { name: mix.name, slug: mix.slug }),
       confirmLabel: t("danger.delete"),
     });
     if (!ok) return;

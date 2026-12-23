@@ -53,8 +53,8 @@ Out: see [Left out](#left-out).
 ## Rename
 
 - **UI:** "Mappings" becomes "Mixes" in the nav, page titles, buttons, hints
-  and errors. Routes move to `/mixes` and `/mixes/:id`. `/mappings` and
-  `/mappings/:id` redirect there, so old links keep working.
+  and errors. Routes move to `/mixes` and `/mixes/:id`. `/mappings` is gone
+  and shows Not found like any other unknown path.
 - **API:** `/api/mappings…` becomes `/api/mixes…`, with `mix_id` path
   parameters and `Mix*` schema names. On the tags API, `mapping` becomes `mix`
   and the `mapped` filter becomes `has_mix`. No aliases for the old paths: the UI is

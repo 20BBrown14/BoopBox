@@ -9,23 +9,23 @@ import {
   devicesHandlers,
 } from "../../handlers/devices";
 import {
-  createMappingsStore,
-  mappingFixture,
-  mappingsHandlers,
-  type MappingsStore,
-} from "../../handlers/mappings";
+  createMixesStore,
+  mixFixture,
+  mixesHandlers,
+  type MixesStore,
+} from "../../handlers/mixes";
 import { meHandler, userFixture } from "../../handlers/me";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
 
-let store: MappingsStore;
+let store: MixesStore;
 
 beforeEach(() => {
-  store = createMappingsStore([
-    mappingFixture({ id: 1, name: "Zelda", slug: "zelda" }),
+  store = createMixesStore([
+    mixFixture({ id: 1, name: "Zelda", slug: "zelda" }),
   ]);
   server.use(
-    ...mappingsHandlers(store),
+    ...mixesHandlers(store),
     ...devicesHandlers(
       createDevicesStore([
         deviceFixture({ id: "kitchen", friendly_name: "Kitchen" }),
@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 async function open() {
-  const view = renderWithProviders(<App />, { route: "/mappings/1" });
+  const view = renderWithProviders(<App />, { route: "/mixes/1" });
   const panel = within(await screen.findByRole("region", { name: "Zelda" }));
   return { ...view, panel };
 }
@@ -51,7 +51,7 @@ const boxSelect = () =>
 const send = () => screen.getByRole("button", { name: "Send" });
 
 function asUser(devices: Record<string, string[]>) {
-  server.use(meHandler(userFixture({ global: ["mappings.edit"], devices })));
+  server.use(meHandler(userFixture({ global: ["mixes.edit"], devices })));
 }
 
 test("the owner can send to any box that isn't revoked", async () => {
@@ -74,7 +74,7 @@ test("the owner can send to any box that isn't revoked", async () => {
       "Sent to Kitchen. Boop a tag on it within 30 seconds.",
     ),
   ).toBeInTheDocument();
-  expect(store.writes).toEqual([{ mapping_id: 1, device_id: "kitchen" }]);
+  expect(store.writes).toEqual([{ mix_id: 1, device_id: "kitchen" }]);
 });
 
 test("a user sees only the boxes they control, and one is preselected", async () => {
@@ -85,7 +85,7 @@ test("a user sees only the boxes they control, and one is preselected", async ()
   await user.click(send());
 
   await screen.findByText("Sent to hall. Boop a tag on it within 30 seconds.");
-  expect(store.writes).toEqual([{ mapping_id: 1, device_id: "hall" }]);
+  expect(store.writes).toEqual([{ mix_id: 1, device_id: "hall" }]);
 });
 
 test("without a box to control, Write to tag is hidden", async () => {
@@ -114,7 +114,7 @@ test("it works with unsaved changes and leaves the draft alone", async () => {
 test("a rejected box shows on the select", async () => {
   asUser({ hall: ["device.control"] });
   server.use(
-    http.post("*/api/mappings/:id/write-tag", () =>
+    http.post("*/api/mixes/:id/write-tag", () =>
       HttpResponse.json(
         {
           code: "invalid_request",
@@ -137,7 +137,7 @@ test("a rejected box shows on the select", async () => {
 test("no broker connection says so, without the generic notice", async () => {
   asUser({ hall: ["device.control"] });
   server.use(
-    http.post("*/api/mappings/:id/write-tag", () =>
+    http.post("*/api/mixes/:id/write-tag", () =>
       HttpResponse.json(
         { code: "mqtt_unavailable", message: "mqtt is not connected" },
         { status: 503 },
@@ -156,17 +156,15 @@ test("no broker connection says so, without the generic notice", async () => {
   expect(screen.queryByText("Something went wrong")).toBeNull();
 });
 
-test("sending for a mapping deleted elsewhere closes the drawer", async () => {
+test("sending for a mix deleted elsewhere closes the drawer", async () => {
   asUser({ hall: ["device.control"] });
   const { user } = await open();
   await boxSelect();
-  store.mappings = [];
+  store.mixes = [];
 
   await user.click(send());
 
-  expect(
-    await screen.findByText("This mapping was deleted."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("This mix was deleted.")).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: "Zelda" })).toBeNull(),
   );

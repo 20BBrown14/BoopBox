@@ -7,7 +7,7 @@ import { errorText } from "../../api/errorText";
 import { globalReaction } from "../../api/queryClient";
 import { useCan } from "../auth/can";
 import { type Device, useAllDevices } from "../devices/api";
-import { type MappingDetail, useWriteTag } from "./api";
+import { type MixDetail, useWriteTag } from "./api";
 
 const nameOf = (device: Device) => device.friendly_name ?? device.id;
 
@@ -16,17 +16,17 @@ const nameOf = (device: Device) => device.friendly_name ?? device.id;
  * changes and never touches the form. Hidden without a box to send to.
  */
 export function WriteToTag({
-  mapping,
+  mix,
   onGone,
 }: {
-  mapping: MappingDetail;
+  mix: MixDetail;
   onGone: () => void;
 }) {
-  const { t } = useTranslation("mappings");
+  const { t } = useTranslation("mixes");
   const { t: tErrors } = useTranslation("errors");
   const can = useCan();
   const devices = useAllDevices();
-  const write = useWriteTag(mapping.id);
+  const write = useWriteTag(mix.id);
   const [chosen, setChosen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

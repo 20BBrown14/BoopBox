@@ -14,7 +14,7 @@ export interface NavItem {
   path: string;
   label:
     | "nav.devices"
-    | "nav.mappings"
+    | "nav.mixes"
     | "nav.tags"
     | "nav.sources"
     | "nav.users"
@@ -28,16 +28,16 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: "/devices", label: "nav.devices", icon: IconDeviceSpeaker },
   {
-    path: "/mappings",
-    label: "nav.mappings",
+    path: "/mixes",
+    label: "nav.mixes",
     icon: IconLink,
-    permission: "mappings.edit",
+    permission: "mixes.edit",
   },
   {
     path: "/tags",
     label: "nav.tags",
     icon: IconNfc,
-    permission: "mappings.edit",
+    permission: "mixes.edit",
   },
   {
     path: "/sources",

@@ -12,7 +12,9 @@ The Tags screen is an admin view. See
 - `tags.view` in `Permission`, the nav item and the route.
 - "Set up" needs `mixes.edit`; "Open mix" opens the drawer read-only when the
   user can't edit it.
-- "See tags" label and description in the `permissions` namespace.
+- "See tags" label and description in the `permissions` namespace, and the
+  ownership description for "Make mixes": "Create mixes, and edit, copy and
+  delete your own."
 
 ## Tests
 
