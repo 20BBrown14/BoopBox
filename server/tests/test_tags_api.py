@@ -4,7 +4,7 @@ import pytest
 
 from tests.conftest import (
     add_device,
-    add_mapping,
+    add_mix,
     add_tag,
     member_headers,
     owner_headers,
@@ -21,7 +21,7 @@ TAG_FIELDS = {
     "last_slug",
     "rewritten",
     "slug_valid",
-    "mapping",
+    "mix",
 }
 
 
@@ -32,13 +32,13 @@ def _ids(r) -> list[int]:
 
 @pytest.fixture
 def tagged(client):
-    """Tags 1-5: mapped (messy case and whitespace), unmapped, empty, not a
-    BoopBox slug, and rewritten onto a mapping."""
+    """Tags 1-5: with a mix (messy case and whitespace), without one, empty,
+    not a BoopBox slug, and rewritten onto a mix."""
     db = client.db_path
     add_device(db, "box")
     add_device(db, "hall")
-    add_mapping(db, 1, "zelda", name="Zelda")
-    add_mapping(db, 2, "boop/mario", name="Mario")
+    add_mix(db, 1, "zelda", name="Zelda")
+    add_mix(db, 2, "boop/mario", name="Mario")
     add_tag(db, 1, "04:A1", "  Zelda\n", last_seen_at="2026-01-03T00:00:00.000Z")
     add_tag(db, 2, "04:A2", "kirby", last_seen_at="2026-01-05T00:00:00.000Z")
     add_tag(db, 3, "04:A3", "", last_seen_at="2026-01-01T00:00:00.000Z")
@@ -67,21 +67,21 @@ def test_requires_login(client, path):
 
 
 @pytest.mark.parametrize("path", ["/api/tags", "/api/tags/1"])
-def test_requires_mappings_edit(client, path):
+def test_requires_mixes_edit(client, path):
     r = client.get(path, headers=member_headers(client, "device.view"))
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
 
 
-def test_mappings_edit_is_enough(tagged):
-    r = tagged.get("/api/tags", headers=member_headers(tagged, "mappings.edit"))
+def test_mixes_edit_is_enough(tagged):
+    r = tagged.get("/api/tags", headers=member_headers(tagged, "mixes.edit"))
     assert _ids(r) == [1, 2, 3, 4, 5]
 
 
 # Shape and matching
 
 
-def test_a_tag_carries_its_sightings_and_mapping(tagged):
+def test_a_tag_carries_its_sightings_and_mix(tagged):
     r = tagged.get("/api/tags/5", headers=owner_headers(tagged))
     assert r.status_code == 200, r.text
     assert r.json() == {
@@ -95,7 +95,7 @@ def test_a_tag_carries_its_sightings_and_mapping(tagged):
         "last_slug": "boop/mario",
         "rewritten": True,
         "slug_valid": True,
-        "mapping": {"id": 2, "name": "Mario"},
+        "mix": {"id": 2, "name": "Mario"},
     }
 
 
@@ -104,16 +104,16 @@ def test_case_and_whitespace_in_the_slug_still_match(tagged):
     assert tag["last_slug"] == "  Zelda\n"
     assert tag["slug_valid"] is True
     assert tag["rewritten"] is False
-    assert tag["mapping"] == {"id": 1, "name": "Zelda"}
+    assert tag["mix"] == {"id": 1, "name": "Zelda"}
 
 
 @pytest.mark.parametrize(
     ("tag_id", "valid"), [(2, True), (3, False), (4, False)], ids=str
 )
-def test_unmapped_tags_say_whether_they_could_be_set_up(tagged, tag_id, valid):
+def test_tags_without_a_mix_say_whether_they_could_be_set_up(tagged, tag_id, valid):
     tag = tagged.get(f"/api/tags/{tag_id}", headers=owner_headers(tagged)).json()
     assert set(tag) == TAG_FIELDS
-    assert tag["mapping"] is None
+    assert tag["mix"] is None
     assert tag["slug_valid"] is valid
 
 
@@ -134,10 +134,10 @@ def test_a_deleted_box_still_shows_as_its_id(tagged):
 
 
 @pytest.mark.parametrize(
-    ("mapped", "expected"), [("true", [1, 5]), ("false", [2, 3, 4])]
+    ("has_mix", "expected"), [("true", [1, 5]), ("false", [2, 3, 4])]
 )
-def test_mapped_filter(tagged, mapped, expected):
-    r = tagged.get(f"/api/tags?mapped={mapped}", headers=owner_headers(tagged))
+def test_has_mix_filter(tagged, has_mix, expected):
+    r = tagged.get(f"/api/tags?has_mix={has_mix}", headers=owner_headers(tagged))
     assert _ids(r) == expected
     assert r.json()["total"] == len(expected)
 

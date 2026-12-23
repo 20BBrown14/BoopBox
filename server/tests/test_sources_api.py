@@ -8,7 +8,7 @@ from app.sources import FakeSource, SourceType, register_source_type
 from app.types.source import SourceError
 from tests.conftest import (
     add_entry,
-    add_mapping,
+    add_mix,
     add_source,
     member_headers,
     owner_headers,
@@ -86,7 +86,7 @@ def test_requires_login(client, method, path):
     assert getattr(client, method)(path).status_code == 401
 
 
-@pytest.mark.parametrize("permission", ["sources.manage", "mappings.edit"])
+@pytest.mark.parametrize("permission", ["sources.manage", "mixes.edit"])
 def test_either_permission_may_read(client, permission):
     add_source(client.db_path, 1)
     headers = member_headers(client, permission)
@@ -111,9 +111,9 @@ def test_neither_may_read(client):
         ("post", "/api/sources/1/check", None),
     ],
 )
-def test_mappings_edit_may_not_write(client, method, path, body):
+def test_mixes_edit_may_not_write(client, method, path, body):
     add_source(client.db_path, 1)
-    headers = member_headers(client, "mappings.edit")
+    headers = member_headers(client, "mixes.edit")
     kwargs = {"headers": headers}
     if body is not None:
         kwargs["json"] = body
@@ -278,7 +278,7 @@ def test_list_sorts_and_pages(client):
 
 def test_detail_and_entry_count(client):
     add_source(client.db_path, 1, secret_encrypted="sealed")
-    add_mapping(client.db_path, 1, "boop/a")
+    add_mix(client.db_path, 1, "boop/a")
     add_entry(client.db_path, 1, 1, 1, "x")
     add_entry(client.db_path, 2, 1, 1, "y")
     r = client.get("/api/sources/1", headers=owner_headers(client))
@@ -606,7 +606,7 @@ def test_reseed_needs_sources_manage(client, created):
     _, source_id = created
     r = client.post(
         f"/api/sources/{source_id}/seed",
-        headers=member_headers(client, "mappings.edit"),
+        headers=member_headers(client, "mixes.edit"),
     )
     _assert_error(r, 403, "forbidden")
 

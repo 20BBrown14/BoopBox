@@ -143,8 +143,8 @@ def test_a_failing_source_keeps_its_detail_to_the_log(client, caplog):
     assert "fake forced" in caplog.text
 
 
-def test_browsing_needs_mappings_edit(client, fake):
-    assert _browse(client, member_headers(client, "mappings.edit")).status_code == 200
+def test_browsing_needs_mixes_edit(client, fake):
+    assert _browse(client, member_headers(client, "mixes.edit")).status_code == 200
 
 
 def test_sources_manage_alone_cant_browse(client, fake):

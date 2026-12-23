@@ -1,4 +1,4 @@
-"""Slug rules shared by the mapping routes and slug lookup on boops."""
+"""Slug rules shared by the mix routes and slug lookup on boops."""
 
 import re
 import secrets
@@ -9,7 +9,7 @@ SLUG_MAX = 128
 SUFFIX_LENGTH = 6
 # Room for "-" plus the suffix within SLUG_MAX.
 PROPOSAL_MAX = SLUG_MAX - SUFFIX_LENGTH - 1
-FALLBACK_SLUG = "mapping"
+FALLBACK_SLUG = "mix"
 
 _SLUG_CHARS = re.compile(r"[a-z0-9/_-]+")
 _SEPARATORS = re.compile(r"[^a-z0-9]+")

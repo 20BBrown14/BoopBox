@@ -59,7 +59,7 @@ def http_status_for(code: ErrorCode) -> int:
 
 # Generic, inert default messages. No upstream specifics; safe to display as-is.
 _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
-    ErrorCode.unknown_tag: "no mapping for the booped tag",
+    ErrorCode.unknown_tag: "no mix for the booped tag",
     ErrorCode.item_unavailable: "the requested item is unavailable",
     ErrorCode.source_unavailable: "the media source is unavailable",
     ErrorCode.unsupported_version: "unsupported protocol version",

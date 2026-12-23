@@ -121,7 +121,7 @@ def test_sources_manage_may_list(client):
     assert r.status_code == 200
 
 
-@pytest.mark.parametrize("permissions", [(), ("mappings.edit",)])
+@pytest.mark.parametrize("permissions", [(), ("mixes.edit",)])
 def test_others_may_not(client, permissions):
     r = client.get("/api/source-types", headers=member_headers(client, *permissions))
     assert r.status_code == 403

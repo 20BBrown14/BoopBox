@@ -1,4 +1,4 @@
-"""Slug -> one concrete (source, item) to play, per the mapping's settings.
+"""Slug -> one concrete (source, item) to play, per the mix's settings.
 
 `random` + `one` picks fresh on every boop. Every other pair keeps its play
 order in playback_progress: `sequential` + `one` moves one item per boop, and
@@ -10,13 +10,13 @@ import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from app.db import mappings, progress
+from app.db import mixes, progress
 from app.db.engine import Database
-from app.db.mappings import Entry, Mapping
+from app.db.mixes import Entry, Mix
 from app.db.progress import Progress, Slot
 from app.db.timestamps import timestamp
 from app.errors import ErrorCode
-from app.mappings import SLUG_MAX, normalize_slug
+from app.mixes import SLUG_MAX, normalize_slug
 from app.types.source import SourceError
 
 log = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ MAX_ATTEMPTS = 5
 @dataclass
 class Resolution:
     outcome: str
-    mapping_id: int | None = None
+    mix_id: int | None = None
     entry_id: int | None = None
     source_id: int | None = None
     item: str | None = None
@@ -72,9 +72,7 @@ class _Attempt:
             else:
                 pool.extend(Slot(entry.id, m) for m in await self.expand(entry))
         if len(pool) > QUEUE_CAP:
-            log.warning(
-                "mapping %d: queue truncated to %d", self.res.mapping_id, QUEUE_CAP
-            )
+            log.warning("mix %d: queue truncated to %d", self.res.mix_id, QUEUE_CAP)
             pool = pool[:QUEUE_CAP]
         if play_order == "random":
             self.rng.shuffle(pool)
@@ -148,20 +146,20 @@ class _Attempt:
 
 async def _lookup(
     db: Database, device_id: str, slug: str
-) -> tuple[Mapping, list[Entry]] | Resolution:
+) -> tuple[Mix, list[Entry]] | Resolution:
     key = normalize_slug(slug)
     if not key or len(key) > SLUG_MAX:
         return Resolution("unknown_tag")
     async with db.read() as conn:
-        mapping = await mappings.find_by_slug(conn, key)
-        if mapping is None:
+        mix = await mixes.find_by_slug(conn, key)
+        if mix is None:
             return Resolution("unknown_tag")
-        if not mapping.all_devices and not await mappings.device_listed(
-            conn, mapping.id, device_id
+        if not mix.all_devices and not await mixes.device_listed(
+            conn, mix.id, device_id
         ):
-            return Resolution("out_of_scope", mapping_id=mapping.id)
-        entries = await mappings.live_entries(conn, mapping.id)
-    return mapping, entries
+            return Resolution("out_of_scope", mix_id=mix.id)
+        entries = await mixes.live_entries(conn, mix.id)
+    return mix, entries
 
 
 def _idle_since(idle_days: int) -> str:
@@ -170,22 +168,22 @@ def _idle_since(idle_days: int) -> str:
 
 async def _store(
     db: Database,
-    mapping: Mapping,
+    mix: Mix,
     device_id: str,
     placed: tuple[tuple[Slot, ...] | list[Slot], int] | None,
     res: Resolution,
 ) -> None:
     async with db.write() as conn:
         if placed is None:
-            await progress.drop(conn, mapping.id, device_id)
+            await progress.drop(conn, mix.id, device_id)
             return
         queue, index = placed
-        if mapping.play_type == "one":
+        if mix.play_type == "one":
             position = (index + 1) % len(queue)
         else:
             position = res.pos = index
         await progress.put(
-            conn, mapping.id, device_id, Progress(tuple(queue), position), timestamp()
+            conn, mix.id, device_id, Progress(tuple(queue), position), timestamp()
         )
 
 
@@ -202,8 +200,8 @@ async def resolve(
     found = await _lookup(db, device_id, slug)
     if isinstance(found, Resolution):
         return found
-    mapping, entries = found
-    res = Resolution("item_unavailable", mapping_id=mapping.id)
+    mix, entries = found
+    res = Resolution("item_unavailable", mix_id=mix.id)
     usable = [e for e in entries if e.source_usable]
     if not usable:
         if entries:
@@ -211,13 +209,13 @@ async def resolve(
         return res
 
     attempt = _Attempt(sources, rng, res)
-    if mapping.play_order == "random" and mapping.play_type == "one":
-        await attempt.fresh(usable, mapping.play_order)
+    if mix.play_order == "random" and mix.play_type == "one":
+        await attempt.fresh(usable, mix.play_order)
         return attempt.done()
 
     async with db.read() as conn:
         saved = await progress.get(
-            conn, mapping.id, device_id, idle_since=_idle_since(idle_days)
+            conn, mix.id, device_id, idle_since=_idle_since(idle_days)
         )
     placed = None
     if saved is not None:
@@ -225,13 +223,13 @@ async def resolve(
             saved.queue,
             saved.position,
             {e.id: e for e in usable},
-            wrap=mapping.play_type != "all",
+            wrap=mix.play_type != "all",
         )
         if index is not None:
             placed = (saved.queue, index)
     if placed is None and attempt.tries < MAX_ATTEMPTS:
-        placed = await attempt.fresh(usable, mapping.play_order)
-    await _store(db, mapping, device_id, placed, res)
+        placed = await attempt.fresh(usable, mix.play_order)
+    await _store(db, mix, device_id, placed, res)
     return attempt.done()
 
 
@@ -251,23 +249,23 @@ async def advance(
     found = await _lookup(db, device_id, slug)
     if isinstance(found, Resolution) or found[0].play_type == "one":
         return None
-    mapping, entries = found
+    mix, entries = found
     async with db.read() as conn:
         saved = await progress.get(
-            conn, mapping.id, device_id, idle_since=_idle_since(idle_days)
+            conn, mix.id, device_id, idle_since=_idle_since(idle_days)
         )
     if saved is None or saved.position != pos:
         log.info(
-            "mapping %d: %s finished %d, not the current item; ignoring",
-            mapping.id,
+            "mix %d: %s finished %d, not the current item; ignoring",
+            mix.id,
             device_id,
             pos,
         )
         return None
-    res = Resolution("item_unavailable", mapping_id=mapping.id)
+    res = Resolution("item_unavailable", mix_id=mix.id)
     if give_up:
-        log.warning("mapping %d: %s keeps failing; pass ended", mapping.id, device_id)
-        await _store(db, mapping, device_id, None, res)
+        log.warning("mix %d: %s keeps failing; pass ended", mix.id, device_id)
+        await _store(db, mix, device_id, None, res)
         return None
 
     usable = [e for e in entries if e.source_usable]
@@ -278,7 +276,7 @@ async def advance(
     )
     if index is not None:
         placed = (saved.queue, index)
-    elif mapping.play_type == "all_repeat" and usable and attempt.tries < MAX_ATTEMPTS:
-        placed = await attempt.fresh(usable, mapping.play_order)
-    await _store(db, mapping, device_id, placed, res)
+    elif mix.play_type == "all_repeat" and usable and attempt.tries < MAX_ATTEMPTS:
+        placed = await attempt.fresh(usable, mix.play_order)
+    await _store(db, mix, device_id, placed, res)
     return attempt.done()

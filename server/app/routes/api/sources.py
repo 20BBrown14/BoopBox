@@ -1,6 +1,6 @@
-"""Media source routes. Reads need `sources.manage` or `mappings.edit`, since
-the mappings editor lists sources; writes need `sources.manage`; browsing a
-source's library needs `mappings.edit`. The credential is write-only: no
+"""Media source routes. Reads need `sources.manage` or `mixes.edit`, since
+the mix editor lists sources; writes need `sources.manage`; browsing a
+source's library needs `mixes.edit`. The credential is write-only: no
 response carries it."""
 
 import logging
@@ -32,9 +32,9 @@ SECRET_MAX = 1024
 PARENT_MAX = 256
 SEARCH_MAX = 100
 
-_require_read = require_any_permission("sources.manage", "mappings.edit")
+_require_read = require_any_permission("sources.manage", "mixes.edit")
 _require_manage = require_permission("sources.manage")
-_require_edit = require_permission("mappings.edit")
+_require_edit = require_permission("mixes.edit")
 _sort = sort_params("SourceSort", ["id", "name"])
 
 router = APIRouter()

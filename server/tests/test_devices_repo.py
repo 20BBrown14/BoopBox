@@ -5,7 +5,7 @@ from app.db import devices
 from app.db.sorting import Sort
 from app.devices import device_id_problem, new_device_secret
 from app.security import hash_secret
-from tests.conftest import T, add_device, add_mapping, add_user, query, run_sql
+from tests.conftest import T, add_device, add_mix, add_user, query, run_sql
 
 KID = 2
 OTHER = 3
@@ -340,11 +340,11 @@ async def test_update_leaves_deleted_devices_alone(services, db_path):
 async def test_soft_delete_stamps_and_drops_progress(services, db_path):
     add_device(db_path, "kitchen")
     add_device(db_path, "bedroom")
-    add_mapping(db_path, 1, "songs")
+    add_mix(db_path, 1, "songs")
     for device_id in ("kitchen", "bedroom"):
         run_sql(
             db_path,
-            "INSERT INTO playback_progress (mapping_id, device_id, queue, "
+            "INSERT INTO playback_progress (mix_id, device_id, queue, "
             "created_at, last_played_at) VALUES (1, ?, '[]', ?, ?)",
             (device_id, T, T),
         )

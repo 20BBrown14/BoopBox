@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.db import source_items
 from app.db.sorting import Sort, apply_sort
-from app.db.tables import mapping_entries, source_seeds
 from app.db.tables import media_sources as t
+from app.db.tables import mix_entries, source_seeds
 
 
 class NameTaken(Exception):
@@ -75,8 +75,8 @@ def _summary_select() -> Select:
     entries = (
         select(func.count())
         .where(
-            mapping_entries.c.source_id == t.c.id,
-            mapping_entries.c.deleted_at.is_(None),
+            mix_entries.c.source_id == t.c.id,
+            mix_entries.c.deleted_at.is_(None),
         )
         .scalar_subquery()
     )

@@ -18,7 +18,7 @@ from app.db.boops import BoopRecord
 from app.db.engine import Database
 from app.db.timestamps import timestamp
 from app.errors import ErrorCode, mqtt_error
-from app.mappings import SLUG_MAX
+from app.mixes import SLUG_MAX
 from app.models import (
     Boop,
     BoopRef,
@@ -148,7 +148,7 @@ async def handle_boop(
         slug=boop.slug.strip()[:SLUG_MAX],
         correlation_id=boop.id,
         box_at=box_time(boop.ts, now),
-        mapping_id=res.mapping_id,
+        mix_id=res.mix_id,
         entry_id=res.entry_id,
         source_id=res.source_id,
         item=res.item,

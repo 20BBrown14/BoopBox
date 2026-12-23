@@ -10,8 +10,8 @@ edits what. See
 
 ## Changes
 
-- Migration to schema version 4: rebuild `mixes` with `owner_id` and `public`,
-  fill `owner_id`, add `tags.view` and grant it to `mixes.edit` holders.
+- `app/db/tables.py`: `owner_id` and `public` on `mixes`, as in the design.
+  No migration.
 - `CATALOG`: `mixes.edit` "create mixes, and edit, copy and delete your own";
   `tags.view` "see the tags boxes have read".
 - Repository: list by `show` (`mine`, `shared`, `all`), owner on items and
@@ -34,7 +34,7 @@ users, private and public. `show` filters. Box rules: hidden boxes kept on
 save, an invisible box rejected, the count. Delete refused with hidden boxes,
 allowed for the server owner and once they're removed. Owner change and its
 checks.
-Deleting a user moves their mixes. The migration from version 3.
+Deleting a user moves their mixes.
 
 ## Review focus
 

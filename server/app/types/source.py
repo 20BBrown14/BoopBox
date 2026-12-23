@@ -87,7 +87,7 @@ class Source(Protocol):
     async def members(self, collection: str) -> list[str]:
         """Expand a collection id to its member item ids.
 
-        A mapping entry of kind `collection` names a collection, not a playable
+        A mix entry of kind `collection` names a collection, not a playable
         item; the boop handler calls this to turn it into concrete items and
         then picks one.
         An empty collection or a failed expansion raises `SourceError`

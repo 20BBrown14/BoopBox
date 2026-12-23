@@ -1,10 +1,10 @@
-"""app/db/mappings.py list and detail queries."""
+"""app/db/mixes.py list and detail queries."""
 
 import pytest
 
-from app.db import mappings
+from app.db import mixes
 from app.db.sorting import Sort
-from tests.conftest import T, add_device, add_entry, add_mapping, add_source, run_sql
+from tests.conftest import T, add_device, add_entry, add_mix, add_source, run_sql
 
 LIVE, DISABLED, GONE = 1, 2, 3
 LATER = "2026-11-14T09:30:00.000Z"
@@ -20,10 +20,10 @@ def db_path(env, services):
 
 async def _page(services, *, limit=100, offset=0, sort=None, **filters):
     async with services.db.read() as conn:
-        page = await mappings.list_mappings(
+        page = await mixes.list_mixes(
             conn, sort=sort or Sort(), limit=limit, offset=offset, **filters
         )
-        return page, await mappings.count_mappings(conn, **filters)
+        return page, await mixes.count_mixes(conn, **filters)
 
 
 async def _ids(services, **kw):
@@ -31,16 +31,16 @@ async def _ids(services, **kw):
     return [m.id for m in page], total
 
 
-async def _detail(services, mapping_id):
+async def _detail(services, mix_id):
     async with services.db.read() as conn:
-        return await mappings.get_detail(conn, mapping_id)
+        return await mixes.get_detail(conn, mix_id)
 
 
 async def test_summary_counts(services, db_path):
     add_device(db_path, "box-a")
     add_device(db_path, "box-b", revoked=True)
     add_device(db_path, "box-c", deleted=True)
-    add_mapping(
+    add_mix(
         db_path,
         1,
         "zelda",
@@ -53,13 +53,13 @@ async def test_summary_counts(services, db_path):
     add_entry(db_path, 3, 1, DISABLED, "disabled")
     add_entry(db_path, 4, 1, GONE, "gone-and-missing", status="missing")
     add_entry(db_path, 5, 1, DISABLED, "deleted", status="missing", deleted=True)
-    add_mapping(db_path, 2, "empty")
+    add_mix(db_path, 2, "empty")
 
     page, total = await _page(services)
 
     assert total == 2
     assert page == [
-        mappings.MappingSummary(
+        mixes.MixSummary(
             id=1,
             slug="zelda",
             name="Zelda",
@@ -72,7 +72,7 @@ async def test_summary_counts(services, db_path):
             unusable_count=2,
             updated_at=T,
         ),
-        mappings.MappingSummary(
+        mixes.MixSummary(
             id=2,
             slug="empty",
             name="empty",
@@ -88,10 +88,10 @@ async def test_summary_counts(services, db_path):
     ]
 
 
-async def test_counts_are_per_mapping(services, db_path):
+async def test_counts_are_per_mix(services, db_path):
     add_device(db_path, "box-a")
-    add_mapping(db_path, 1, "one", devices=("box-a",))
-    add_mapping(db_path, 2, "two")
+    add_mix(db_path, 1, "one", devices=("box-a",))
+    add_mix(db_path, 2, "two")
     add_entry(db_path, 1, 1, LIVE, "a")
     add_entry(db_path, 2, 2, LIVE, "a", status="missing")
     add_entry(db_path, 3, 2, DISABLED, "b")
@@ -104,16 +104,16 @@ async def test_counts_are_per_mapping(services, db_path):
 
 
 async def test_needs_attention(services, db_path):
-    add_mapping(db_path, 1, "healthy")
+    add_mix(db_path, 1, "healthy")
     add_entry(db_path, 1, 1, LIVE, "a", status="ok")
-    add_mapping(db_path, 2, "empty")
-    add_mapping(db_path, 3, "only-deleted")
+    add_mix(db_path, 2, "empty")
+    add_mix(db_path, 3, "only-deleted")
     add_entry(db_path, 2, 3, LIVE, "a", deleted=True)
-    add_mapping(db_path, 4, "missing")
+    add_mix(db_path, 4, "missing")
     add_entry(db_path, 3, 4, LIVE, "a", status="missing")
-    add_mapping(db_path, 5, "unusable")
+    add_mix(db_path, 5, "unusable")
     add_entry(db_path, 4, 5, GONE, "a", status="ok")
-    add_mapping(db_path, 6, "unknown-status")
+    add_mix(db_path, 6, "unknown-status")
     add_entry(db_path, 5, 6, LIVE, "a")
 
     assert await _ids(services, needs_attention=True) == ([2, 3, 4, 5], 4)
@@ -122,11 +122,11 @@ async def test_needs_attention(services, db_path):
 
 @pytest.fixture
 def named(db_path):
-    add_mapping(db_path, 1, "zelda", name="Zelda Songs")
-    add_mapping(db_path, 2, "kart-100", name="Mario")
-    add_mapping(db_path, 3, "fun", name="100% Fun")
-    add_mapping(db_path, 4, "ab", name="a_b")
-    add_mapping(db_path, 5, "a1b", name="aXb")
+    add_mix(db_path, 1, "zelda", name="Zelda Songs")
+    add_mix(db_path, 2, "kart-100", name="Mario")
+    add_mix(db_path, 3, "fun", name="100% Fun")
+    add_mix(db_path, 4, "ab", name="a_b")
+    add_mix(db_path, 5, "a1b", name="aXb")
     return db_path
 
 
@@ -158,10 +158,10 @@ async def test_search_and_needs_attention_combine(services, named):
 
 @pytest.fixture
 def sortable(db_path):
-    add_mapping(db_path, 1, "m-b", name="b", updated_at=LATER)
-    add_mapping(db_path, 2, "m-c", name="A")
-    add_mapping(db_path, 3, "m-a", name="c", updated_at=LATER)
-    add_mapping(db_path, 4, "m-d", name="a")
+    add_mix(db_path, 1, "m-b", name="b", updated_at=LATER)
+    add_mix(db_path, 2, "m-c", name="A")
+    add_mix(db_path, 3, "m-a", name="c", updated_at=LATER)
+    add_mix(db_path, 4, "m-d", name="a")
     return db_path
 
 
@@ -188,7 +188,7 @@ async def test_detail(services, db_path):
     add_device(db_path, "box-b")
     add_device(db_path, "box-a")
     add_device(db_path, "box-gone", deleted=True)
-    add_mapping(
+    add_mix(
         db_path,
         1,
         "zelda",
@@ -203,7 +203,7 @@ async def test_detail(services, db_path):
     add_entry(db_path, 8, 1, LIVE, "deleted", deleted=True)
     run_sql(
         db_path,
-        "UPDATE mapping_entries SET status_checked_at = ? WHERE id = 10",
+        "UPDATE mix_entries SET status_checked_at = ? WHERE id = 10",
         (LATER,),
     )
 
@@ -219,7 +219,7 @@ async def test_detail(services, db_path):
     assert detail.device_ids == ("box-a", "box-b")
     assert [e.id for e in detail.entries] == [9, 12, 11, 10]
     by_id = {e.id: e for e in detail.entries}
-    assert by_id[10] == mappings.EntryDetail(
+    assert by_id[10] == mixes.EntryDetail(
         id=10,
         source_id=LIVE,
         source_name="Source 1",
@@ -237,13 +237,13 @@ async def test_detail(services, db_path):
     assert by_id[9].status_checked_at is None
 
 
-async def test_detail_of_empty_mapping(services, db_path):
-    add_mapping(db_path, 1, "empty")
+async def test_detail_of_empty_mix(services, db_path):
+    add_mix(db_path, 1, "empty")
 
     detail = await _detail(services, 1)
 
     assert (detail.device_ids, detail.entries, detail.all_devices) == ((), (), True)
 
 
-async def test_detail_of_unknown_mapping(services, db_path):
+async def test_detail_of_unknown_mix(services, db_path):
     assert await _detail(services, 99) is None

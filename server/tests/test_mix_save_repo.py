@@ -1,16 +1,16 @@
-"""app/db/mappings.py save(): the whole-mapping diff."""
+"""app/db/mixes.py save(): the whole-mix diff."""
 
 import dataclasses
 
 import pytest
 
-from app.db import mappings
-from app.db.mappings import EntryDraft, MappingDraft
+from app.db import mixes
+from app.db.mixes import EntryDraft, MixDraft
 from tests.conftest import (
     T,
     add_device,
     add_entry,
-    add_mapping,
+    add_mix,
     add_source,
     add_user,
     query,
@@ -34,67 +34,66 @@ def db_path(env, services):
         add_device(db, box)
     add_device(db, "box-revoked", revoked=True)
     add_device(db, "box-gone", deleted=True)
-    add_mapping(db, 1, "zelda", all_devices=False, devices=("box-a", "box-b"))
+    add_mix(db, 1, "zelda", all_devices=False, devices=("box-a", "box-b"))
     add_entry(db, 10, 1, LIVE, "a", position=0, title="A", status="ok")
     add_entry(db, 11, 1, LIVE, "b", position=1, title="B", status="ok")
     add_entry(db, 12, 1, DISABLED, "c", position=2, status="missing")
     add_entry(db, 9, 1, LIVE, "old", deleted=True)
-    run_sql(db, "UPDATE mapping_entries SET status_checked_at = ?", (CHECKED,))
+    run_sql(db, "UPDATE mix_entries SET status_checked_at = ?", (CHECKED,))
     _progress(db, 1, "box-a")
     _progress(db, 1, "box-b")
     return db
 
 
-def _progress(db_path, mapping_id, device_id):
+def _progress(db_path, mix_id, device_id):
     run_sql(
         db_path,
-        "INSERT INTO playback_progress (mapping_id, device_id, queue, position, "
+        "INSERT INTO playback_progress (mix_id, device_id, queue, position, "
         "created_at, last_played_at) VALUES (?, ?, '[]', 0, ?, ?)",
-        (mapping_id, device_id, T, T),
+        (mix_id, device_id, T, T),
     )
 
 
-def _progress_boxes(db_path, mapping_id=1) -> list[str]:
+def _progress_boxes(db_path, mix_id=1) -> list[str]:
     rows = query(
         db_path,
-        "SELECT device_id FROM playback_progress WHERE mapping_id = ? "
-        "ORDER BY device_id",
-        (mapping_id,),
+        "SELECT device_id FROM playback_progress WHERE mix_id = ? ORDER BY device_id",
+        (mix_id,),
     )
     return [row[0] for row in rows]
 
 
-def _mapping_row(db_path, mapping_id=1):
+def _mix_row(db_path, mix_id=1):
     return query(
         db_path,
         "SELECT name, play_order, play_type, all_devices, updated_at, updated_by "
-        "FROM mappings WHERE id = ?",
-        (mapping_id,),
+        "FROM mixes WHERE id = ?",
+        (mix_id,),
     )[0]
 
 
-def _entry_rows(db_path, mapping_id=1):
+def _entry_rows(db_path, mix_id=1):
     return query(
         db_path,
         "SELECT id, source_id, item, kind, title, position, status, "
-        "status_checked_at, updated_at, deleted_at FROM mapping_entries "
-        "WHERE mapping_id = ? ORDER BY id",
-        (mapping_id,),
+        "status_checked_at, updated_at, deleted_at FROM mix_entries "
+        "WHERE mix_id = ? ORDER BY id",
+        (mix_id,),
     )
 
 
-def _box_rows(db_path, mapping_id=1) -> list[str]:
+def _box_rows(db_path, mix_id=1) -> list[str]:
     rows = query(
         db_path,
-        "SELECT device_id FROM mapping_devices WHERE mapping_id = ? ORDER BY device_id",
-        (mapping_id,),
+        "SELECT device_id FROM mix_devices WHERE mix_id = ? ORDER BY device_id",
+        (mix_id,),
     )
     return [row[0] for row in rows]
 
 
-async def _detail(services, mapping_id=1):
+async def _detail(services, mix_id=1):
     async with services.db.read() as conn:
-        return await mappings.get_detail(conn, mapping_id)
+        return await mixes.get_detail(conn, mix_id)
 
 
 def _kept(detail) -> list[EntryDraft]:
@@ -104,7 +103,7 @@ def _kept(detail) -> list[EntryDraft]:
     ]
 
 
-def _draft(detail, **overrides) -> MappingDraft:
+def _draft(detail, **overrides) -> MixDraft:
     base = {
         "expected_updated_at": detail.updated_at,
         "name": detail.name,
@@ -117,17 +116,17 @@ def _draft(detail, **overrides) -> MappingDraft:
     for key in ("device_ids", "entries"):
         if key in overrides:
             overrides[key] = tuple(overrides[key])
-    return MappingDraft(**{**base, **overrides})
+    return MixDraft(**{**base, **overrides})
 
 
-async def _save(services, draft, mapping_id=1) -> bool:
+async def _save(services, draft, mix_id=1) -> bool:
     async with services.db.write() as conn:
-        return await mappings.save(conn, mapping_id, draft, ADMIN, NOW)
+        return await mixes.save(conn, mix_id, draft, ADMIN, NOW)
 
 
-async def _save_with(services, mapping_id=1, **overrides) -> bool:
+async def _save_with(services, mix_id=1, **overrides) -> bool:
     return await _save(
-        services, _draft(await _detail(services, mapping_id), **overrides), mapping_id
+        services, _draft(await _detail(services, mix_id), **overrides), mix_id
     )
 
 
@@ -135,7 +134,7 @@ def _new(item, source_id=LIVE, kind="item", title=None) -> EntryDraft:
     return EntryDraft(item=item, kind=kind, title=title, source_id=source_id)
 
 
-# No-op and the mapping itself
+# No-op and the mix itself
 
 
 async def test_round_trip_is_a_no_op(services, db_path):
@@ -143,18 +142,18 @@ async def test_round_trip_is_a_no_op(services, db_path):
 
     assert await _save_with(services) is False
 
-    assert _mapping_row(db_path) == ("zelda", "random", "one", 0, T, None)
+    assert _mix_row(db_path) == ("zelda", "random", "one", 0, T, None)
     assert _entry_rows(db_path) == entries_before
     assert _box_rows(db_path) == ["box-a", "box-b"]
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
 
-async def test_name_change_bumps_the_mapping_only(services, db_path):
+async def test_name_change_bumps_the_mix_only(services, db_path):
     entries_before = _entry_rows(db_path)
 
     assert await _save_with(services, name="Zelda Songs") is True
 
-    assert _mapping_row(db_path) == ("Zelda Songs", "random", "one", 0, NOW, ADMIN)
+    assert _mix_row(db_path) == ("Zelda Songs", "random", "one", 0, NOW, ADMIN)
     assert _entry_rows(db_path) == entries_before
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
@@ -164,7 +163,7 @@ async def test_name_change_bumps_the_mapping_only(services, db_path):
 )
 async def test_play_settings_drop_all_progress(services, db_path, change):
     assert await _save_with(services, **change) is True
-    row = _mapping_row(db_path)
+    row = _mix_row(db_path)
     assert (row[1], row[2]) == (
         change.get("play_order", "random"),
         change.get("play_type", "one"),
@@ -176,22 +175,22 @@ async def test_stale(services, db_path):
     detail = await _detail(services)
     draft = _draft(detail, name="New", expected_updated_at=NOW)
 
-    with pytest.raises(mappings.Stale):
+    with pytest.raises(mixes.Stale):
         await _save(services, draft)
 
-    assert _mapping_row(db_path)[0] == "zelda"
+    assert _mix_row(db_path)[0] == "zelda"
 
 
-async def test_missing_mapping(services, db_path):
+async def test_missing_mix(services, db_path):
     draft = _draft(await _detail(services))
-    with pytest.raises(mappings.MappingMissing):
-        await _save(services, draft, mapping_id=99)
+    with pytest.raises(mixes.MixMissing):
+        await _save(services, draft, mix_id=99)
 
 
 async def test_missing_is_checked_before_stale(services, db_path):
     draft = _draft(await _detail(services), expected_updated_at=NOW)
-    with pytest.raises(mappings.MappingMissing):
-        await _save(services, draft, mapping_id=99)
+    with pytest.raises(mixes.MixMissing):
+        await _save(services, draft, mix_id=99)
 
 
 # Entries
@@ -207,7 +206,7 @@ async def test_title_change_keeps_status_and_progress(services, db_path):
     row = _entry_rows(db_path)[1]
     assert row == (10, LIVE, "a", "item", "Song A", 0, "ok", CHECKED, NOW, None)
     assert _entry_rows(db_path)[2][-2] == T
-    assert _mapping_row(db_path)[4:] == (NOW, ADMIN)
+    assert _mix_row(db_path)[4:] == (NOW, ADMIN)
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
 
@@ -239,7 +238,7 @@ async def test_item_or_kind_change_resets_status(services, db_path, change):
 
 
 async def test_reorder_rewrites_positions(services, db_path):
-    run_sql(db_path, "UPDATE mapping_entries SET position = position * 10")
+    run_sql(db_path, "UPDATE mix_entries SET position = position * 10")
     detail = await _detail(services)
     a, b, c = _kept(detail)
 
@@ -256,7 +255,7 @@ async def test_reorder_rewrites_positions(services, db_path):
 
 
 async def test_position_rewrite_alone_keeps_progress(services, db_path):
-    run_sql(db_path, "UPDATE mapping_entries SET position = position * 10")
+    run_sql(db_path, "UPDATE mix_entries SET position = position * 10")
 
     assert await _save_with(services) is True
 
@@ -272,22 +271,20 @@ async def test_dropped_entries_are_soft_deleted(services, db_path):
 
     assert query(
         db_path,
-        "SELECT deleted_at, deleted_by FROM mapping_entries WHERE id = 11",
+        "SELECT deleted_at, deleted_by FROM mix_entries WHERE id = 11",
     ) == [(NOW, ADMIN)]
     assert query(
         db_path,
-        "SELECT id, position FROM mapping_entries WHERE deleted_at IS NULL ORDER BY id",
+        "SELECT id, position FROM mix_entries WHERE deleted_at IS NULL ORDER BY id",
     ) == [(10, 0), (12, 1)]
-    assert query(db_path, "SELECT deleted_at FROM mapping_entries WHERE id = 9") == [
-        (T,)
-    ]
+    assert query(db_path, "SELECT deleted_at FROM mix_entries WHERE id = 9") == [(T,)]
     assert _progress_boxes(db_path) == []
 
 
 async def test_empty_list_drops_every_entry(services, db_path):
     assert await _save_with(services, entries=[]) is True
     assert query(
-        db_path, "SELECT count(*) FROM mapping_entries WHERE deleted_at IS NULL"
+        db_path, "SELECT count(*) FROM mix_entries WHERE deleted_at IS NULL"
     ) == [(0,)]
 
 
@@ -301,7 +298,7 @@ async def test_new_entries_are_inserted_in_place(services, db_path):
     rows = query(
         db_path,
         "SELECT id, source_id, item, kind, title, position, status, created_at, "
-        "created_by, updated_by FROM mapping_entries WHERE item = 'd'",
+        "created_by, updated_by FROM mix_entries WHERE item = 'd'",
     )
     (row,) = rows
     assert row[1:] == (
@@ -318,7 +315,7 @@ async def test_new_entries_are_inserted_in_place(services, db_path):
     assert row[0] not in (9, 10, 11, 12)
     assert query(
         db_path,
-        "SELECT id, position FROM mapping_entries WHERE id IN (11, 12) ORDER BY id",
+        "SELECT id, position FROM mix_entries WHERE id IN (11, 12) ORDER BY id",
     ) == [(11, 2), (12, 3)]
     assert _progress_boxes(db_path) == []
 
@@ -338,7 +335,7 @@ async def test_swapping_items_between_entries(services, db_path):
     assert await _save_with(services, entries=swapped) is True
 
     assert query(
-        db_path, "SELECT id, item FROM mapping_entries WHERE id IN (10, 11) ORDER BY id"
+        db_path, "SELECT id, item FROM mix_entries WHERE id IN (10, 11) ORDER BY id"
     ) == [(10, "b"), (11, "a")]
 
 
@@ -350,7 +347,7 @@ async def test_item_chain_between_entries(services, db_path):
     assert await _save_with(services, entries=chain) is True
 
     assert query(
-        db_path, "SELECT id, item FROM mapping_entries WHERE id IN (10, 11) ORDER BY id"
+        db_path, "SELECT id, item FROM mix_entries WHERE id IN (10, 11) ORDER BY id"
     ) == [(10, "b"), (11, "z")]
 
 
@@ -362,7 +359,7 @@ async def test_removed_item_can_be_added_back_in_one_save(services, db_path):
 
     rows = query(
         db_path,
-        "SELECT id, deleted_at FROM mapping_entries WHERE item = 'a' ORDER BY id",
+        "SELECT id, deleted_at FROM mix_entries WHERE item = 'a' ORDER BY id",
     )
     assert rows[0] == (10, NOW)
     assert rows[1][0] not in (9, 10, 11, 12)
@@ -378,7 +375,7 @@ async def test_item_freed_by_an_edit_can_be_added(services, db_path):
 
     assert query(
         db_path,
-        "SELECT item FROM mapping_entries WHERE deleted_at IS NULL ORDER BY position",
+        "SELECT item FROM mix_entries WHERE deleted_at IS NULL ORDER BY position",
     ) == [("a",), ("a2",), ("b",), ("c",)]
 
 
@@ -391,9 +388,9 @@ async def test_same_item_on_another_source_is_fine(services, db_path):
 # Entry problems
 
 
-async def _problem(services, entries, **overrides) -> mappings.EntryProblem:
+async def _problem(services, entries, **overrides) -> mixes.EntryProblem:
     detail = await _detail(services)
-    with pytest.raises(mappings.EntryProblem) as caught:
+    with pytest.raises(mixes.EntryProblem) as caught:
         await _save(services, _draft(detail, entries=entries, **overrides))
     return caught.value
 
@@ -404,7 +401,7 @@ def _where(problem) -> tuple:
 
 @pytest.mark.parametrize("entry_id", [9, 99, 20])
 async def test_unknown_entry_id(services, db_path, entry_id):
-    add_mapping(db_path, 2, "other")
+    add_mix(db_path, 2, "other")
     add_entry(db_path, 20, 2, LIVE, "x")
     detail = await _detail(services)
     entries = [
@@ -414,7 +411,7 @@ async def test_unknown_entry_id(services, db_path, entry_id):
 
     problem = await _problem(services, entries)
 
-    assert _where(problem) == (3, "id", "is not an entry of this mapping")
+    assert _where(problem) == (3, "id", "is not an entry of this mix")
 
 
 async def test_entry_listed_twice(services, db_path):
@@ -451,16 +448,16 @@ async def test_duplicate_pair_is_reported_on_the_later_entry(services, db_path):
     assert _where(await _problem(services, [a, _new("a"), b, c])) == (
         1,
         "item",
-        "is already in this mapping",
+        "is already in this mix",
     )
     assert _where(await _problem(services, [_new("q"), a, _new("q")])) == (
         2,
         "item",
-        "is already in this mapping",
+        "is already in this mix",
     )
     assert _where(
         await _problem(services, [a, dataclasses.replace(b, item="a"), c])
-    ) == (1, "item", "is already in this mapping")
+    ) == (1, "item", "is already in this mix")
 
 
 async def test_a_problem_writes_nothing(services, db_path):
@@ -472,7 +469,7 @@ async def test_a_problem_writes_nothing(services, db_path):
         services, [_new("new"), c, a, _new("x", source_id=GONE)], name="Changed"
     )
 
-    assert _mapping_row(db_path)[0] == "zelda"
+    assert _mix_row(db_path)[0] == "zelda"
     assert _entry_rows(db_path) == entries_before
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
@@ -480,14 +477,14 @@ async def test_a_problem_writes_nothing(services, db_path):
 async def test_stale_is_checked_before_entries(services, db_path):
     detail = await _detail(services)
     draft = _draft(detail, expected_updated_at=NOW, entries=[_new("x", source_id=GONE)])
-    with pytest.raises(mappings.Stale):
+    with pytest.raises(mixes.Stale):
         await _save(services, draft)
 
 
 async def test_entry_problems_come_before_device_problems(services, db_path):
     detail = await _detail(services)
     draft = _draft(detail, entries=[_new("x", source_id=GONE)], device_ids=["nope"])
-    with pytest.raises(mappings.EntryProblem):
+    with pytest.raises(mixes.EntryProblem):
         await _save(services, draft)
 
 
@@ -500,7 +497,7 @@ async def test_entry_problems_come_before_device_problems(services, db_path):
 async def test_device_problem(services, db_path, device_ids, index):
     draft = _draft(await _detail(services), device_ids=device_ids)
 
-    with pytest.raises(mappings.DeviceProblem) as caught:
+    with pytest.raises(mixes.DeviceProblem) as caught:
         await _save(services, draft)
 
     assert (caught.value.index, caught.value.message) == (index, "is not a box")
@@ -515,9 +512,9 @@ async def test_adding_boxes(services, db_path):
     assert _box_rows(db_path) == ["box-a", "box-b", "box-c", "box-revoked"]
     assert query(
         db_path,
-        "SELECT created_at, created_by FROM mapping_devices WHERE device_id = 'box-c'",
+        "SELECT created_at, created_by FROM mix_devices WHERE device_id = 'box-c'",
     ) == [(NOW, ADMIN)]
-    assert _mapping_row(db_path)[4:] == (NOW, ADMIN)
+    assert _mix_row(db_path)[4:] == (NOW, ADMIN)
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
 
@@ -539,30 +536,30 @@ async def test_emptying_the_box_list_drops_all_progress(services, db_path):
 
 
 async def test_turning_all_devices_off_drops_unlisted_progress(services, db_path):
-    add_mapping(db_path, 2, "all", devices=("box-a",))
+    add_mix(db_path, 2, "all", devices=("box-a",))
     for box in ("box-a", "box-b", "box-c"):
         _progress(db_path, 2, box)
 
-    assert await _save_with(services, mapping_id=2, all_devices=False) is True
+    assert await _save_with(services, mix_id=2, all_devices=False) is True
 
-    assert _mapping_row(db_path, 2)[3] == 0
+    assert _mix_row(db_path, 2)[3] == 0
     assert _progress_boxes(db_path, 2) == ["box-a"]
 
 
 async def test_turning_all_devices_on_keeps_progress(services, db_path):
     assert await _save_with(services, all_devices=True, device_ids=[]) is True
 
-    assert _mapping_row(db_path)[3] == 1
+    assert _mix_row(db_path)[3] == 1
     assert _box_rows(db_path) == []
     assert _progress_boxes(db_path) == ["box-a", "box-b"]
 
 
 async def test_list_edits_under_all_devices_keep_progress(services, db_path):
-    add_mapping(db_path, 2, "all", devices=("box-a",))
+    add_mix(db_path, 2, "all", devices=("box-a",))
     for box in ("box-a", "box-b"):
         _progress(db_path, 2, box)
 
-    assert await _save_with(services, mapping_id=2, device_ids=["box-b"]) is True
+    assert await _save_with(services, mix_id=2, device_ids=["box-b"]) is True
 
     assert _box_rows(db_path, 2) == ["box-b"]
     assert _progress_boxes(db_path, 2) == ["box-a", "box-b"]
@@ -571,7 +568,7 @@ async def test_list_edits_under_all_devices_keep_progress(services, db_path):
 async def test_rows_for_deleted_boxes_go_quietly(services, db_path):
     run_sql(
         db_path,
-        "INSERT INTO mapping_devices (mapping_id, device_id, created_at) "
+        "INSERT INTO mix_devices (mix_id, device_id, created_at) "
         "VALUES (1, 'box-gone', ?)",
         (T,),
     )
@@ -579,4 +576,4 @@ async def test_rows_for_deleted_boxes_go_quietly(services, db_path):
     assert await _save_with(services) is False
 
     assert _box_rows(db_path) == ["box-a", "box-b"]
-    assert _mapping_row(db_path)[4] == T
+    assert _mix_row(db_path)[4] == T

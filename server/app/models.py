@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from app.errors import ErrorCode
-from app.mappings import SLUG_MAX
+from app.mixes import SLUG_MAX
 from app.protocol import PROTOCOL_VERSION
 
 

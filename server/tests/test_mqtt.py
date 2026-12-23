@@ -48,7 +48,7 @@ from tests.conftest import (
     StubSources,
     add_device,
     add_entry,
-    add_mapping,
+    add_mix,
     add_source,
     query,
     run_sql,
@@ -90,13 +90,13 @@ async def svc(env, monkeypatch):
     db_path = env.db_path
     add_device(db_path, DEVICE)
     add_source(db_path, 1)
-    add_mapping(db_path, 1, "boop/item")
+    add_mix(db_path, 1, "boop/item")
     add_entry(db_path, 1, 1, 1, ITEM)
-    add_mapping(db_path, 2, "boop/collection")
+    add_mix(db_path, 2, "boop/collection")
     add_entry(db_path, 2, 2, 1, "col-1", kind="collection")
-    add_mapping(db_path, 3, "boop/empty")
+    add_mix(db_path, 3, "boop/empty")
     add_entry(db_path, 3, 3, 1, "col-empty", kind="collection")
-    add_mapping(db_path, 4, "boop/multi")
+    add_mix(db_path, 4, "boop/multi")
     add_entry(db_path, 4, 4, 1, "item-a", position=0)
     add_entry(db_path, 5, 4, 1, "item-b", position=1)
     try:
@@ -141,7 +141,7 @@ async def test_item_slug_plays(svc):
     claims = _claims(result.response)
     assert (claims.device, claims.source, claims.item) == (DEVICE, "1", ITEM)
     rec = result.record
-    assert (rec.outcome, rec.mapping_id, rec.entry_id, rec.source_id, rec.item) == (
+    assert (rec.outcome, rec.mix_id, rec.entry_id, rec.source_id, rec.item) == (
         "played",
         1,
         1,
@@ -185,7 +185,7 @@ async def test_random_pick_reaches_every_entry_and_is_seeded(svc):
 
 
 async def test_sequential_one_rotates_per_boop_and_wraps(svc):
-    run_sql(svc.env.db_path, "UPDATE mappings SET play_order = 'sequential'")
+    run_sql(svc.env.db_path, "UPDATE mixes SET play_order = 'sequential'")
     picks = []
     for seed in range(3):
         result = await _handle(svc, "boop/multi", seed=seed)
@@ -204,34 +204,34 @@ async def test_unknown_slug(svc):
     assert result.response.code is ErrorCode.unknown_tag
     assert result.response.boop.slug == "boop/nope"
     assert result.record.outcome == "unknown_tag"
-    assert result.record.mapping_id is None
+    assert result.record.mix_id is None
     assert result.record.uid == "04:AA:BB:CC"
 
 
 async def test_out_of_scope_is_logged_but_answered_as_unknown_tag(svc):
     db_path = svc.env.db_path
     add_device(db_path, "boop-other")
-    add_mapping(db_path, 5, "boop/kitchen", all_devices=False, devices=("boop-other",))
+    add_mix(db_path, 5, "boop/kitchen", all_devices=False, devices=("boop-other",))
     add_entry(db_path, 6, 5, 1, ITEM)
 
     result = await _handle(svc, "boop/kitchen")
     assert result.response.code is ErrorCode.unknown_tag
     assert result.record.outcome == "out_of_scope"
-    assert result.record.mapping_id == 5
+    assert result.record.mix_id == 5
 
     listed = await _handle(svc, "boop/kitchen", device="boop-other")
     assert isinstance(listed.response, Play)
 
 
-async def test_parked_mapping_resolves_nowhere(svc):
-    add_mapping(svc.env.db_path, 5, "boop/parked", all_devices=False)
+async def test_parked_mix_resolves_nowhere(svc):
+    add_mix(svc.env.db_path, 5, "boop/parked", all_devices=False)
     add_entry(svc.env.db_path, 6, 5, 1, ITEM)
     result = await _handle(svc, "boop/parked")
     assert result.record.outcome == "out_of_scope"
 
 
-async def test_empty_mapping_is_item_unavailable(svc):
-    add_mapping(svc.env.db_path, 5, "boop/new")
+async def test_empty_mix_is_item_unavailable(svc):
+    add_mix(svc.env.db_path, 5, "boop/new")
     result = await _handle(svc, "boop/new")
     assert result.response.code is ErrorCode.item_unavailable
 
@@ -254,7 +254,7 @@ async def test_unreachable_source_is_source_unavailable_and_not_marked(svc):
 
 
 async def test_missing_item_is_marked_and_next_entry_plays(svc):
-    run_sql(svc.env.db_path, "UPDATE mappings SET play_order = 'sequential'")
+    run_sql(svc.env.db_path, "UPDATE mixes SET play_order = 'sequential'")
     fake = _fake()
     fake.items.discard("item-a")
     result = await _handle(svc, "boop/multi", sources=StubSources({1: fake}))
@@ -264,12 +264,12 @@ async def test_missing_item_is_marked_and_next_entry_plays(svc):
 
 async def test_missing_entries_are_skipped_then_retried(svc):
     db_path = svc.env.db_path
-    run_sql(db_path, "UPDATE mappings SET play_order = 'sequential'")
-    run_sql(db_path, "UPDATE mapping_entries SET status = 'missing' WHERE id = 4")
+    run_sql(db_path, "UPDATE mixes SET play_order = 'sequential'")
+    run_sql(db_path, "UPDATE mix_entries SET status = 'missing' WHERE id = 4")
     skipped = await _handle(svc, "boop/multi")
     assert _claims(skipped.response).item == "item-b"
 
-    run_sql(db_path, "UPDATE mapping_entries SET status = 'missing' WHERE id = 5")
+    run_sql(db_path, "UPDATE mix_entries SET status = 'missing' WHERE id = 5")
     run_sql(db_path, "DELETE FROM playback_progress")
     recovered = await _handle(svc, "boop/multi")
     assert _claims(recovered.response).item == "item-a"
@@ -282,7 +282,7 @@ async def test_missing_entries_are_skipped_then_retried(svc):
 def _pass(db_path, play_type, play_order="sequential"):
     run_sql(
         db_path,
-        f"UPDATE mappings SET play_type = '{play_type}', play_order = '{play_order}'",
+        f"UPDATE mixes SET play_type = '{play_type}', play_order = '{play_order}'",
     )
 
 
@@ -301,7 +301,7 @@ async def _advance(svc, pos, *, slug="boop/multi", rng=None, give_up=False):
 
 def _progress(db_path):
     return query(
-        db_path, "SELECT queue, position FROM playback_progress WHERE mapping_id = 4"
+        db_path, "SELECT queue, position FROM playback_progress WHERE mix_id = 4"
     )
 
 
@@ -394,7 +394,7 @@ async def test_failing_next_item_is_skipped(svc):
     db_path = svc.env.db_path
     _pass(db_path, "all")
     add_entry(db_path, 7, 4, 1, "item-gone", position=2)
-    run_sql(db_path, "UPDATE mapping_entries SET position = 3 WHERE id = 5")
+    run_sql(db_path, "UPDATE mix_entries SET position = 3 WHERE id = 5")
     await _handle(svc, "boop/multi")
     nxt = await _advance(svc, 0)
     assert (nxt.item, nxt.pos) == ("item-b", 2)
@@ -503,15 +503,13 @@ async def test_dispatch_publishes_one_play_and_records(svc):
     assert Play.model_validate_json(payload).boop.slug == "boop/item"
 
     db_path = svc.env.db_path
-    assert query(db_path, "SELECT outcome, mapping_id, entry_id, item FROM boops") == [
+    assert query(db_path, "SELECT outcome, mix_id, entry_id, item FROM boops") == [
         ("played", 1, 1, ITEM)
     ]
     assert query(db_path, "SELECT uid, first_slug, last_slug FROM tags") == [
         ("04:AA:BB:CC", "boop/item", "boop/item")
     ]
-    assert query(db_path, "SELECT status FROM mapping_entries WHERE id = 1") == [
-        ("ok",)
-    ]
+    assert query(db_path, "SELECT status FROM mix_entries WHERE id = 1") == [("ok",)]
     last_seen, updated = query(
         db_path, "SELECT last_seen_at, updated_at FROM devices WHERE id = ?", (DEVICE,)
     )[0]
@@ -519,7 +517,7 @@ async def test_dispatch_publishes_one_play_and_records(svc):
     assert updated == "2026-11-13T09:30:00.000Z"
 
 
-async def test_dispatch_publishes_one_error_and_records_unmapped_tag(svc):
+async def test_dispatch_publishes_one_error_and_records_a_tag_without_a_mix(svc):
     client = await _dispatch(
         _service(svc), "boopbox/boop-test/boop", _boop_bytes("boop/nope")
     )
@@ -632,7 +630,7 @@ async def test_unguarded_quick_finishes_only_warn(svc, caplog):
     warnings = [r.getMessage() for r in caplog.records]
     warnings = [m for m in warnings if "would have ended" in m]
     assert len(warnings) == 2
-    assert warnings[0].startswith("mapping 4: boop-test: 3 items")
+    assert warnings[0].startswith("mix 4: boop-test: 3 items")
 
 
 async def test_slow_finishes_keep_the_pass_going(svc):

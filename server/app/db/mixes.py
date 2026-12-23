@@ -19,10 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from app.db.sorting import Sort, apply_sort
 from app.db.tables import (
     devices,
-    mapping_devices,
-    mapping_entries,
-    mappings,
     media_sources,
+    mix_devices,
+    mix_entries,
+    mixes,
     playback_progress,
 )
 
@@ -33,15 +33,15 @@ _PLACEHOLDER = "\x01"
 
 
 class SlugTaken(Exception):
-    """Another mapping has this slug."""
+    """Another mix has this slug."""
 
 
-class MappingMissing(Exception):
-    """No mapping has this id."""
+class MixMissing(Exception):
+    """No mix has this id."""
 
 
 class Stale(Exception):
-    """The mapping changed since the client read it."""
+    """The mix changed since the client read it."""
 
 
 class EntryProblem(Exception):
@@ -60,7 +60,7 @@ class DeviceProblem(Exception):
 
 
 @dataclass(frozen=True)
-class Mapping:
+class Mix:
     id: int
     slug: str
     all_devices: bool
@@ -79,7 +79,7 @@ class Entry:
 
 
 @dataclass(frozen=True)
-class MappingSummary:
+class MixSummary:
     id: int
     slug: str
     name: str
@@ -107,7 +107,7 @@ class EntryDetail:
 
 
 @dataclass(frozen=True)
-class MappingDetail(MappingSummary):
+class MixDetail(MixSummary):
     created_at: str
     device_ids: tuple[str, ...]
     entries: tuple[EntryDetail, ...]
@@ -126,7 +126,7 @@ class EntryDraft:
 
 
 @dataclass(frozen=True)
-class MappingDraft:
+class MixDraft:
     expected_updated_at: str
     name: str
     play_order: str
@@ -141,8 +141,8 @@ def _source_usable() -> ColumnElement:
     return s.deleted_at.is_(None) & (s.enabled == 1)
 
 
-async def find_by_slug(conn: AsyncConnection, slug: str) -> Mapping | None:
-    m = mappings.c
+async def find_by_slug(conn: AsyncConnection, slug: str) -> Mix | None:
+    m = mixes.c
     row = (
         await conn.execute(
             select(m.id, m.slug, m.all_devices, m.play_order, m.play_type).where(
@@ -152,27 +152,27 @@ async def find_by_slug(conn: AsyncConnection, slug: str) -> Mapping | None:
     ).first()
     if row is None:
         return None
-    return Mapping(**{**row._mapping, "all_devices": bool(row.all_devices)})
+    return Mix(**{**row._mapping, "all_devices": bool(row.all_devices)})
 
 
-async def device_listed(conn: AsyncConnection, mapping_id: int, device_id: str) -> bool:
-    d = mapping_devices.c
+async def device_listed(conn: AsyncConnection, mix_id: int, device_id: str) -> bool:
+    d = mix_devices.c
     return bool(
         await conn.scalar(
-            select(exists().where(d.mapping_id == mapping_id, d.device_id == device_id))
+            select(exists().where(d.mix_id == mix_id, d.device_id == device_id))
         )
     )
 
 
-async def live_entries(conn: AsyncConnection, mapping_id: int) -> list[Entry]:
+async def live_entries(conn: AsyncConnection, mix_id: int) -> list[Entry]:
     """Live entries in play order, each flagged with whether its source is
     live and enabled."""
-    e, s = mapping_entries.c, media_sources.c
+    e, s = mix_entries.c, media_sources.c
     usable = _source_usable().label("source_usable")
     rows = await conn.execute(
         select(e.id, e.source_id, e.item, e.kind, e.status, usable)
         .join(media_sources, s.id == e.source_id)
-        .where(e.mapping_id == mapping_id, e.deleted_at.is_(None))
+        .where(e.mix_id == mix_id, e.deleted_at.is_(None))
         .order_by(e.position, e.created_at, e.id)
     )
     return [
@@ -186,8 +186,8 @@ async def set_entry_status(
 ) -> None:
     """Telemetry: doesn't bump updated_*."""
     await conn.execute(
-        update(mapping_entries)
-        .where(mapping_entries.c.id == entry_id)
+        update(mix_entries)
+        .where(mix_entries.c.id == entry_id)
         .values(status=status, status_checked_at=now)
     )
 
@@ -195,24 +195,24 @@ async def set_entry_status(
 def _summary_select(
     *, search: str | None = None, needs_attention: bool = False
 ) -> Select:
-    m, e, s, d = mappings.c, mapping_entries.c, media_sources.c, mapping_devices.c
+    m, e, s, d = mixes.c, mix_entries.c, media_sources.c, mix_devices.c
     entries = (
         select(
-            e.mapping_id,
+            e.mix_id,
             func.count().label("total"),
             func.sum(case((e.status == "missing", 1), else_=0)).label("missing"),
             func.sum(case((not_(_source_usable()), 1), else_=0)).label("unusable"),
         )
-        .select_from(mapping_entries.join(media_sources, s.id == e.source_id))
+        .select_from(mix_entries.join(media_sources, s.id == e.source_id))
         .where(e.deleted_at.is_(None))
-        .group_by(e.mapping_id)
+        .group_by(e.mix_id)
         .subquery()
     )
     boxes = (
-        select(d.mapping_id, func.count().label("total"))
-        .select_from(mapping_devices.join(devices, devices.c.id == d.device_id))
+        select(d.mix_id, func.count().label("total"))
+        .select_from(mix_devices.join(devices, devices.c.id == d.device_id))
         .where(devices.c.deleted_at.is_(None))
-        .group_by(d.mapping_id)
+        .group_by(d.mix_id)
         .subquery()
     )
     entry_count = func.coalesce(entries.c.total, 0)
@@ -231,8 +231,8 @@ def _summary_select(
         unusable_count.label("unusable_count"),
         m.updated_at,
     ).select_from(
-        mappings.outerjoin(entries, entries.c.mapping_id == m.id).outerjoin(
-            boxes, boxes.c.mapping_id == m.id
+        mixes.outerjoin(entries, entries.c.mix_id == m.id).outerjoin(
+            boxes, boxes.c.mix_id == m.id
         )
     )
     if search:
@@ -251,11 +251,11 @@ def _summary_fields(row) -> dict:
 
 
 def _sort_columns() -> dict[str, ColumnElement]:
-    m = mappings.c
+    m = mixes.c
     return {"name": func.lower(m.name), "slug": m.slug, "updated_at": m.updated_at}
 
 
-async def list_mappings(
+async def list_mixes(
     conn: AsyncConnection,
     *,
     sort: Sort,
@@ -263,29 +263,29 @@ async def list_mappings(
     needs_attention: bool = False,
     limit: int,
     offset: int,
-) -> list[MappingSummary]:
+) -> list[MixSummary]:
     stmt = apply_sort(
         _summary_select(search=search, needs_attention=needs_attention),
         sort,
         _sort_columns(),
-        mappings.c.id,
+        mixes.c.id,
     )
     rows = await conn.execute(stmt.limit(limit).offset(offset))
-    return [MappingSummary(**_summary_fields(row)) for row in rows]
+    return [MixSummary(**_summary_fields(row)) for row in rows]
 
 
-async def count_mappings(
+async def count_mixes(
     conn: AsyncConnection, *, search: str | None = None, needs_attention: bool = False
 ) -> int:
     filtered = _summary_select(search=search, needs_attention=needs_attention)
     return await conn.scalar(select(func.count()).select_from(filtered.subquery()))
 
 
-async def get_detail(conn: AsyncConnection, mapping_id: int) -> MappingDetail | None:
-    m, e, s, d = mappings.c, mapping_entries.c, media_sources.c, mapping_devices.c
+async def get_detail(conn: AsyncConnection, mix_id: int) -> MixDetail | None:
+    m, e, s, d = mixes.c, mix_entries.c, media_sources.c, mix_devices.c
     row = (
         await conn.execute(
-            _summary_select().add_columns(m.created_at).where(m.id == mapping_id)
+            _summary_select().add_columns(m.created_at).where(m.id == mix_id)
         )
     ).first()
     if row is None:
@@ -293,7 +293,7 @@ async def get_detail(conn: AsyncConnection, mapping_id: int) -> MappingDetail | 
     device_ids = await conn.scalars(
         select(d.device_id)
         .join(devices, devices.c.id == d.device_id)
-        .where(d.mapping_id == mapping_id, devices.c.deleted_at.is_(None))
+        .where(d.mix_id == mix_id, devices.c.deleted_at.is_(None))
         .order_by(d.device_id)
     )
     entries = await conn.execute(
@@ -309,10 +309,10 @@ async def get_detail(conn: AsyncConnection, mapping_id: int) -> MappingDetail | 
             e.status_checked_at,
         )
         .join(media_sources, s.id == e.source_id)
-        .where(e.mapping_id == mapping_id, e.deleted_at.is_(None))
+        .where(e.mix_id == mix_id, e.deleted_at.is_(None))
         .order_by(e.position, e.created_at, e.id)
     )
-    return MappingDetail(
+    return MixDetail(
         **_summary_fields(row),
         device_ids=tuple(device_ids),
         entries=tuple(
@@ -323,17 +323,17 @@ async def get_detail(conn: AsyncConnection, mapping_id: int) -> MappingDetail | 
 
 
 async def slug_taken(conn: AsyncConnection, slug: str) -> bool:
-    return bool(await conn.scalar(select(exists().where(mappings.c.slug == slug))))
+    return bool(await conn.scalar(select(exists().where(mixes.c.slug == slug))))
 
 
 async def create(
     conn: AsyncConnection, *, slug: str, name: str, actor: int, now: str
 ) -> int:
-    """The new mapping's id. It applies to every box and has no entries.
+    """The new mix's id. It applies to every box and has no entries.
     Raises `SlugTaken`."""
     try:
         return await conn.scalar(
-            insert(mappings)
+            insert(mixes)
             .values(
                 slug=slug,
                 name=name,
@@ -342,45 +342,45 @@ async def create(
                 updated_at=now,
                 updated_by=actor,
             )
-            .returning(mappings.c.id)
+            .returning(mixes.c.id)
         )
     except IntegrityError as err:
-        if "UNIQUE constraint failed: mappings.slug" in str(err.orig):
+        if "UNIQUE constraint failed: mixes.slug" in str(err.orig):
             raise SlugTaken() from err
         raise
 
 
 async def save(
-    conn: AsyncConnection, mapping_id: int, draft: MappingDraft, actor: int, now: str
+    conn: AsyncConnection, mix_id: int, draft: MixDraft, actor: int, now: str
 ) -> bool:
     """Applies the draft as a diff inside the caller's write transaction.
     Every check runs before the first write. Returns whether anything
-    changed; only then are the mapping's `updated_*` bumped."""
-    m, e = mappings.c, mapping_entries.c
+    changed; only then are the mix's `updated_*` bumped."""
+    m, e = mixes.c, mix_entries.c
     current = (
         await conn.execute(
             select(
                 m.name, m.play_order, m.play_type, m.all_devices, m.updated_at
-            ).where(m.id == mapping_id)
+            ).where(m.id == mix_id)
         )
     ).first()
     if current is None:
-        raise MappingMissing()
+        raise MixMissing()
     if current.updated_at != draft.expected_updated_at:
         raise Stale()
     live = {
         row.id: row
         for row in await conn.execute(
             select(e.id, e.source_id, e.item, e.kind, e.title, e.position)
-            .where(e.mapping_id == mapping_id, e.deleted_at.is_(None))
+            .where(e.mix_id == mix_id, e.deleted_at.is_(None))
             .order_by(e.position, e.created_at, e.id)
         )
     }
     planned = await _plan_entries(conn, live, draft.entries)
     wanted = await _check_devices(conn, draft.device_ids)
 
-    entries_changed = await _write_entries(conn, mapping_id, live, planned, actor, now)
-    devices_changed = await _write_devices(conn, mapping_id, wanted, actor, now)
+    entries_changed = await _write_entries(conn, mix_id, live, planned, actor, now)
+    devices_changed = await _write_devices(conn, mix_id, wanted, actor, now)
 
     play = (draft.play_order, draft.play_type)
     settings_changed = (draft.name, *play, draft.all_devices) != (
@@ -397,7 +397,7 @@ async def save(
     )
     await _drop_progress(
         conn,
-        mapping_id,
+        mix_id,
         everything=queue_changed,
         keep=None if draft.all_devices else wanted,
     )
@@ -405,8 +405,8 @@ async def save(
     changed = entries_changed or devices_changed or settings_changed
     if changed:
         await conn.execute(
-            update(mappings)
-            .where(m.id == mapping_id)
+            update(mixes)
+            .where(m.id == mix_id)
             .values(
                 name=draft.name,
                 play_order=draft.play_order,
@@ -439,7 +439,7 @@ async def _plan_entries(
         if d.id is not None:
             row = live.get(d.id)
             if row is None:
-                raise EntryProblem(index, "id", "is not an entry of this mapping")
+                raise EntryProblem(index, "id", "is not an entry of this mix")
             if d.id in seen_ids:
                 raise EntryProblem(index, "id", "is listed twice")
             seen_ids.add(d.id)
@@ -453,7 +453,7 @@ async def _plan_entries(
                 raise EntryProblem(index, "source_id", "is not a source")
             source_id = d.source_id
         if (source_id, d.item) in seen_pairs:
-            raise EntryProblem(index, "item", "is already in this mapping")
+            raise EntryProblem(index, "item", "is already in this mix")
         seen_pairs.add((source_id, d.item))
         planned.append((d, source_id))
     return planned
@@ -478,7 +478,7 @@ async def _check_devices(conn: AsyncConnection, device_ids: tuple[str, ...]) -> 
 
 async def _write_entries(
     conn: AsyncConnection,
-    mapping_id: int,
+    mix_id: int,
     live: dict,
     planned: list[tuple[EntryDraft, int]],
     actor: int,
@@ -486,7 +486,7 @@ async def _write_entries(
 ) -> bool:
     """Frees every (source, item) pair that's going away before anything
     takes it, so the partial unique index never sees two live rows."""
-    t, e = mapping_entries, mapping_entries.c
+    t, e = mix_entries, mix_entries.c
     kept = {d.id for d, _ in planned if d.id is not None}
     dropped = [entry_id for entry_id in live if entry_id not in kept]
     if dropped:
@@ -523,7 +523,7 @@ async def _write_entries(
 
     added = [
         {
-            "mapping_id": mapping_id,
+            "mix_id": mix_id,
             "source_id": source_id,
             "item": d.item,
             "kind": d.kind,
@@ -543,31 +543,29 @@ async def _write_entries(
 
 
 async def _write_devices(
-    conn: AsyncConnection, mapping_id: int, wanted: set, actor: int, now: str
+    conn: AsyncConnection, mix_id: int, wanted: set, actor: int, now: str
 ) -> bool:
     """Rows for deleted boxes are removed too, but only live boxes count as a
     change, since only they show in the detail."""
-    d = mapping_devices.c
+    d = mix_devices.c
     rows = await conn.execute(
         select(d.device_id, devices.c.deleted_at.is_(None).label("live"))
         .join(devices, devices.c.id == d.device_id)
-        .where(d.mapping_id == mapping_id)
+        .where(d.mix_id == mix_id)
     )
     current = {row.device_id: bool(row.live) for row in rows}
     removed = [device_id for device_id in current if device_id not in wanted]
     added = sorted(device_id for device_id in wanted if device_id not in current)
     if removed:
         await conn.execute(
-            delete(mapping_devices).where(
-                d.mapping_id == mapping_id, d.device_id.in_(removed)
-            )
+            delete(mix_devices).where(d.mix_id == mix_id, d.device_id.in_(removed))
         )
     if added:
         await conn.execute(
-            insert(mapping_devices),
+            insert(mix_devices),
             [
                 {
-                    "mapping_id": mapping_id,
+                    "mix_id": mix_id,
                     "device_id": device_id,
                     "created_at": now,
                     "created_by": actor,
@@ -579,21 +577,21 @@ async def _write_devices(
 
 
 async def _drop_progress(
-    conn: AsyncConnection, mapping_id: int, *, everything: bool, keep: set | None
+    conn: AsyncConnection, mix_id: int, *, everything: bool, keep: set | None
 ) -> None:
     """`keep` is the boxes still allowed to play the slug, or None for all."""
     p = playback_progress.c
-    stmt = delete(playback_progress).where(p.mapping_id == mapping_id)
+    stmt = delete(playback_progress).where(p.mix_id == mix_id)
     if everything:
         await conn.execute(stmt)
     elif keep is not None:
         await conn.execute(stmt.where(p.device_id.not_in(keep)))
 
 
-async def hard_delete(conn: AsyncConnection, mapping_id: int) -> bool:
+async def hard_delete(conn: AsyncConnection, mix_id: int) -> bool:
     """The cascades take entries, boxes and progress. Boops keep their slug
-    and lose the mapping and entry ids."""
-    result = await conn.execute(delete(mappings).where(mappings.c.id == mapping_id))
+    and lose the mix and entry ids."""
+    result = await conn.execute(delete(mixes).where(mixes.c.id == mix_id))
     return result.rowcount > 0
 
 
@@ -608,19 +606,19 @@ class CheckResult:
 
 
 async def record_checks(
-    conn: AsyncConnection, mapping_id: int, results: list[CheckResult], now: str
+    conn: AsyncConnection, mix_id: int, results: list[CheckResult], now: str
 ) -> None:
     """Telemetry: doesn't bump updated_*."""
-    e = mapping_entries.c
+    e = mix_entries.c
     for result in results:
         values = {"status": result.status, "status_checked_at": now}
         if result.title is not None:
             values["title"] = result.title
         await conn.execute(
-            update(mapping_entries)
+            update(mix_entries)
             .where(
                 e.id == result.entry_id,
-                e.mapping_id == mapping_id,
+                e.mix_id == mix_id,
                 e.item == result.item,
                 e.deleted_at.is_(None),
             )

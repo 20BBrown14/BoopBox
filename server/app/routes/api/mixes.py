@@ -1,4 +1,4 @@
-"""Mapping routes. Everything needs `mappings.edit`; there is no read-only
+"""Mix routes. Everything needs `mixes.edit`; there is no read-only
 view. Writing a tag also needs `device.control` on the box."""
 
 import asyncio
@@ -10,13 +10,13 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from app.auth import require_permission
-from app.db import devices, mappings
-from app.db.mappings import CheckResult, EntryDetail, EntryDraft, MappingDraft
+from app.db import devices, mixes
+from app.db.mixes import CheckResult, EntryDetail, EntryDraft, MixDraft
 from app.db.sorting import Sort
 from app.db.timestamps import timestamp
 from app.db.users import AuthUser
 from app.errors import ApiError, ErrorCode
-from app.mappings import normalize_slug, propose_slug, slug_problem, with_suffix
+from app.mixes import normalize_slug, propose_slug, slug_problem, with_suffix
 from app.mqtt import MqttNotConnected
 from app.permissions import can
 from app.routes.api.pagination import Page, PageParams, page_params
@@ -41,8 +41,8 @@ ENTRIES_MAX = 999
 # collision unlikely, so running out means something else is wrong.
 SUFFIX_ATTEMPTS = 10
 
-_require_edit = require_permission("mappings.edit")
-_sort = sort_params("MappingSort", ["id", "name", "slug", "updated_at"])
+_require_edit = require_permission("mixes.edit")
+_sort = sort_params("MixSort", ["id", "name", "slug", "updated_at"])
 
 router = APIRouter()
 
@@ -52,7 +52,7 @@ EntryKind = Literal["item", "collection"]
 EntryStatus = Literal["unknown", "ok", "missing"]
 
 
-class MappingOut(BaseModel):
+class MixOut(BaseModel):
     id: int
     slug: str
     name: str
@@ -68,7 +68,7 @@ class MappingOut(BaseModel):
     updated_at: str
 
 
-class MappingPage(Page[MappingOut]):
+class MixPage(Page[MixOut]):
     pass
 
 
@@ -85,13 +85,13 @@ class EntryOut(BaseModel):
     status_checked_at: str | None
 
 
-class MappingDetail(MappingOut):
+class MixDetail(MixOut):
     device_ids: list[str]
     entries: list[EntryOut]
     created_at: str
 
 
-class MappingCreate(BaseModel):
+class MixCreate(BaseModel):
     name: str
     # Absent or blank: the server proposes one from the name.
     slug: str | None = None
@@ -106,7 +106,7 @@ class EntrySave(BaseModel):
     title: str | None = None
 
 
-class MappingSave(BaseModel):
+class MixSave(BaseModel):
     # The updated_at the draft was based on; anything else is a conflict.
     expected_updated_at: str
     name: str
@@ -147,59 +147,59 @@ def _given_slug(raw: str | None) -> str | None:
 
 
 async def _free_slug(conn, base: str) -> str:
-    if not await mappings.slug_taken(conn, base):
+    if not await mixes.slug_taken(conn, base):
         return base
     for _ in range(SUFFIX_ATTEMPTS):
         candidate = with_suffix(base)
-        if not await mappings.slug_taken(conn, candidate):
+        if not await mixes.slug_taken(conn, candidate):
             return candidate
     raise ApiError(ErrorCode.conflict, "couldn't find a free slug", field="slug")
 
 
-async def _detail(conn, mapping_id: int) -> MappingDetail:
-    detail = await mappings.get_detail(conn, mapping_id)
+async def _detail(conn, mix_id: int) -> MixDetail:
+    detail = await mixes.get_detail(conn, mix_id)
     if detail is None:
         raise ApiError(ErrorCode.not_found)
-    return MappingDetail(**asdict(detail))
+    return MixDetail(**asdict(detail))
 
 
-@router.get("/mappings", dependencies=[Depends(_require_edit)])
-async def list_mappings(
+@router.get("/mixes", dependencies=[Depends(_require_edit)])
+async def list_mixes(
     request: Request,
     page: PageParams = Depends(page_params),  # noqa: B008
     sort: Sort = Depends(_sort),  # noqa: B008
     search: str | None = None,
     needs_attention: bool = False,
-) -> MappingPage:
-    """`needs_attention` keeps mappings with nothing to play, or with missing
+) -> MixPage:
+    """`needs_attention` keeps mixes with nothing to play, or with missing
     or unusable entries. `search` matches the name or the slug."""
     filters = {"search": _search(search), "needs_attention": needs_attention}
     async with request.app.state.db.read() as conn:
-        total = await mappings.count_mappings(conn, **filters)
-        rows = await mappings.list_mappings(
+        total = await mixes.count_mixes(conn, **filters)
+        rows = await mixes.list_mixes(
             conn, sort=sort, limit=page.limit, offset=page.offset, **filters
         )
-    return MappingPage(
-        items=[MappingOut(**asdict(row)) for row in rows],
+    return MixPage(
+        items=[MixOut(**asdict(row)) for row in rows],
         total=total,
         limit=page.limit,
         offset=page.offset,
     )
 
 
-@router.get("/mappings/{mapping_id}", dependencies=[Depends(_require_edit)])
-async def get_mapping(request: Request, mapping_id: int) -> MappingDetail:
+@router.get("/mixes/{mix_id}", dependencies=[Depends(_require_edit)])
+async def get_mix(request: Request, mix_id: int) -> MixDetail:
     async with request.app.state.db.read() as conn:
-        return await _detail(conn, mapping_id)
+        return await _detail(conn, mix_id)
 
 
-@router.post("/mappings", status_code=201)
-async def create_mapping(
+@router.post("/mixes", status_code=201)
+async def create_mix(
     request: Request,
-    body: MappingCreate,
+    body: MixCreate,
     actor: AuthUser = Depends(_require_edit),  # noqa: B008
-) -> MappingDetail:
-    """A new mapping applies to every box and has no entries. A given slug
+) -> MixDetail:
+    """A new mix applies to every box and has no entries. A given slug
     that's taken is a conflict; a proposed one gets a random suffix instead."""
     name = _name(body.name)
     given = _given_slug(body.slug)
@@ -210,12 +210,12 @@ async def create_mapping(
             given if given is not None else await _free_slug(conn, propose_slug(name))
         )
         try:
-            mapping_id = await mappings.create(
+            mix_id = await mixes.create(
                 conn, slug=slug, name=name, actor=actor.id, now=timestamp()
             )
-        except mappings.SlugTaken:
+        except mixes.SlugTaken:
             raise ApiError(ErrorCode.conflict, "is taken", field="slug") from None
-        return await _detail(conn, mapping_id)
+        return await _detail(conn, mix_id)
 
 
 def _entry_draft(index: int, entry: EntrySave) -> EntryDraft:
@@ -240,16 +240,16 @@ def _entry_draft(index: int, entry: EntrySave) -> EntryDraft:
     )
 
 
-@router.put("/mappings/{mapping_id}")
-async def save_mapping(
+@router.put("/mixes/{mix_id}")
+async def save_mix(
     request: Request,
-    mapping_id: int,
-    body: MappingSave,
+    mix_id: int,
+    body: MixSave,
     actor: AuthUser = Depends(_require_edit),  # noqa: B008
-) -> MappingDetail:
-    """Replaces the whole mapping. A body equal to the current state changes
+) -> MixDetail:
+    """Replaces the whole mix. A body equal to the current state changes
     nothing, `updated_at` included."""
-    draft = MappingDraft(
+    draft = MixDraft(
         expected_updated_at=body.expected_updated_at,
         name=_name(body.name),
         play_order=body.play_order,
@@ -260,35 +260,35 @@ async def save_mapping(
     )
     async with request.app.state.db.write() as conn:
         try:
-            await mappings.save(conn, mapping_id, draft, actor.id, timestamp())
-        except mappings.MappingMissing:
+            await mixes.save(conn, mix_id, draft, actor.id, timestamp())
+        except mixes.MixMissing:
             raise ApiError(ErrorCode.not_found) from None
-        except mappings.Stale:
+        except mixes.Stale:
             raise ApiError(
-                ErrorCode.conflict, "the mapping changed since it was loaded"
+                ErrorCode.conflict, "the mix changed since it was loaded"
             ) from None
-        except mappings.EntryProblem as problem:
+        except mixes.EntryProblem as problem:
             raise ApiError(
                 ErrorCode.invalid_request,
                 problem.message,
                 field=f"entries.{problem.index}.{problem.field}",
             ) from None
-        except mappings.DeviceProblem as problem:
+        except mixes.DeviceProblem as problem:
             raise ApiError(
                 ErrorCode.invalid_request,
                 problem.message,
                 field=f"device_ids.{problem.index}",
             ) from None
-        return await _detail(conn, mapping_id)
+        return await _detail(conn, mix_id)
 
 
 @router.delete(
-    "/mappings/{mapping_id}", status_code=204, dependencies=[Depends(_require_edit)]
+    "/mixes/{mix_id}", status_code=204, dependencies=[Depends(_require_edit)]
 )
-async def delete_mapping(request: Request, mapping_id: int) -> Response:
+async def delete_mix(request: Request, mix_id: int) -> Response:
     """A hard delete: the slug stops resolving at once and is free again."""
     async with request.app.state.db.write() as conn:
-        if not await mappings.hard_delete(conn, mapping_id):
+        if not await mixes.hard_delete(conn, mix_id):
             raise ApiError(ErrorCode.not_found)
     return Response(status_code=204)
 
@@ -321,12 +321,12 @@ async def _check_source(
     return results
 
 
-@router.post("/mappings/{mapping_id}/check", dependencies=[Depends(_require_edit)])
-async def check_mapping(request: Request, mapping_id: int) -> MappingDetail:
+@router.post("/mixes/{mix_id}/check", dependencies=[Depends(_require_edit)])
+async def check_mix(request: Request, mix_id: int) -> MixDetail:
     """Looks every live entry up on its source. Sources are called outside
     any transaction, so a slow one doesn't hold the database."""
     async with request.app.state.db.read() as conn:
-        detail = await mappings.get_detail(conn, mapping_id)
+        detail = await mixes.get_detail(conn, mix_id)
     if detail is None:
         raise ApiError(ErrorCode.not_found)
     by_source: dict[int, list[EntryDetail]] = {}
@@ -338,23 +338,23 @@ async def check_mapping(request: Request, mapping_id: int) -> MappingDetail:
         *(_check_source(registry, sid, entries) for sid, entries in by_source.items())
     )
     async with request.app.state.db.write() as conn:
-        await mappings.record_checks(
-            conn, mapping_id, [r for group in groups for r in group], timestamp()
+        await mixes.record_checks(
+            conn, mix_id, [r for group in groups for r in group], timestamp()
         )
-        return await _detail(conn, mapping_id)
+        return await _detail(conn, mix_id)
 
 
-@router.post("/mappings/{mapping_id}/write-tag", status_code=202)
+@router.post("/mixes/{mix_id}/write-tag", status_code=202)
 async def write_tag(
     request: Request,
-    mapping_id: int,
+    mix_id: int,
     body: WriteTagIn,
     actor: AuthUser = Depends(_require_edit),  # noqa: B008
 ) -> Response:
     """Sends the box `write_tag` with the slug. 202 means only that it was
     sent; the box doesn't report back."""
     async with request.app.state.db.read() as conn:
-        detail = await mappings.get_detail(conn, mapping_id)
+        detail = await mixes.get_detail(conn, mix_id)
         if detail is None:
             raise ApiError(ErrorCode.not_found)
         # Before the existence check, so it doesn't reveal which ids exist.
@@ -371,7 +371,5 @@ async def write_tag(
         await request.app.state.mqtt.send_write_tag(device.id, detail.slug)
     except MqttNotConnected:
         raise ApiError(ErrorCode.mqtt_unavailable) from None
-    log.info(
-        "user %s sent write_tag for mapping %s to %s", actor.id, mapping_id, device.id
-    )
+    log.info("user %s sent write_tag for mix %s to %s", actor.id, mix_id, device.id)
     return Response(status_code=202)

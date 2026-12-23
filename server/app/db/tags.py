@@ -1,4 +1,4 @@
-"""Tags boxes have read, with the mapping each one's last slug finds."""
+"""Tags boxes have read, with the mix each one's last slug finds."""
 
 from dataclasses import dataclass
 
@@ -6,7 +6,7 @@ from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.db.sorting import Sort, apply_sort
-from app.db.tables import mappings, tags
+from app.db.tables import mixes, tags
 
 # What str.strip() removes from ASCII text, so the match agrees with
 # normalize_slug on boops.
@@ -24,21 +24,21 @@ class TagRow:
     last_seen_device_id: str
     last_slug: str
     rewritten: bool
-    mapping_id: int | None
-    mapping_name: str | None
+    mix_id: int | None
+    mix_name: str | None
 
 
 def _joined():
-    """At most one mapping per tag, since slugs are unique."""
+    """At most one mix per tag, since slugs are unique."""
     key = func.lower(func.trim(tags.c.last_slug, _WHITESPACE))
-    return tags.outerjoin(mappings, mappings.c.slug == key)
+    return tags.outerjoin(mixes, mixes.c.slug == key)
 
 
-def _where(stmt: Select, mapped: bool | None) -> Select:
-    if mapped is None:
+def _where(stmt: Select, has_mix: bool | None) -> Select:
+    if has_mix is None:
         return stmt
-    m = mappings.c.id
-    return stmt.where(m.is_not(None) if mapped else m.is_(None))
+    m = mixes.c.id
+    return stmt.where(m.is_not(None) if has_mix else m.is_(None))
 
 
 def _rows() -> Select:
@@ -53,8 +53,8 @@ def _rows() -> Select:
         t.last_seen_device_id,
         t.last_slug,
         (t.first_slug != t.last_slug).label("rewritten"),
-        mappings.c.id.label("mapping_id"),
-        mappings.c.name.label("mapping_name"),
+        mixes.c.id.label("mix_id"),
+        mixes.c.name.label("mix_name"),
     ).select_from(_joined())
 
 
@@ -75,19 +75,19 @@ async def list_tags(
     conn: AsyncConnection,
     *,
     sort: Sort,
-    mapped: bool | None,
+    has_mix: bool | None,
     limit: int,
     offset: int,
 ) -> list[TagRow]:
-    """`mapped` keeps tags whose last slug finds a mapping (true) or doesn't
+    """`has_mix` keeps tags whose last slug finds a mix (true) or doesn't
     (false); None keeps all."""
-    stmt = apply_sort(_where(_rows(), mapped), sort, _sort_columns(), tags.c.id)
+    stmt = apply_sort(_where(_rows(), has_mix), sort, _sort_columns(), tags.c.id)
     rows = await conn.execute(stmt.limit(limit).offset(offset))
     return [_row(row) for row in rows]
 
 
-async def count_tags(conn: AsyncConnection, *, mapped: bool | None) -> int:
-    stmt = _where(select(func.count()).select_from(_joined()), mapped)
+async def count_tags(conn: AsyncConnection, *, has_mix: bool | None) -> int:
+    stmt = _where(select(func.count()).select_from(_joined()), has_mix)
     return await conn.scalar(stmt)
 
 

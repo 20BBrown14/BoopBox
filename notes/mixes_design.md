@@ -56,7 +56,8 @@ Out: see [Left out](#left-out).
   and errors. Routes move to `/mixes` and `/mixes/:id`. `/mappings` and
   `/mappings/:id` redirect there, so old links keep working.
 - **API:** `/api/mappings…` becomes `/api/mixes…`, with `mix_id` path
-  parameters and `Mix*` schema names. No aliases for the old paths: the UI is
+  parameters and `Mix*` schema names. On the tags API, `mapping` becomes `mix`
+  and the `mapped` filter becomes `has_mix`. No aliases for the old paths: the UI is
   the only client and ships with the server.
 - **Code:** `app/mappings.py`, `app/db/mappings.py`, the routes, `playback.py`,
   the MQTT handler and the tests use "mix" throughout. UI files move to
@@ -65,7 +66,7 @@ Out: see [Left out](#left-out).
   `mixes`, `mix_devices` and `mix_entries`. Every `mapping_id` column becomes
   `mix_id`, including in `playback_progress` and `boops`. Indexes are renamed
   to match.
-- **Permission:** `mappings.edit` becomes `mixes.edit`. Grants carry over.
+- **Permission:** `mappings.edit` becomes `mixes.edit`.
 - **Wire text:** the `unknown_tag` message becomes "no mix for the booped
   tag". The code is unchanged, and the box ignores the message.
 - **Log lines** that say `mapping %d` say `mix %d`.
@@ -73,8 +74,6 @@ Out: see [Left out](#left-out).
 ## Ownership and sharing
 
 - **Owner.** `owner_id` on each mix: the creator, or whoever it was handed to.
-  Existing mappings get their `created_by`, or the server owner when that's
-  null or a deleted user.
 - **Public.** `public`, off by default, set by whoever can edit the mix.
   Public means other users can see and copy it. It doesn't affect playback.
 - **Playback ignores both.** A tag plays its mix on every box in the mix's box
@@ -144,23 +143,17 @@ tag, since it needs its own tag.
 | `mixes.edit` | global | create mixes, and edit, copy and delete your own |
 | `tags.view` | global | see the tags boxes have read |
 
-- `mappings.edit` is renamed to `mixes.edit`. Everyone who held it also gets
-  `tags.view`, so nobody loses the Tags screen.
+- `mappings.edit` is renamed to `mixes.edit`.
 - Seeing mixes needs no permission.
 - Tags' "Set up" creates a mix, so it also needs `mixes.edit`.
 
 ## Schema
 
-Two migrations, so the rename ships on its own. Back up the database before
-upgrading.
+No migrations: nothing is deployed, so `tables.py` changes in place and the
+schema stays at version 2. Existing development databases are recreated.
 
-**Version 3: rename.** `ALTER TABLE … RENAME` for the three tables and the
-`mapping_id` columns, indexes dropped and recreated under the new names. The
-`mixes.edit` permission row is added, grants are moved to it, and the
-`mappings.edit` row is removed.
-
-**Version 4: ownership.** `mixes` is rebuilt, since SQLite can't add a
-`NOT NULL` foreign key column in place:
+The rename changes table, column and index names. Ownership gives `mixes` two
+columns:
 
 ```sql
 CREATE TABLE mixes (
@@ -183,8 +176,7 @@ CREATE INDEX mixes_owner ON mixes (owner_id);
 CREATE INDEX mixes_public ON mixes (public) WHERE public = 1;
 ```
 
-`owner_id` is filled as described under Ownership. The `tags.view` row is
-added and granted to every `mixes.edit` holder.
+`tags.view` is a new catalog row.
 
 ## Endpoints
 

@@ -1,5 +1,5 @@
-"""Tag routes, for setting up mappings from tags boxes have read. Both need
-`mappings.edit`. Device ids come without names; the UI names the boxes the
+"""Tag routes, for setting up mixes from tags boxes have read. Both need
+`mixes.edit`. Device ids come without names; the UI names the boxes the
 user can see."""
 
 from fastapi import APIRouter, Depends, Request
@@ -10,17 +10,17 @@ from app.db import tags
 from app.db.sorting import Sort
 from app.db.tags import TagRow
 from app.errors import ApiError, ErrorCode
-from app.mappings import normalize_slug, slug_problem
+from app.mixes import normalize_slug, slug_problem
 from app.routes.api.pagination import Page, PageParams, page_params
 from app.routes.api.sorting import sort_params
 
-_require_edit = require_permission("mappings.edit")
+_require_edit = require_permission("mixes.edit")
 _sort = sort_params("TagSort", ["id", "first_seen_at", "last_seen_at", "last_slug"])
 
 router = APIRouter()
 
 
-class TagMapping(BaseModel):
+class TagMix(BaseModel):
     id: int
     name: str
 
@@ -36,9 +36,9 @@ class TagOut(BaseModel):
     last_slug: str
     # The slug changed since the tag was first seen.
     rewritten: bool
-    # The normalized last slug could be a mapping's slug.
+    # The normalized last slug could be a mix's slug.
     slug_valid: bool
-    mapping: TagMapping | None
+    mix: TagMix | None
 
 
 class TagPage(Page[TagOut]):
@@ -46,11 +46,7 @@ class TagPage(Page[TagOut]):
 
 
 def _out(row: TagRow) -> TagOut:
-    mapping = (
-        None
-        if row.mapping_id is None
-        else TagMapping(id=row.mapping_id, name=row.mapping_name)
-    )
+    mix = None if row.mix_id is None else TagMix(id=row.mix_id, name=row.mix_name)
     return TagOut(
         id=row.id,
         uid=row.uid,
@@ -62,7 +58,7 @@ def _out(row: TagRow) -> TagOut:
         last_slug=row.last_slug,
         rewritten=row.rewritten,
         slug_valid=slug_problem(normalize_slug(row.last_slug)) is None,
-        mapping=mapping,
+        mix=mix,
     )
 
 
@@ -71,13 +67,13 @@ async def list_tags(
     request: Request,
     page: PageParams = Depends(page_params),  # noqa: B008
     sort: Sort = Depends(_sort),  # noqa: B008
-    mapped: bool | None = None,
+    has_mix: bool | None = None,
 ) -> TagPage:
-    """`mapped=false` includes tags whose slug isn't a BoopBox slug."""
+    """`has_mix=false` includes tags whose slug isn't a BoopBox slug."""
     async with request.app.state.db.read() as conn:
-        total = await tags.count_tags(conn, mapped=mapped)
+        total = await tags.count_tags(conn, has_mix=has_mix)
         rows = await tags.list_tags(
-            conn, sort=sort, mapped=mapped, limit=page.limit, offset=page.offset
+            conn, sort=sort, has_mix=has_mix, limit=page.limit, offset=page.offset
         )
     return TagPage(
         items=[_out(row) for row in rows],

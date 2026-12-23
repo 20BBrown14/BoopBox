@@ -8,7 +8,8 @@ Step 8 · Depends on: 38 · Size: M
 
 ## Changes
 
-- `npm run gen:api` for the new paths and schema names.
+- `npm run gen:api` for the new paths and schema names. The tags API's
+  `mapping` field is now `mix`, and its `mapped` filter is now `has_mix`.
 - `features/mappings/` → `features/mixes/`, with `Mix*` component, hook and
   query key names. Locale `mappings.json` → `mixes.json`.
 - Routes `/mixes` and `/mixes/:id`; `/mappings` and `/mappings/:id` redirect,

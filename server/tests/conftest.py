@@ -162,9 +162,9 @@ def add_source(
     )
 
 
-def add_mapping(
+def add_mix(
     db_path: str,
-    mapping_id: int,
+    mix_id: int,
     slug: str,
     *,
     all_devices: bool = True,
@@ -175,23 +175,22 @@ def add_mapping(
 ) -> None:
     run_sql(
         db_path,
-        "INSERT INTO mappings (id, slug, name, all_devices, play_order, created_at, "
+        "INSERT INTO mixes (id, slug, name, all_devices, play_order, created_at, "
         "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (mapping_id, slug, name or slug, int(all_devices), play_order, T, updated_at),
+        (mix_id, slug, name or slug, int(all_devices), play_order, T, updated_at),
     )
     for device_id in devices:
         run_sql(
             db_path,
-            "INSERT INTO mapping_devices (mapping_id, device_id, created_at) "
-            "VALUES (?, ?, ?)",
-            (mapping_id, device_id, T),
+            "INSERT INTO mix_devices (mix_id, device_id, created_at) VALUES (?, ?, ?)",
+            (mix_id, device_id, T),
         )
 
 
 def add_entry(
     db_path: str,
     entry_id: int,
-    mapping_id: int,
+    mix_id: int,
     source_id: int,
     item: str,
     *,
@@ -204,12 +203,12 @@ def add_entry(
 ) -> None:
     run_sql(
         db_path,
-        "INSERT INTO mapping_entries (id, mapping_id, source_id, item, kind, position, "
+        "INSERT INTO mix_entries (id, mix_id, source_id, item, kind, position, "
         "title, status, created_at, updated_at, deleted_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             entry_id,
-            mapping_id,
+            mix_id,
             source_id,
             item,
             kind,

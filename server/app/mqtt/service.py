@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 
 import aiomqtt
 
-from app.db import boops, devices, mappings
+from app.db import boops, devices, mixes
 from app.db.boops import BoopRecord
 from app.db.engine import Database
 from app.db.timestamps import timestamp
@@ -266,9 +266,9 @@ class MqttService:
             return
         if tripped and not self._pass_guard:
             logger.warning(
-                "mapping %d: %s: %d items finished within %ss of their play; the "
+                "mix %d: %s: %d items finished within %ss of their play; the "
                 "pass guard would have ended it (BOOPBOX_PASS_GUARD is off)",
-                res.mapping_id,
+                res.mix_id,
                 device_id,
                 quick,
                 _QUICK_SECONDS,
@@ -300,7 +300,7 @@ class MqttService:
         now = timestamp()
         async with self._db.write() as conn:
             for entry_id, status in entry_status.items():
-                await mappings.set_entry_status(conn, entry_id, status, now)
+                await mixes.set_entry_status(conn, entry_id, status, now)
             if record is not None:
                 await boops.record(conn, record, now)
             await devices.touch(conn, device_id, now)

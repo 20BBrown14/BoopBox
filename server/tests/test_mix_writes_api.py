@@ -1,4 +1,4 @@
-"""/api/mappings/{id}: save, delete, check and write-tag."""
+"""/api/mixes/{id}: save, delete, check and write-tag."""
 
 import dataclasses
 import random
@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from app.db import mappings
+from app.db import mixes
 from app.errors import ErrorCode
 from app.mqtt import MqttNotConnected
 from app.playback import resolve
@@ -17,7 +17,7 @@ from tests.conftest import (
     T,
     add_device,
     add_entry,
-    add_mapping,
+    add_mix,
     add_source,
     member_headers,
     owner_headers,
@@ -40,14 +40,14 @@ def owner(client):
     add_source(client.db_path, 2)
     add_device(client.db_path, "box-a")
     add_device(client.db_path, "box-b")
-    add_mapping(client.db_path, 1, "zelda", all_devices=False, devices=("box-a",))
+    add_mix(client.db_path, 1, "zelda", all_devices=False, devices=("box-a",))
     add_entry(client.db_path, 10, 1, 1, "track-1", position=0, title="One")
     add_entry(client.db_path, 11, 1, 1, "track-2", position=1)
     return owner_headers(client)
 
 
-def _get(client, headers, mapping_id=1):
-    r = client.get(f"/api/mappings/{mapping_id}", headers=headers)
+def _get(client, headers, mix_id=1):
+    r = client.get(f"/api/mixes/{mix_id}", headers=headers)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -68,8 +68,8 @@ def _body(detail, **overrides):
     return {**body, **overrides}
 
 
-def _put(client, headers, body, mapping_id=1):
-    return client.put(f"/api/mappings/{mapping_id}", json=body, headers=headers)
+def _put(client, headers, body, mix_id=1):
+    return client.put(f"/api/mixes/{mix_id}", json=body, headers=headers)
 
 
 # Permissions
@@ -78,10 +78,10 @@ def _put(client, headers, body, mapping_id=1):
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("put", "/api/mappings/1"),
-        ("delete", "/api/mappings/1"),
-        ("post", "/api/mappings/1/check"),
-        ("post", "/api/mappings/1/write-tag"),
+        ("put", "/api/mixes/1"),
+        ("delete", "/api/mixes/1"),
+        ("post", "/api/mixes/1/check"),
+        ("post", "/api/mixes/1/write-tag"),
     ],
 )
 def test_requires_login(client, method, path):
@@ -91,14 +91,14 @@ def test_requires_login(client, method, path):
 @pytest.mark.parametrize(
     ("method", "path", "body"),
     [
-        ("put", "/api/mappings/1", None),
-        ("delete", "/api/mappings/1", None),
-        ("post", "/api/mappings/1/check", None),
-        ("post", "/api/mappings/1/write-tag", {"device_id": "box-a"}),
+        ("put", "/api/mixes/1", None),
+        ("delete", "/api/mixes/1", None),
+        ("post", "/api/mixes/1/check", None),
+        ("post", "/api/mixes/1/write-tag", {"device_id": "box-a"}),
     ],
 )
 def test_sources_manage_and_device_control_are_not_enough(client, method, path, body):
-    add_mapping(client.db_path, 1, "zelda")
+    add_mix(client.db_path, 1, "zelda")
     add_device(client.db_path, "box-a")
     headers = member_headers(client, "sources.manage", "device.control")
     if method == "put":
@@ -157,7 +157,7 @@ def test_save_applies_the_draft(client, owner):
     assert saved["entries"][1]["id"] == 11
     assert query(
         client.db_path,
-        "SELECT updated_by FROM mappings WHERE id = 1",
+        "SELECT updated_by FROM mixes WHERE id = 1",
     ) == [(1,)]
 
 
@@ -167,16 +167,16 @@ def test_stale_save_is_a_conflict(client, owner):
     assert _get(client, owner)["name"] == "zelda"
 
 
-def test_save_of_unknown_mapping(client, owner):
+def test_save_of_unknown_mix(client, owner):
     body = _body(_get(client, owner))
-    _assert_error(_put(client, owner, body, mapping_id=9), 404, "not_found")
+    _assert_error(_put(client, owner, body, mix_id=9), 404, "not_found")
 
 
-def test_mappings_edit_may_save(client, owner):
-    headers = member_headers(client, "mappings.edit")
+def test_mixes_edit_may_save(client, owner):
+    headers = member_headers(client, "mixes.edit")
     r = _put(client, headers, _body(_get(client, owner), name="Member"))
     assert r.status_code == 200, r.text
-    assert query(client.db_path, "SELECT updated_by FROM mappings") == [(MEMBER_ID,)]
+    assert query(client.db_path, "SELECT updated_by FROM mixes") == [(MEMBER_ID,)]
 
 
 def _entry(**fields):
@@ -231,7 +231,7 @@ def test_item_is_kept_as_sent(client, owner):
         ({"device_ids": ["box-a", "nope"]}, "device_ids.1"),
     ],
 )
-def test_mapping_problems(client, owner, overrides, field):
+def test_mix_problems(client, owner, overrides, field):
     body = _body(_get(client, owner), **overrides)
     _assert_error(_put(client, owner, body), 422, "invalid_request", field)
 
@@ -250,51 +250,51 @@ def test_expected_updated_at_is_required(client, owner):
 def test_delete(client, owner):
     run_sql(
         client.db_path,
-        "INSERT INTO playback_progress (mapping_id, device_id, queue, position, "
+        "INSERT INTO playback_progress (mix_id, device_id, queue, position, "
         "created_at, last_played_at) VALUES (1, 'box-a', '[]', 0, ?, ?)",
         (T, T),
     )
     run_sql(
         client.db_path,
-        "INSERT INTO boops (id, received_at, device_id, slug, outcome, mapping_id, "
+        "INSERT INTO boops (id, received_at, device_id, slug, outcome, mix_id, "
         "entry_id, source_id, item) VALUES (1, ?, 'box-a', 'zelda', 'played', 1, 10, "
         "1, 'track-1')",
         (T,),
     )
 
-    r = client.delete("/api/mappings/1", headers=owner)
+    r = client.delete("/api/mixes/1", headers=owner)
 
     assert r.status_code == 204, r.text
     assert r.content == b""
     for table in (
-        "mappings",
-        "mapping_entries",
-        "mapping_devices",
+        "mixes",
+        "mix_entries",
+        "mix_devices",
         "playback_progress",
     ):
         assert query(client.db_path, f"SELECT count(*) FROM {table}") == [(0,)]
-    assert query(
-        client.db_path, "SELECT mapping_id, entry_id, slug, item FROM boops"
-    ) == [(None, None, "zelda", "track-1")]
-    _assert_error(client.get("/api/mappings/1", headers=owner), 404, "not_found")
+    assert query(client.db_path, "SELECT mix_id, entry_id, slug, item FROM boops") == [
+        (None, None, "zelda", "track-1")
+    ]
+    _assert_error(client.get("/api/mixes/1", headers=owner), 404, "not_found")
 
 
 def test_deleted_slug_is_free_again(client, owner):
-    client.delete("/api/mappings/1", headers=owner)
+    client.delete("/api/mixes/1", headers=owner)
     r = client.post(
-        "/api/mappings", json={"name": "Again", "slug": "zelda"}, headers=owner
+        "/api/mixes", json={"name": "Again", "slug": "zelda"}, headers=owner
     )
     assert r.status_code == 201, r.text
 
 
-def test_delete_unknown_mapping(client, owner):
-    _assert_error(client.delete("/api/mappings/9", headers=owner), 404, "not_found")
+def test_delete_unknown_mix(client, owner):
+    _assert_error(client.delete("/api/mixes/9", headers=owner), 404, "not_found")
 
 
 async def test_deleted_slug_resolves_as_unknown_tag(services, env):
     add_source(env.db_path, 1)
     add_device(env.db_path, "box-a")
-    add_mapping(env.db_path, 1, "zelda")
+    add_mix(env.db_path, 1, "zelda")
     add_entry(env.db_path, 10, 1, 1, "fake-item")
     rng = random.Random(0)
     found = await resolve(
@@ -303,7 +303,7 @@ async def test_deleted_slug_resolves_as_unknown_tag(services, env):
     assert found.outcome != "unknown_tag"
 
     async with services.db.write() as conn:
-        assert await mappings.hard_delete(conn, 1) is True
+        assert await mixes.hard_delete(conn, 1) is True
 
     gone = await resolve(
         services.db, services.sources, "box-a", "zelda", rng=rng, idle_days=3
@@ -327,7 +327,7 @@ def checked(client):
     add_source(client.db_path, 2, type="down")
     add_source(client.db_path, 3, enabled=False)
     add_source(client.db_path, 4, deleted=True)
-    add_mapping(client.db_path, 1, "zelda")
+    add_mix(client.db_path, 1, "zelda")
     rows = [
         (10, 1, "track-1", "Old title", "unknown"),
         (11, 1, "gone", "Gone", "ok"),
@@ -347,23 +347,21 @@ def checked(client):
             title=title,
             status=status,
         )
-    run_sql(
-        client.db_path, "UPDATE mapping_entries SET status_checked_at = ?", (CHECKED,)
-    )
+    run_sql(client.db_path, "UPDATE mix_entries SET status_checked_at = ?", (CHECKED,))
     return owner_headers(client)
 
 
 def _entry_state(client):
     rows = query(
         client.db_path,
-        "SELECT id, title, status, status_checked_at, updated_at FROM mapping_entries "
+        "SELECT id, title, status, status_checked_at, updated_at FROM mix_entries "
         "ORDER BY id",
     )
     return {row[0]: row[1:] for row in rows}
 
 
 def test_check_marks_entries(client, checked):
-    r = client.post("/api/mappings/1/check", headers=checked)
+    r = client.post("/api/mixes/1/check", headers=checked)
 
     assert r.status_code == 200, r.text
     state = _entry_state(client)
@@ -377,7 +375,7 @@ def test_check_marks_entries(client, checked):
         14: ("Disabled", "ok", CHECKED, T),
         15: ("Deleted", "missing", CHECKED, T),
     }
-    assert query(client.db_path, "SELECT updated_at FROM mappings") == [(T,)]
+    assert query(client.db_path, "SELECT updated_at FROM mixes") == [(T,)]
     body = r.json()
     assert [(e["id"], e["status"]) for e in body["entries"]] == [
         (10, "ok"),
@@ -399,11 +397,11 @@ def test_check_cleans_source_titles(client):
     }
     _register("odd", FakeSource(tree=FakeTree(nodes=nodes, roots=())))
     add_source(client.db_path, 1, type="odd")
-    add_mapping(client.db_path, 1, "zelda")
+    add_mix(client.db_path, 1, "zelda")
     add_entry(client.db_path, 10, 1, 1, "odd", position=0)
     add_entry(client.db_path, 11, 1, 1, "blank", position=1, title="Kept")
 
-    r = client.post("/api/mappings/1/check", headers=owner_headers(client))
+    r = client.post("/api/mixes/1/check", headers=owner_headers(client))
 
     assert r.status_code == 200, r.text
     titles = [e["title"] for e in r.json()["entries"]]
@@ -423,9 +421,7 @@ class _EditingSource(FakeSource):
         conn = sqlite3.connect(self.db_path, timeout=0)
         try:
             with conn:
-                conn.execute(
-                    "UPDATE mapping_entries SET item = 'track-5' WHERE id = 11"
-                )
+                conn.execute("UPDATE mix_entries SET item = 'track-5' WHERE id = 11")
         finally:
             conn.close()
         return await super().lookup(items)
@@ -434,30 +430,28 @@ class _EditingSource(FakeSource):
 def test_check_calls_sources_outside_transactions(client):
     _register("editing", _EditingSource(client.db_path))
     add_source(client.db_path, 1, type="editing")
-    add_mapping(client.db_path, 1, "zelda")
+    add_mix(client.db_path, 1, "zelda")
     add_entry(client.db_path, 10, 1, 1, "track-1", position=0)
     add_entry(client.db_path, 11, 1, 1, "gone", position=1, status="ok")
 
-    r = client.post("/api/mappings/1/check", headers=owner_headers(client))
+    r = client.post("/api/mixes/1/check", headers=owner_headers(client))
 
     assert r.status_code == 200, r.text
     statuses = {e["id"]: (e["item"], e["status"]) for e in r.json()["entries"]}
     assert statuses == {10: ("track-1", "ok"), 11: ("track-5", "ok")}
     assert query(
-        client.db_path, "SELECT status_checked_at FROM mapping_entries WHERE id = 11"
+        client.db_path, "SELECT status_checked_at FROM mix_entries WHERE id = 11"
     ) == [(None,)]
 
 
-def test_check_unknown_mapping(client):
+def test_check_unknown_mix(client):
     headers = owner_headers(client)
-    _assert_error(
-        client.post("/api/mappings/9/check", headers=headers), 404, "not_found"
-    )
+    _assert_error(client.post("/api/mixes/9/check", headers=headers), 404, "not_found")
 
 
-def test_check_of_an_empty_mapping(client):
-    add_mapping(client.db_path, 1, "empty")
-    r = client.post("/api/mappings/1/check", headers=owner_headers(client))
+def test_check_of_an_empty_mix(client):
+    add_mix(client.db_path, 1, "empty")
+    r = client.post("/api/mixes/1/check", headers=owner_headers(client))
     assert r.status_code == 200, r.text
     assert r.json()["entries"] == []
 
@@ -480,7 +474,7 @@ class _StubMqtt:
 def mqtt(client):
     stub = _StubMqtt()
     client.app.state.mqtt = stub
-    add_mapping(client.db_path, 1, "boop/zelda")
+    add_mix(client.db_path, 1, "boop/zelda")
     add_device(client.db_path, "box-a")
     add_device(client.db_path, "box-b")
     add_device(client.db_path, "box-revoked", revoked=True)
@@ -488,9 +482,9 @@ def mqtt(client):
     return stub
 
 
-def _write(client, headers, device_id="box-a", mapping_id=1):
+def _write(client, headers, device_id="box-a", mix_id=1):
     return client.post(
-        f"/api/mappings/{mapping_id}/write-tag",
+        f"/api/mixes/{mix_id}/write-tag",
         json={"device_id": device_id},
         headers=headers,
     )
@@ -513,13 +507,13 @@ def test_write_tag_sends_the_slug(client, mqtt):
 
 
 def test_write_tag_with_global_control(client, mqtt):
-    headers = member_headers(client, "mappings.edit", "device.control")
+    headers = member_headers(client, "mixes.edit", "device.control")
     assert _write(client, headers).status_code == 202
     assert mqtt.sent == [("box-a", "boop/zelda")]
 
 
 def test_write_tag_with_control_of_that_box(client, mqtt):
-    headers = member_headers(client, "mappings.edit")
+    headers = member_headers(client, "mixes.edit")
     _grant_device(client, "box-a")
     assert _write(client, headers).status_code == 202
     _assert_error(_write(client, headers, device_id="box-b"), 403, "forbidden")
@@ -527,14 +521,14 @@ def test_write_tag_with_control_of_that_box(client, mqtt):
 
 
 def test_write_tag_needs_control_not_view(client, mqtt):
-    headers = member_headers(client, "mappings.edit")
+    headers = member_headers(client, "mixes.edit")
     _grant_device(client, "box-a", "device.view")
     _assert_error(_write(client, headers), 403, "forbidden")
     assert mqtt.sent == []
 
 
 def test_unknown_box_is_forbidden_without_global_control(client, mqtt):
-    headers = member_headers(client, "mappings.edit")
+    headers = member_headers(client, "mixes.edit")
     _grant_device(client, "box-a")
     _assert_error(_write(client, headers, device_id="nope"), 403, "forbidden")
 
@@ -546,8 +540,8 @@ def test_write_tag_needs_a_usable_box(client, mqtt, device_id):
     assert mqtt.sent == []
 
 
-def test_write_tag_unknown_mapping(client, mqtt):
-    _assert_error(_write(client, owner_headers(client), mapping_id=9), 404, "not_found")
+def test_write_tag_unknown_mix(client, mqtt):
+    _assert_error(_write(client, owner_headers(client), mix_id=9), 404, "not_found")
 
 
 def test_write_tag_without_a_broker(client, mqtt):

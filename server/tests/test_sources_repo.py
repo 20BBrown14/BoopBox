@@ -10,7 +10,7 @@ from app.sources.urls import BaseUrlProblem, normalize_base_url
 from tests.conftest import (
     T,
     add_entry,
-    add_mapping,
+    add_mix,
     add_source,
     add_user,
     query,
@@ -257,13 +257,13 @@ async def test_set_secret_stamps_the_actor(services, db_path):
 async def test_entry_count_counts_live_entries(services, db_path):
     add_source(db_path, 1)
     add_source(db_path, 2)
-    add_mapping(db_path, 1, "boop/a")
-    add_mapping(db_path, 2, "boop/b")
+    add_mix(db_path, 1, "boop/a")
+    add_mix(db_path, 2, "boop/b")
     add_entry(db_path, 1, 1, 1, "x")
     add_entry(db_path, 2, 2, 1, "y")
     add_entry(db_path, 3, 2, 1, "z")
     add_entry(db_path, 4, 2, 2, "x")
-    run_sql(db_path, "UPDATE mapping_entries SET deleted_at = ? WHERE id = 3", (T,))
+    run_sql(db_path, "UPDATE mix_entries SET deleted_at = ? WHERE id = 3", (T,))
 
     assert (await _summary(services, 1)).entry_count == 2
     assert (await _summary(services, 2)).entry_count == 1

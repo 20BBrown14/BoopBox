@@ -81,7 +81,7 @@ From [mixes_design.md](../mixes_design.md). Same task shape as above.
 
 | Done | # | Task | Step | Depends on | Size |
 |------|---|------|------|------------|------|
-| [ ] | 38 | Rename mappings to mixes: server | 8 Mixes | — | L |
+| [x] | 38 | Rename mappings to mixes: server | 8 Mixes | — | L |
 | [ ] | 39 | Rename mappings to mixes: UI | 8 | 38 | M |
 | [ ] | 40 | Mix ownership, sharing and `tags.view`: server | 8 | 38 | L |
 | [ ] | 41 | Copying a mix: server | 8 | 40 | S |

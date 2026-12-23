@@ -15,7 +15,7 @@ from tests.conftest import (
     T,
     add_device,
     add_identity,
-    add_mapping,
+    add_mix,
     add_user,
     login,
     owner_headers,
@@ -228,10 +228,10 @@ def test_regenerating_works_on_a_revoked_device(client):
 
 def test_delete_hides_the_device_and_drops_progress(client):
     secrets = _create(client).json()
-    add_mapping(client.db_path, 1, "songs")
+    add_mix(client.db_path, 1, "songs")
     run_sql(
         client.db_path,
-        "INSERT INTO playback_progress (mapping_id, device_id, queue, "
+        "INSERT INTO playback_progress (mix_id, device_id, queue, "
         "created_at, last_played_at) VALUES (1, 'kitchen', '[]', ?, ?)",
         (T, T),
     )

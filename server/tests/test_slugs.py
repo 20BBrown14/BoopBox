@@ -1,10 +1,10 @@
-"""app/mappings.py: slug checks and proposals."""
+"""app/mixes.py: slug checks and proposals."""
 
 import re
 
 import pytest
 
-from app.mappings import (
+from app.mixes import (
     PROPOSAL_MAX,
     SLUG_MAX,
     normalize_slug,
@@ -50,9 +50,9 @@ def test_invalid_slugs(slug, problem):
         ("ﬁre", "fire"),
         ("Track 10", "track-10"),
         ("日本の歌 Mix", "mix"),
-        ("🎵🎶", "mapping"),
-        ("日本", "mapping"),
-        ("!!!", "mapping"),
+        ("🎵🎶", "mix"),
+        ("日本", "mix"),
+        ("!!!", "mix"),
     ],
 )
 def test_proposals(name, slug):

@@ -9,11 +9,10 @@ Step 8 (Mixes) · Depends on: — · Size: L
 
 ## Changes
 
-- Migration to schema version 3: rename the three tables, the `mapping_id`
-  columns in `mix_devices`, `mix_entries`, `playback_progress` and `boops`,
-  and their indexes. Move `mappings.edit` grants to `mixes.edit` and drop the
-  old permission row.
-- `app/db/tables.py`, `app/db/mappings.py` → `app/db/mixes.py`,
+- `app/db/tables.py`: rename the three tables, the `mapping_id` columns in
+  `mix_devices`, `mix_entries`, `playback_progress` and `boops`, and their
+  indexes. No migration; the schema stays at version 2.
+- `app/db/mappings.py` → `app/db/mixes.py`,
   `app/mappings.py` → `app/mixes.py`, `app/playback.py`, `app/db/progress.py`,
   `app/db/boops.py`, `app/db/tags.py`, the MQTT handler and service.
 - `app/routes/api/mappings.py` → `mixes.py`: `/api/mixes…`, `mix_id`, `Mix*`
@@ -24,11 +23,4 @@ Step 8 (Mixes) · Depends on: — · Size: L
 
 ## Tests
 
-The migration from a version 2 database with mappings, entries, boxes,
-progress, boops and `mappings.edit` grants: everything is there under the new
-names and the grants still work. The existing suite passes under the new names.
-
-## Review focus
-
-That the migration runs in the one transaction `prepare_database` opens, and
-that `PRAGMA foreign_key_check` is clean after it.
+The existing suite passes under the new names.

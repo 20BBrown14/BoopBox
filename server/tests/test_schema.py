@@ -54,7 +54,7 @@ async def db(engine, db_path):
         INSERT INTO media_sources (id, type, name, name_key, base_url,
                                    created_at, updated_at)
             VALUES (1, 'jellyfin', 'Home', 'home', 'http://jf', '{T}', '{T}');
-        INSERT INTO mappings (id, slug, name, created_at, updated_at)
+        INSERT INTO mixes (id, slug, name, created_at, updated_at)
             VALUES (1, 'boop/zelda', 'Zelda', '{T}', '{T}');
         """
     )
@@ -258,14 +258,14 @@ REJECTED = {
     ),
     "short token hash": "UPDATE devices SET device_token_hash = 'abc'",
     "uppercase slug": (
-        "INSERT INTO mappings (slug, name, created_at, updated_at) "
+        "INSERT INTO mixes (slug, name, created_at, updated_at) "
         f"VALUES ('Boop/X', 'X', '{T}', '{T}')"
     ),
     "duplicate slug": (
-        "INSERT INTO mappings (slug, name, created_at, updated_at) "
+        "INSERT INTO mixes (slug, name, created_at, updated_at) "
         f"VALUES ('boop/zelda', 'X', '{T}', '{T}')"
     ),
-    "bad play_type": "UPDATE mappings SET play_type = 'shuffle'",
+    "bad play_type": "UPDATE mixes SET play_type = 'shuffle'",
     "lowercase tag uid": (
         "INSERT INTO tags (uid, first_seen_at, first_seen_device_id, first_slug, "
         "last_seen_at, last_seen_device_id, last_slug) "
@@ -378,27 +378,27 @@ async def test_deleted_source_frees_name_and_endpoint(db):
     )
 
 
-async def test_deleting_mapping_cascades_and_keeps_boops(db):
+async def test_deleting_mix_cascades_and_keeps_boops(db):
     db.executescript(
         f"""
-        INSERT INTO mapping_entries (id, mapping_id, source_id, item, position,
+        INSERT INTO mix_entries (id, mix_id, source_id, item, position,
                                      created_at, updated_at)
             VALUES (1, 1, 1, 'item-1', 0, '{T}', '{T}');
-        INSERT INTO mapping_devices (mapping_id, device_id, created_at)
+        INSERT INTO mix_devices (mix_id, device_id, created_at)
             VALUES (1, 'boop-1', '{T}');
-        INSERT INTO playback_progress (mapping_id, device_id, queue, created_at,
+        INSERT INTO playback_progress (mix_id, device_id, queue, created_at,
                                        last_played_at)
             VALUES (1, 'boop-1', '[]', '{T}', '{T}');
-        INSERT INTO boops (id, received_at, device_id, slug, outcome, mapping_id,
+        INSERT INTO boops (id, received_at, device_id, slug, outcome, mix_id,
                            entry_id, source_id, item)
             VALUES (1, '{T}', 'boop-1', 'boop/zelda', 'played', 1, 1, 1, 'item-1');
-        DELETE FROM mappings WHERE id = 1;
+        DELETE FROM mixes WHERE id = 1;
         """
     )
-    for table in ("mapping_entries", "mapping_devices", "playback_progress"):
+    for table in ("mix_entries", "mix_devices", "playback_progress"):
         assert _scalar(db, f"SELECT count(*) FROM {table}") == 0
     assert db.execute(
-        "SELECT mapping_id, entry_id, slug, item FROM boops WHERE id = 1"
+        "SELECT mix_id, entry_id, slug, item FROM boops WHERE id = 1"
     ).fetchone() == (None, None, "boop/zelda", "item-1")
 
 
