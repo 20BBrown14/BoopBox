@@ -33,11 +33,12 @@ Left out of the admin-foundation and media milestones.
   `users.manage` can grant anything, including itself.
 - **Device settings** (per-box configuration), as a separate kind from server
   settings.
-- **Read-only access to mappings and tags.** Both need `mappings.edit` for
-  now. Planned in [mixes_design.md](mixes_design.md).
-- **Mapping ownership.** Anyone with `mappings.edit` can edit or delete every
-  mapping, including ones other people made. Planned in
-  [mixes_design.md](mixes_design.md).
+- **One tag, different mixes per box or per user.** Slugs stay global, so
+  sharing a tag means sharing its mix.
+- **Following a shared mix** so a copy picks up later changes.
+- **Sharing a mix with chosen users** instead of everyone.
+- **Mix editors besides the owner**, such as a co-owner or a family group.
+- **Mix history**: who changed what, beyond `updated_by`.
 - **Artwork from sources** in the item picker and entry list. Needs an image
   proxy so the browser never talks to the source.
 - **Artist entries.** Artists are browse-only because `members()` doesn't
@@ -49,8 +50,8 @@ Left out of the admin-foundation and media milestones.
 - **Hints behind a `?` icon.** Move each field's hint behind a `?` icon next
   to its label that shows the hint on hover. Hints are already one short
   sentence, or none.
-- **Unsaved-changes guard on in-app navigation.** The mapping editor asks
-  before closing the drawer or switching mappings, and the browser warns on
+- **Unsaved-changes guard on in-app navigation.** The mix editor asks
+  before closing the drawer or switching mixes, and the browser warns on
   reload or tab close. Leaving through the nav or Back isn't guarded, because
   `useBlocker` needs a data router and the app uses `BrowserRouter`.
 - **Notifications that don't block action buttons.** `<Notifications />` uses
@@ -59,7 +60,7 @@ Left out of the admin-foundation and media milestones.
 - **Rename devices to boxes.** The UI says "box" in most places but the Devices
   page, its strings, the `/devices` routes, the API, the code and the
   `devices.*`/`device.*` permissions say "device". Pick "box" everywhere, as
-  the mixes rename does for mappings.
+  the mixes rename did for mappings.
 - **A landing page the user can see.** After login the app goes to a default
   page that the user may not have permission for, and they land on a "no
   permission" screen. Send them to the first page they can see instead.
@@ -78,11 +79,11 @@ Left out of the admin-foundation and media milestones.
 ### Engineering
 
 - **Playwright end-to-end tests** against a real server.
-- **TanStack Router**, if the history and mapping screens make URL search
+- **TanStack Router**, if the history and mix screens make URL search
   params heavy enough to want typed routes.
 - **Unsaved-change guard on navigation.** `useBlocker` needs a data router
   (`createBrowserRouter`); the app uses the declarative `BrowserRouter`. The
-  mapping editor only guards closing and switching inside its own drawer.
+  mix editor only guards closing and switching inside its own drawer.
 - **Revoking a single token.** Revocation is per user (`token_version`).
 - **Accessibility audit** beyond Mantine's defaults.
 - **Unicode-aware sorting.** Text sorts fold ASCII only (`lower()`), except

@@ -2,8 +2,8 @@
 
 Planning doc for turning mappings into mixes: renamed everywhere, owned by a
 user, private unless shared, and copyable. Builds on
-[data_design.md](data_design.md) (Slug mappings, Tags seen, Permissions),
-which is updated when the work ships. Tasks are in
+[data_design.md](data_design.md) (Mixes, Tags seen, Permissions), which
+describes the shipped result. Tasks are in
 [ui_tasks/summary.md](ui_tasks/summary.md), 38 onward.
 
 ## Table of contents
@@ -30,7 +30,7 @@ In:
 - Only the owner and the server owner edit a mix. Everyone can see public
   mixes, and copy them with the permission to make mixes.
 - The server owner sees and edits every mix and can change a mix's owner.
-- The Tags screen becomes an admin view behind its own permission.
+- The Tags screen becomes the server owner's only.
 
 Out: see [Left out](#left-out).
 
@@ -48,7 +48,7 @@ Out: see [Left out](#left-out).
 | Copying boxes | The box list is copied, minus boxes the copier can't see. |
 | Write to tag | Allowed for any mix you can see, with `device.control` on the box. |
 | Who sees mixes | Every logged-in user sees public mixes. Making or editing one needs `mixes.edit`. |
-| Tags screen | Admin only, behind a new `tags.view`. |
+| Tags screen | The server owner's only, with no permission to grant. |
 
 ## Rename
 
@@ -146,11 +146,11 @@ tag, since it needs its own tag.
 | id | scope | description |
 |----|-------|-------------|
 | `mixes.edit` | global | create mixes, and edit, copy and delete your own |
-| `tags.view` | global | see the tags boxes have read |
 
 - `mappings.edit` is renamed to `mixes.edit`.
 - Seeing mixes needs no permission.
-- Tags' "Set up" creates a mix, so it also needs `mixes.edit`.
+- The Tags screen is the server owner's only, with no permission to grant, so
+  a tag can name any mix without revealing a private one.
 
 ## Schema
 
@@ -181,8 +181,6 @@ CREATE INDEX mixes_owner ON mixes (owner_id);
 CREATE INDEX mixes_public ON mixes (public) WHERE public = 1;
 ```
 
-`tags.view` is a new catalog row.
-
 ## Endpoints
 
 Changes beyond the rename:
@@ -212,8 +210,9 @@ Changes beyond the rename:
   the old state gets a conflict.
 - `POST /api/mixes/{id}/write-tag`: can see it, and `device.control` on the
   box. No longer needs `mixes.edit`.
-- `GET /api/tags` and `GET /api/tags/{id}`: `tags.view` instead of
-  `mappings.edit`. A tag's mix shows its id and name whatever its owner.
+- `GET /api/tags` and `GET /api/tags/{id}`: server owner only, 403 for anyone
+  else, instead of `mappings.edit`. A tag's mix shows its id and name whatever
+  its owner.
 
 ## Screens
 
@@ -230,42 +229,51 @@ Changes beyond the rename:
   or "You have no mixes." without `mixes.edit`; Shared says "No one has
   shared a mix yet."; All says "No mixes yet."
 - "Add mix" needs `mixes.edit`.
+- With `mixes.edit`, each row ends in a copy action, "Duplicate {name}" on
+  your own mix and "Copy {name}" on others'. It opens the copy as the drawer's
+  button does. `ResponsiveList`'s `rowActions` keeps it out of the row link.
 
 ### Mix drawer
 
+- **Sections** in this order: Details, Entries, Playback, Boxes, then Save and
+  Discard, then the danger zone.
+- **Details** is a two-column grid from the `sm` breakpoint up: Name and Slug,
+  then Owner and Public, with Write to tag across the full width below.
+  Playback puts Play order and Play type side by side the same way.
 - **Editable** (`can_edit`): as today, plus:
-  - a **Public** switch in the playback settings, with the hint "Other users
-    can see and copy it."
+  - a **Public** switch in Details, with the hint "Other users can see and
+    copy it."
   - the boxes field lists only boxes you can see, with "Also plays on N boxes
     you can't see." under it when there are any.
-  - for the server owner, an **Owner** section: a select of users who aren't
-    disabled, loaded when it opens, and a Change owner button. It's its own
-    request, outside the draft, and waits for unsaved changes with "Save your
-    changes first."
+  - for the server owner, an **Owner** field in Details: a select of users
+    who aren't disabled, loaded when it opens, and a Change owner button. It's
+    its own request, outside the draft, and waits for unsaved changes with
+    "Save your changes first."
   - **Delete** is disabled while the mix plays on boxes you can't see, with
     the hint "It also plays on boxes you can't see."
-- **Read-only** otherwise: the same sections with values as text (Name, Play
-  order, Play type, Public yes or no, the box names), and no Save, Discard or
-  danger zone. The entries list has no reorder, remove or replace controls,
-  and no Add or Check entries. Details names the owner when the mix isn't
-  yours.
-- **Copy** button in the drawer header, with `mixes.edit`, labeled
-  **Duplicate** on your own mix. It waits for unsaved changes. It creates the
-  copy, opens it, and shows "Copied. Write it to a tag to play it."
-  ("Duplicated. …" for your own) with the Write to tag control focused.
+- **Read-only** otherwise: the same sections with values as text (Name,
+  Public yes or no, Play order, Play type, the box names), and no Save,
+  Discard or danger zone. The entries list has no reorder, remove or replace
+  controls, and no Add or Check entries. Details names the owner when the mix
+  isn't yours.
+- **Copy** button in the drawer header right after the name, with
+  `mixes.edit`, labeled **Duplicate** on your own mix. It waits for unsaved
+  changes. It creates the copy, opens it, and shows "Copied. Write it to a tag
+  to play it." ("Duplicated. …" for your own) with the Write to tag control
+  focused.
 - **Write to tag** as today, for anyone with `device.control` on a box.
 
 ### Tags
 
-- Behind `tags.view` in the nav and the route.
-- "Set up" needs `mixes.edit`. "Open mix" works for any mix, and the drawer
-  opens read-only if you can't edit it.
+- The server owner's only, in the nav and the route; anyone else gets No
+  permission at `/tags`.
+- "Set up" and "Open mix" work as before, since the server owner can do
+  both on any mix.
 
 ### Permissions editor
 
 - "Edit tag mappings" becomes **"Make mixes"**, "Create mixes, and edit, copy
   and delete your own."
-- New **"See tags"**, "See the tags boxes have read."
 
 ## Left out
 

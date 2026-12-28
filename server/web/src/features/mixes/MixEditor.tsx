@@ -6,6 +6,7 @@ import {
   Group,
   MultiSelect,
   Radio,
+  SimpleGrid,
   Stack,
   Switch,
   Text,
@@ -37,7 +38,7 @@ import { draftOf, type MixDraft, saveBody } from "./draft";
 import { EntriesSection } from "./EntriesSection";
 import { MixDangerZone } from "./MixDangerZone";
 import classes from "./MixEditor.module.css";
-import { MixOwnerSection } from "./MixOwnerSection";
+import { MixOwnerField } from "./MixOwnerField";
 import { nameProblem } from "./validation";
 import { WriteToTag } from "./WriteToTag";
 
@@ -193,66 +194,86 @@ export function MixEditor({
           </Alert>
         )}
         <Section title={t("editor.details")} order={3}>
-          {readOnly ? (
-            <Field label={t("form.name")}>{mix.name}</Field>
-          ) : (
-            <TextInput
-              label={t("form.name")}
-              required={true}
-              autoComplete="off"
-              {...form.getInputProps("name")}
-            />
-          )}
-          <Field label={t("detail.slug")}>
-            <Group gap="xs" wrap="nowrap">
-              <Text span={true} ff="monospace">
-                {mix.slug}
-              </Text>
-              <CopyButton value={mix.slug}>
-                {({ copied, copy }) => (
-                  <Tooltip
-                    label={
-                      copied ? t("editor.slugCopied") : t("editor.copySlug")
-                    }
-                  >
-                    <ActionIcon
-                      variant="subtle"
-                      color={copied ? "teal" : "gray"}
-                      aria-label={t("editor.copySlug")}
-                      onClick={copy}
+          <SimpleGrid cols={{ base: 1, sm: 2 }}>
+            {readOnly ? (
+              <Field label={t("form.name")}>{mix.name}</Field>
+            ) : (
+              <TextInput
+                label={t("form.name")}
+                required={true}
+                autoComplete="off"
+                {...form.getInputProps("name")}
+              />
+            )}
+            <Field label={t("detail.slug")}>
+              <Group gap="xs" wrap="nowrap">
+                <Text span={true} ff="monospace">
+                  {mix.slug}
+                </Text>
+                <CopyButton value={mix.slug}>
+                  {({ copied, copy }) => (
+                    <Tooltip
+                      label={
+                        copied ? t("editor.slugCopied") : t("editor.copySlug")
+                      }
                     >
-                      {copied ? (
-                        <IconCheck size={16} />
-                      ) : (
-                        <IconCopy size={16} />
-                      )}
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </CopyButton>
-            </Group>
-          </Field>
-          {showOwner && (
-            <Field label={t("editor.owner")}>{mix.owner.display_name}</Field>
-          )}
+                      <ActionIcon
+                        variant="subtle"
+                        color={copied ? "teal" : "gray"}
+                        aria-label={t("editor.copySlug")}
+                        onClick={copy}
+                      >
+                        {copied ? (
+                          <IconCheck size={16} />
+                        ) : (
+                          <IconCopy size={16} />
+                        )}
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                </CopyButton>
+              </Group>
+            </Field>
+            {serverOwner && (
+              <MixOwnerField mix={mix} dirty={dirty} onChanged={onSaved} />
+            )}
+            {showOwner && (
+              <Field label={t("editor.owner")}>{mix.owner.display_name}</Field>
+            )}
+            {readOnly ? (
+              <Field label={t("editor.public")}>
+                {mix.public ? t("editor.yes") : t("editor.no")}
+              </Field>
+            ) : (
+              <Switch
+                label={t("editor.public")}
+                description={t("editor.publicHint")}
+                {...form.getInputProps("public", { type: "checkbox" })}
+              />
+            )}
+          </SimpleGrid>
           <WriteToTag mix={mix} onGone={gone} focusOnShow={focusWriteTag} />
         </Section>
 
+        <EntriesSection
+          form={form}
+          checking={check.isPending}
+          onCheck={runCheck}
+          readOnly={readOnly}
+        />
+
         <Section title={t("editor.playback")} order={3}>
           {readOnly ? (
-            <>
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <Field label={t("editor.playOrder")}>
                 {t(`playOrder.${mix.play_order}`)}
               </Field>
               <Field label={t("editor.playType")}>
                 {t(`playType.${mix.play_type}`)}
               </Field>
-              <Field label={t("editor.public")}>
-                {mix.public ? t("editor.yes") : t("editor.no")}
-              </Field>
-            </>
+            </SimpleGrid>
           ) : (
-            <>
+            <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <Radio.Group
                 label={t("editor.playOrder")}
                 {...form.getInputProps("play_order")}
@@ -283,12 +304,7 @@ export function MixEditor({
                   ))}
                 </Stack>
               </Radio.Group>
-              <Switch
-                label={t("editor.public")}
-                description={t("editor.publicHint")}
-                {...form.getInputProps("public", { type: "checkbox" })}
-              />
-            </>
+            </SimpleGrid>
           )}
         </Section>
 
@@ -336,13 +352,6 @@ export function MixEditor({
           )}
         </Section>
 
-        <EntriesSection
-          form={form}
-          checking={check.isPending}
-          onCheck={runCheck}
-          readOnly={readOnly}
-        />
-
         {!readOnly && (
           <Group justify="flex-end" className={classes.saveBar}>
             <Button
@@ -359,10 +368,6 @@ export function MixEditor({
               {t("editor.save")}
             </Button>
           </Group>
-        )}
-
-        {serverOwner && (
-          <MixOwnerSection mix={mix} dirty={dirty} onChanged={onSaved} />
         )}
 
         {!readOnly && (

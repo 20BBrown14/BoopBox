@@ -20,7 +20,7 @@
   "mixes": {
     "edit": {
       "label": "Make mixes",
-      "description": "Create, edit and delete mixes."
+      "description": "Create mixes, and edit, copy and delete your own."
     }
   },
   "ota": {

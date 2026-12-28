@@ -115,11 +115,11 @@ export function useCheckMix(id: number) {
 }
 
 /** Copy for someone else's mix, Duplicate for your own: the same request. */
-export function useCopyMix(id: number) {
+export function useCopyMix() {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateMixes();
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (id: number) =>
       bodyOf(await api.POST("/api/mixes/{mix_id}/copy", mixPath(id))),
     onSuccess: (mix) => {
       queryClient.setQueryData(queryKeys.mixes.detail(mix.id), mix);

@@ -145,6 +145,42 @@ test("another user's public mix is read-only", async () => {
   ).toBeInTheDocument();
 });
 
+test("sections run details, entries, playback, boxes, then the danger zone", async () => {
+  asKid();
+  const { panel } = await open(2, "Bedtime");
+
+  expect(
+    panel.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+  ).toEqual(["Details", "Entries", "Playback", "Boxes", "Danger zone"]);
+});
+
+test("Public sits in Details", async () => {
+  asKid();
+  const { panel } = await open(2, "Bedtime");
+
+  const details = panel.getByRole("region", { name: "Details" });
+  expect(
+    within(details).getByRole("switch", { name: /Public/ }),
+  ).toBeInTheDocument();
+  expect(
+    within(panel.getByRole("region", { name: "Playback" })).queryByRole(
+      "switch",
+    ),
+  ).toBeNull();
+});
+
+test("Duplicate sits next to the name in the header", async () => {
+  asKid();
+  const { panel } = await open(2, "Bedtime");
+
+  const title = panel.getByRole("heading", { level: 2, name: "Bedtime" });
+  expect(
+    within(title.parentElement as HTMLElement).getByRole("button", {
+      name: "Duplicate",
+    }),
+  ).toBeInTheDocument();
+});
+
 test("your own mix is editable, with Public and Duplicate", async () => {
   asKid();
   const { panel } = await open(2, "Bedtime");
@@ -282,6 +318,12 @@ test("the server owner edits anyone's mix and can change its owner", async () =>
   asServerOwner();
   const { panel, user } = await open(1, "Zelda");
 
+  expect(
+    within(panel.getByRole("region", { name: "Details" })).getByRole(
+      "combobox",
+      { name: "Owner" },
+    ),
+  ).toBeInTheDocument();
   expect(panel.getByRole("textbox", { name: /^Name/ })).toBeInTheDocument();
   expect(panel.getByRole("button", { name: "Copy" })).toBeInTheDocument();
   const select = await panel.findByRole("combobox", { name: "Owner" });

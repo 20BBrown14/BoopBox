@@ -2,12 +2,15 @@
 
 import pytest
 
+from app.permissions import CATALOG
 from tests.conftest import (
     add_device,
     add_mix,
     add_tag,
+    add_user,
     member_headers,
     owner_headers,
+    run_sql,
 )
 
 TAG_FIELDS = {
@@ -67,19 +70,17 @@ def test_requires_login(client, path):
 
 
 @pytest.mark.parametrize("path", ["/api/tags", "/api/tags/1"])
-def test_requires_tags_view(client, path):
-    r = client.get(path, headers=member_headers(client, "device.view", "mixes.edit"))
+def test_is_the_server_owners(client, path):
+    headers = member_headers(client, *CATALOG)
+    r = client.get(path, headers=headers)
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
 
 
-def test_tags_view_is_enough(tagged):
-    r = tagged.get("/api/tags", headers=member_headers(tagged, "tags.view"))
-    assert _ids(r) == [1, 2, 3, 4, 5]
-
-
-def test_a_tag_names_a_private_mix_whoever_owns_it(tagged):
-    r = tagged.get("/api/tags/1", headers=member_headers(tagged, "tags.view"))
+def test_a_tag_names_another_users_private_mix(tagged):
+    add_user(tagged.db_path, 3, "Sam")
+    run_sql(tagged.db_path, "UPDATE mixes SET owner_id = 3 WHERE id = 1")
+    r = tagged.get("/api/tags/1", headers=owner_headers(tagged))
     assert r.json()["mix"] == {"id": 1, "name": "Zelda"}
 
 

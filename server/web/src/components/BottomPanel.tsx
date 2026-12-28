@@ -29,15 +29,13 @@ export function BottomPanel({
   onClose,
   title,
   badges,
-  actions,
   children,
 }: {
   opened: boolean;
   onClose: () => void;
   title: string;
+  /** Shown after the title: badges, or a button that belongs with it. */
   badges?: ReactNode;
-  /** Buttons in the header, before the close button. */
-  actions?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -135,10 +133,7 @@ export function BottomPanel({
                 </Title>
                 {badges}
               </Group>
-              <Group gap="xs" wrap="nowrap">
-                {actions}
-                <CloseButton aria-label={t("close")} onClick={onClose} />
-              </Group>
+              <CloseButton aria-label={t("close")} onClick={onClose} />
             </Group>
             <div className={classes.body}>{children}</div>
           </Paper>

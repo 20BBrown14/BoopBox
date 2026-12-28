@@ -15,7 +15,6 @@ CATALOG: dict[str, tuple[str, str]] = {
         "add, edit, delete and enable or disable media sources",
     ),
     "mixes.edit": ("global", "create mixes, and edit, copy and delete your own"),
-    "tags.view": ("global", "see the tags boxes have read"),
     "ota.manage": ("global", "manage firmware and OTA"),
     "server_settings.manage": ("global", "edit server settings"),
     "device.view": ("both", "see a box"),

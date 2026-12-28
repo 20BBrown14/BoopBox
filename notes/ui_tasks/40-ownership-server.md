@@ -1,4 +1,4 @@
-# 40 — Mix ownership, sharing and `tags.view`: server
+# 40 — Mix ownership and sharing: server
 
 Step 8 · Depends on: 38 · Size: L
 
@@ -12,8 +12,7 @@ edits what. See
 
 - `app/db/tables.py`: `owner_id` and `public` on `mixes`, as in the design.
   No migration.
-- `CATALOG`: `mixes.edit` "create mixes, and edit, copy and delete your own";
-  `tags.view` "see the tags boxes have read".
+- `CATALOG`: `mixes.edit` "create mixes, and edit, copy and delete your own".
 - Repository: list by `show` (`mine`, `shared`, `all`), owner on items and
   detail, `set_owner`, and moving a deleted user's mixes to the server owner
   in `delete_user`.
@@ -25,7 +24,7 @@ edits what. See
   with hidden boxes is `mix_in_use` (409), a new `ErrorCode` in `HTTP_STATUS`
   and the UI's `errors` namespace.
 - Write to tag: can see the mix and `device.control` on the box.
-- Tags routes: `tags.view`.
+- Tags routes: `tags.view`, later replaced by server owner only in task 44.
 
 ## Tests
 
@@ -39,5 +38,5 @@ Deleting a user moves their mixes.
 ## Review focus
 
 That nothing about a private mix reaches another user through the list, the
-detail or the error codes. The Tags screen naming a private mix to `tags.view`
-holders is intended.
+detail or the error codes. The Tags screen naming a private mix is fine, since
+only the server owner sees it (task 44).

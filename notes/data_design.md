@@ -38,7 +38,7 @@ devices. No implementation yet.
 - [Devices](#devices)
 - [Media sources](#media-sources)
   - [Source item cache](#source-item-cache)
-- [Slug mappings](#slug-mappings)
+- [Mixes](#mixes)
   - [Playback progress](#playback-progress)
 - [Tags seen](#tags-seen)
 - [Boop history](#boop-history)
@@ -243,9 +243,9 @@ deleted_by  INTEGER REFERENCES users(id)
 | `source_items` | no | no | **hard delete** | cache; cleared with its source or a URL change |
 | `source_seeds` | `started_at` only | no | **hard delete** | job state; replaced on each seed |
 | `settings` | no | `updated_at`, `updated_by` | **hard delete** | reset to default deletes the row |
-| `mappings` | yes | yes | **hard delete** | deleting frees the slug and cascades to entries, box list and progress |
-| `mapping_entries` | yes | yes | yes | `status` columns are telemetry |
-| `mapping_devices` | yes | no | **hard delete** | removing a box removes the row |
+| `mixes` | yes | yes | **hard delete** | deleting frees the slug and cascades to entries, box list and progress |
+| `mix_entries` | yes | yes | yes | `status` columns are telemetry |
+| `mix_devices` | yes | no | **hard delete** | removing a box removes the row |
 | `playback_progress` | `created_at` only | no | **hard delete** | runtime state; expires and is purged |
 | `auth_history` | `at` only | no | **hard delete** | append-only log; purged by age |
 | `tags` | `first_seen_at` | `last_seen_at` | no | written by the server from boops; never purged |
@@ -259,7 +259,7 @@ key on re-grant, and a grant has no state worth keeping once revoked.
 
 No audit log and no per-row version history for now. The row-level who/when
 columns above are the whole tracking story. If edit history or revert becomes
-useful later (most likely for collections and slug mappings once they are
+useful later (most likely for collections and mixes once they are
 stored in the database), it can be added per table without changing these
 columns.
 
@@ -308,9 +308,9 @@ dodged with combining characters or padding.
 | `media_sources.base_url` | up to 2048; `http` or `https`; no embedded credentials, query or fragment | length |
 | `media_sources.settings` | valid JSON object, up to 4096 | length (JSON validity is app only) |
 | `media_sources.secret_encrypted` | up to 4096 | length |
-| `mappings.slug` | 1-128, `a-z 0-9 / _ -` | length + character set |
-| `mappings.name` | 1-100 | length |
-| `mapping_entries.item` | 1-256 | length |
+| `mixes.slug` | 1-128, `a-z 0-9 / _ -` | length + character set |
+| `mixes.name` | 1-100 | length |
+| `mix_entries.item` | 1-256 | length |
 | `auth_history.identifier`, `issuer`, `user_agent` | up to 255 | length |
 | `auth_history.client_ip` | up to 45 | length |
 | `tags.uid` | 1-32, uppercase hex and `:` | length + character set |
@@ -318,9 +318,9 @@ dodged with combining characters or padding.
 | `boops.slug` | up to 128 | length |
 | `boops.correlation_id` | up to 64 | length |
 | `boops.item` | up to 256 | length |
-| `mapping_entries.title` | up to 256 | length |
+| `mix_entries.title` | up to 256 | length |
 | `backups.path`, `backups.error` | up to 1024 | length |
-| entries per mapping | 999 | app only |
+| entries per mix | 999 | app only |
 | items in a play queue | 1000, and at least 1 | app only |
 | `playback_progress.queue` | up to 400000 characters | length |
 
@@ -332,7 +332,7 @@ dodged with combining characters or padding.
   characters, so the name-derived part of a generated slug is truncated to 121.
 - **Queue cap.** A collection that expands past 1000 items is truncated to 1000
   and the truncation is logged. It is a safety bound, not an expected case.
-- **Not limited.** The number of users, devices, sources and mappings is
+- **Not limited.** The number of users, devices, sources and mixes is
   unbounded.
 
 ### Input from boxes
@@ -342,7 +342,7 @@ A box's payload is untrusted input:
 - An MQTT payload over 4096 bytes is rejected before parsing.
 - A tag UID is up to 32 characters and a boop correlation id up to 64.
 - The slug read from a tag is capped at 128 characters, the same as the longest
-  mapping slug. Anything longer can't match a mapping, so it resolves as an
+  mix slug. Anything longer can't match a mix, so it resolves as an
   unknown tag. When a slug is recorded, only its first 128 characters are kept.
 
 ## Users and auth
@@ -591,7 +591,7 @@ exists for referential integrity.
 | `users.manage` | global | create/disable/delete users, issue invites, grant permissions |
 | `devices.manage` | global | add and revoke devices |
 | `sources.manage` | global | add, edit, delete and enable/disable media sources |
-| `mappings.edit` | global | create, edit and delete slug mappings |
+| `mixes.edit` | global | create mixes, and edit, copy and delete your own |
 | `ota.manage` | global | manage firmware/OTA |
 | `server_settings.manage` | global | edit server settings |
 | `device.view` | both | see a box and its status |
@@ -599,6 +599,12 @@ exists for referential integrity.
 | `device.manage` | both | update and administer a box. Nothing checks it yet, and the UI hides it. |
 
 `both` means it can be granted globally (every box) or on a single box.
+
+Some access needs no permission, and some is the server owner's alone:
+
+- Every logged-in user sees their own mixes and other users' public ones.
+- The Tags screen, the full mix list and changing a mix's owner are the
+  server owner's only, with nothing to grant.
 
 ### Tables
 
@@ -744,11 +750,11 @@ CREATE UNIQUE INDEX media_sources_endpoint ON media_sources (type, base_url)
     WHERE deleted_at IS NULL;
 ```
 
-- `id` is stable. Everything that refers to a source (slug mappings,
+- `id` is stable. Everything that refers to a source (mixes,
   Jellyfin login identities) uses the id, never the name, so renaming is safe.
 - **Sources are edited, not recreated.** When a server's address or credential
   changes, the source row is edited in place. The id stays the same, so its
-  mappings and Jellyfin logins keep working.
+  mixes and Jellyfin logins keep working.
 - **`name_key`** is the name in NFC and Unicode case-folded form, set by the app
   whenever the name changes. A plain unique index on it gives case-insensitive
   uniqueness. SQLite's `NOCASE` collation wouldn't, because it only folds ASCII.
@@ -770,7 +776,7 @@ CREATE UNIQUE INDEX media_sources_endpoint ON media_sources (type, base_url)
 - Adding, editing, deleting and enabling/disabling a source all require the
   global `sources.manage` permission.
 - Deleting a source leaves anything referencing it dangling by design: slug
-  mappings to it fail with a source-unavailable error, and Jellyfin-linked users
+  mixes to it fail with a source-unavailable error, and Jellyfin-linked users
   can no longer log in through it until they are re-invited. The delete also
   clears `secret_encrypted`, since nothing can use a deleted source again.
 - Changing a source's `base_url` needs a new credential in the same edit, so
@@ -813,26 +819,30 @@ CREATE TABLE source_seeds (
 - `source_seeds` has at most one row per source. Starting a seed replaces it.
 - `error` holds only an error code, never upstream detail.
 
-## Slug mappings
+## Mixes
 
-A tag carries an opaque slug (for example `boop/zelda`). A mapping ties that slug
-to one or more things to play, and says how to play them. By default a mapping
+A tag carries an opaque slug (for example `boop/zelda`). A mix ties that slug
+to one or more things to play, and says how to play them. By default a mix
 applies to every box, so the same tag works anywhere. It can instead be limited
-to a chosen set of boxes: one, several, or none.
+to a chosen set of boxes: one, several, or none. Each mix belongs to a user and
+is private unless they share it.
 
 Each slug has a list of entries. An entry points at one item or one collection
 on one media source. A collection is expanded to its member items by the source
 at play time, so only the collection's id is stored.
 
 ```sql
-CREATE TABLE mappings (
+CREATE TABLE mixes (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     slug        TEXT NOT NULL               -- normalized by the app; immutable
                 CHECK (length(slug) BETWEEN 1 AND 128
                        AND slug NOT GLOB '*[^a-z0-9/_-]*'),
     name        TEXT NOT NULL               -- friendly name; not unique
                 CHECK (length(name) BETWEEN 1 AND 100),
-    all_devices INTEGER NOT NULL DEFAULT 1, -- 1 = every box; 0 = only mapping_devices
+    owner_id    INTEGER NOT NULL REFERENCES users(id),
+    public      INTEGER NOT NULL DEFAULT 0  -- 1 = other users can see and copy it
+                CHECK (public IN (0, 1)),
+    all_devices INTEGER NOT NULL DEFAULT 1, -- 1 = every box; 0 = only mix_devices
     play_order  TEXT NOT NULL DEFAULT 'random'
                 CHECK (play_order IN ('sequential', 'random')),
     play_type   TEXT NOT NULL DEFAULT 'one'
@@ -843,20 +853,22 @@ CREATE TABLE mappings (
     updated_by  INTEGER REFERENCES users(id)
 );
 
--- mappings are hard-deleted, so a plain unique index; deleting frees the slug
-CREATE UNIQUE INDEX mappings_slug ON mappings (slug);
+-- mixes are hard-deleted, so a plain unique index; deleting frees the slug
+CREATE UNIQUE INDEX mixes_slug ON mixes (slug);
+CREATE INDEX mixes_owner ON mixes (owner_id);
+CREATE INDEX mixes_public ON mixes (public) WHERE public = 1;
 
-CREATE TABLE mapping_devices (
-    mapping_id  INTEGER NOT NULL REFERENCES mappings(id) ON DELETE CASCADE,
+CREATE TABLE mix_devices (
+    mix_id  INTEGER NOT NULL REFERENCES mixes(id) ON DELETE CASCADE,
     device_id   TEXT NOT NULL REFERENCES devices(id),
     created_at  TEXT NOT NULL,
     created_by  INTEGER REFERENCES users(id),
-    PRIMARY KEY (mapping_id, device_id)
+    PRIMARY KEY (mix_id, device_id)
 );
 
-CREATE TABLE mapping_entries (
+CREATE TABLE mix_entries (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    mapping_id  INTEGER NOT NULL REFERENCES mappings(id) ON DELETE CASCADE,
+    mix_id  INTEGER NOT NULL REFERENCES mixes(id) ON DELETE CASCADE,
     source_id   INTEGER NOT NULL REFERENCES media_sources(id),
     item        TEXT NOT NULL               -- opaque id on the source
                 CHECK (length(item) BETWEEN 1 AND 256),
@@ -874,26 +886,26 @@ CREATE TABLE mapping_entries (
     deleted_by  INTEGER REFERENCES users(id)
 );
 
--- the same item can't be listed twice in one mapping; also serves resolution,
--- which reads a mapping's live entries
-CREATE UNIQUE INDEX mapping_entries_item
-    ON mapping_entries (mapping_id, source_id, item)
+-- the same item can't be listed twice in one mix; also serves resolution,
+-- which reads a mix's live entries
+CREATE UNIQUE INDEX mix_entries_item
+    ON mix_entries (mix_id, source_id, item)
     WHERE deleted_at IS NULL;
 
-CREATE INDEX mapping_entries_by_source ON mapping_entries (source_id);
+CREATE INDEX mix_entries_by_source ON mix_entries (source_id);
 
 -- for the "needs attention" list
-CREATE INDEX mapping_entries_status ON mapping_entries (status, mapping_id);
+CREATE INDEX mix_entries_status ON mix_entries (status, mix_id);
 
 CREATE TABLE playback_progress (
-    mapping_id      INTEGER NOT NULL REFERENCES mappings(id) ON DELETE CASCADE,
+    mix_id      INTEGER NOT NULL REFERENCES mixes(id) ON DELETE CASCADE,
     device_id       TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
     queue           TEXT NOT NULL           -- JSON array of {entry_id, item}
                     CHECK (length(queue) <= 400000),
     position        INTEGER NOT NULL DEFAULT 0,
     created_at      TEXT NOT NULL,
     last_played_at  TEXT NOT NULL,
-    PRIMARY KEY (mapping_id, device_id)
+    PRIMARY KEY (mix_id, device_id)
 );
 
 CREATE INDEX playback_progress_last_played ON playback_progress (last_played_at);
@@ -904,33 +916,51 @@ CREATE INDEX playback_progress_last_played ON playback_progress (last_played_at)
   who added, changed or removed it.
 - **Slug normalization.** The app trims and lowercases the slug on write and on
   lookup, so `Boop/Zelda` on a tag and `boop/zelda` in the UI are the same
-  mapping. The slug is the lookup key a box sends, so it is indexed through the
+  mix. The slug is the lookup key a box sends, so it is indexed through the
   unique index.
 - **Box scope.** `all_devices = 1` (the default) means every box resolves the
-  slug and `mapping_devices` is ignored. With `all_devices = 0`, only the boxes
-  listed in `mapping_devices` resolve it, and any other box gets the unknown-tag
-  error. That list can hold one box, several, or none; a mapping with no boxes is
+  slug and `mix_devices` is ignored. With `all_devices = 0`, only the boxes
+  listed in `mix_devices` resolve it, and any other box gets the unknown-tag
+  error. That list can hold one box, several, or none; a mix with no boxes is
   parked and resolves nowhere. The flag exists so "none" and "all" are different
   things. Removing a box from the list is a hard delete. A listed box that is
   deleted or revoked never resolves, and `device_id` has no cascade because
   devices are soft-deleted.
+- **Owner and sharing.** `owner_id` is the creator, or whoever the server owner
+  handed the mix to. `public` lets other users see and copy it. Only the owner,
+  with `mixes.edit`, and the server owner change a mix; the server owner sees
+  every mix and can change its owner. Another user's private mix is not found,
+  so its id doesn't reveal it exists, and a public mix they can't edit is
+  forbidden on writes. Owning a mix without `mixes.edit` makes it read-only to
+  its owner. Playback ignores both columns: a tag plays its mix on every box in
+  scope, whoever owns it.
+- **Boxes the editor can't see.** A user changes only the boxes they can see
+  (see Device visibility). The detail lists those, with a count of the rest,
+  and a save keeps the rest as they are. Naming a box they can't see is
+  rejected as not a box, so the answer doesn't reveal it exists.
+- **Copying.** Copying makes a new private mix of the copier's with the same
+  play settings and `all_devices`, the live entries in order with their titles
+  and health, and only the listed boxes the copier can see. It gets a new
+  slug proposed from its name, so it needs its own tag. Copying your own mix,
+  a duplicate, names it "{name} copy"; a copy of anyone else's keeps the name.
+  It has no playback progress and no link to the original.
 - **Name versus slug.** The slug is the unique machine identifier written onto
   the physical tag. The name is the friendly label shown in the UI. It is free
-  text and not unique, so two parents can each have a mapping called "Zelda".
-- **Choosing the slug.** When a mapping is created the user can give the slug,
+  text and not unique, so two parents can each have a mix called "Zelda".
+- **Choosing the slug.** When a mix is created the user can give the slug,
   for example the one already on a tag (a "set up this tag" screen fills it in
   from `tags.last_slug`). A given slug that is taken is rejected as taken. If no
   slug is given, the server proposes one from the name and, if it is taken,
   silently appends a short random suffix. The UI shows the final slug after
   creation. The slug can't be changed afterwards because tags already carry it;
   only the name and the contents can change.
-- **One mapping per slug.** A slug plays the same thing on every box that can
-  resolve it. What a slug plays is changed by editing its mapping's entries and
+- **One mix per slug.** A slug plays the same thing on every box that can
+  resolve it. What a slug plays is changed by editing its mix's entries and
   settings, never by pointing the slug somewhere else.
-- **An empty mapping is valid.** A mapping with no entries is a known slug that
+- **An empty mix is valid.** A mix with no entries is a known slug that
   has nothing to play yet. A boop on it is answered and logged as
   `item_unavailable`, not `unknown_tag`.
-- **Playback settings** live on the mapping, one pair per slug:
+- **Playback settings** live on the mix, one pair per slug:
 
   | column | values | default |
   |--------|--------|---------|
@@ -946,12 +976,14 @@ CREATE INDEX playback_progress_last_played ON playback_progress (last_played_at)
   order, `random` shuffles it), then `play_type` decides how much of it plays.
   `sequential` with `one` plays the next item on each boop, wrapping at the
   end; see Playback progress.
-- **Deleting a mapping is a hard delete.** The server stops recognizing the slug
+- **Deleting a mix is a hard delete.** The server stops recognizing the slug
   at once, and its entries, box list and playback progress go with it through
   their cascades. The slug is free again afterwards. Any physical tag still
-  carrying it resolves as an unknown tag, and plays whatever a later mapping
+  carrying it resolves as an unknown tag, and plays whatever a later mix
   with the same slug holds. Boop history keeps the slug as text, so past boops
-  stay readable.
+  stay readable. A user can't delete a mix whose box list has boxes they can't
+  see, since those boxes would stop playing the tag; the server answers
+  `mix_in_use`. A mix on every box doesn't count its boxes this way.
 - **Entries.** `item` is the source's own id and is opaque to the app. `kind`
   says whether to play it directly or expand it. The same item can't be listed
   twice under one slug. `source_id` can't be changed on an existing entry; to
@@ -962,16 +994,16 @@ CREATE INDEX playback_progress_last_played ON playback_progress (last_played_at)
 - **Editing the list** is add, remove (soft delete) and reorder, each stamped
   with the acting user. A change of `item` or `kind` on an existing entry is an
   edit: it sets `updated_*` and resets the entry's health (see Entry health).
-  The UI saves a whole mapping at once, and the server applies it as these
-  per-entry changes in one transaction. Any change to a mapping's entries or
-  boxes also bumps the mapping's own `updated_*`, which the save uses to
+  The UI saves a whole mix at once, and the server applies it as these
+  per-entry changes in one transaction. Any change to a mix's entries or
+  boxes also bumps the mix's own `updated_*`, which the save uses to
   detect a concurrent edit.
 - **Dangling references are allowed.** `source_id` has no cascade because
   sources are soft-deleted. An entry whose source is deleted or disabled can't
   play and is skipped at resolve time. If no playable entry remains, the box
   gets a source-unavailable error.
 
-**Entry health.** An item can disappear from its source after a mapping is built.
+**Entry health.** An item can disappear from its source after a mix is built.
 The server records that, and the UI, which fetches live data from the source,
 lets the user fix it.
 
@@ -1000,13 +1032,13 @@ lets the user fix it.
   attempted entry failed because its source was unreachable, and
   `item_unavailable` otherwise.
 - **Fixing it.** The UI lists live entries with `status = 'missing'`,
-  which `mapping_entries_status` serves. The user can replace the entry or edit its
+  which `mix_entries_status` serves. The user can replace the entry or edit its
   `item`, and either resets the status to `unknown`. The UI can also ask for a
   re-check, which contacts the source and updates the status.
-- **No mapping-level status is stored.** Whether a mapping can play at all is
+- **No mix-level status is stored.** Whether a mix can play at all is
   derived from its entries and their sources.
 
-Resolving a slug reads its mapping, checks the box is in scope, then reads
+Resolving a slug reads its mix, checks the box is in scope, then reads
 its live entries in order and only entries whose source is live and enabled.
 
 ### Playback progress
@@ -1019,7 +1051,7 @@ this design doesn't have.
 - **When rows exist.** For every pair except `random` + `one`, which picks
   fresh on every boop and keeps no state.
 - **Per box and per slug.** The kitchen box and the bedroom box track the same
-  tag independently. The primary key is `(mapping_id, device_id)`.
+  tag independently. The primary key is `(mix_id, device_id)`.
 - **What is stored.** `queue` is the resolved play order: collections expanded,
   `play_order` applied, as a JSON list of `{entry_id, item}`. `position`
   indexes into it. Storing the resolved list keeps a shuffle stable across
@@ -1046,8 +1078,8 @@ this design doesn't have.
   `last_played_at`: the `playback.idle_timeout_days` setting, 3 days by default. Reads treat an expired
   row as absent, so behavior doesn't depend on when cleanup runs. A periodic job
   deletes expired rows so the table doesn't grow.
-- **Invalidation.** Changing a mapping's entries, `play_order` or `play_type`, or
-  removing a box from its list, deletes the affected rows. Deleting a mapping
+- **Invalidation.** Changing a mix's entries, `play_order` or `play_type`, or
+  removing a box from its list, deletes the affected rows. Deleting a mix
   removes its rows through the cascade. Devices are soft-deleted, so the app
   deletes a device's rows itself when the device is deleted.
 - **No actor columns.** Rows are hard-deleted and carry no `created_by` or
@@ -1057,7 +1089,7 @@ this design doesn't have.
 
 A record of every physical tag any box has read: when it was first seen, when it
 was last seen, which box saw it each time, and what slug it carried each time.
-It is separate from mappings. A mapping says what a slug plays; this says what
+It is separate from mixes. A mix says what a slug plays; this says what
 tags exist, including tags nobody has set up yet.
 
 ```sql
@@ -1103,13 +1135,15 @@ ON CONFLICT (uid) DO UPDATE SET
   characters), not lowercased, so the record shows what the tag actually carried.
   A slug is arbitrary text from a physical object, so it is untrusted: shown as
   inert text, never interpolated into HTML or a query. It can be empty.
-- **Mapping lookup is by normalized slug**, with no foreign key. A tag whose
-  `last_slug` matches no mapping is an unmapped tag, which the UI's Tags screen
-  lists with a "Set up" action. The screen's SQL match trims the same ASCII
-  whitespace as `normalize_slug` before lowercasing. A tag is never given a
-  mapping automatically; the server only answers slugs that a user has mapped.
+- **Mix lookup is by normalized slug**, with no foreign key. A tag whose
+  `last_slug` matches no mix is a tag without a mix, which the server owner's
+  Tags screen lists with a "Set up" action. The screen's SQL match trims the
+  same ASCII whitespace as `normalize_slug` before lowercasing. A tag is never
+  given a mix automatically; the server only answers slugs that someone has
+  made a mix for. Tags are the server owner's only, so a tag can name any mix,
+  private ones included.
 - **What is recorded.** Boops the server accepts from a known, live, unrevoked
-  device with a valid payload, including tags with no mapping and tags that
+  device with a valid payload, including tags with no mix and tags that
   aren't BoopBox tags at all, such as a transit card. Rejected payloads aren't
   recorded.
 - **No actor, no deletion, no retention purge.** The server writes these rows,
@@ -1136,11 +1170,11 @@ CREATE TABLE boops (
                        'played', 'unknown_tag', 'out_of_scope',
                        'item_unavailable', 'source_unavailable',
                        'unsupported_version')),
-    mapping_id     INTEGER REFERENCES mappings(id) ON DELETE SET NULL,
-    entry_id       INTEGER REFERENCES mapping_entries(id) ON DELETE SET NULL,
+    mix_id     INTEGER REFERENCES mixes(id) ON DELETE SET NULL,
+    entry_id       INTEGER REFERENCES mix_entries(id) ON DELETE SET NULL,
     source_id      INTEGER REFERENCES media_sources(id),
     item           TEXT CHECK (length(item) <= 256),
-    -- mapping_id and entry_id aren't required: deleting a mapping clears them
+    -- mix_id and entry_id aren't required: deleting a mix clears them
     CHECK (outcome <> 'played' OR (source_id IS NOT NULL AND item IS NOT NULL))
 );
 
@@ -1150,20 +1184,20 @@ CREATE INDEX boops_tag      ON boops (tag_id, received_at);
 ```
 
 - **Outcomes.** `played` means playback was started. The rest are failures:
-  `unknown_tag` (no mapping for the slug), `out_of_scope` (a mapping exists
-  but not for this box), `item_unavailable` (including an empty mapping),
+  `unknown_tag` (no mix for the slug), `out_of_scope` (a mix exists
+  but not for this box), `item_unavailable` (including an empty mix),
   `source_unavailable` and
   `unsupported_version`. `out_of_scope` is only for the log: the box is told
   `unknown_tag`, so it can't learn that a slug exists elsewhere.
-- **What `played` records.** `mapping_id`, `entry_id`, `source_id` and `item`
+- **What `played` records.** `mix_id`, `entry_id`, `source_id` and `item`
   (the concrete item chosen, which for a collection is the expanded member). All
   four are written, but the CHECK requires only `source_id` and `item`, because
-  deleting the mapping sets the other two to NULL. Failures record whatever was
+  deleting the mix sets the other two to NULL. Failures record whatever was
   known by then.
 - **Only the boop is logged.** Later items in an `all` or `all_repeat` queue are
   not boops and aren't recorded here. Neither are plays started from the UI.
 - **`slug`** is stored as read from the tag, so the log stays accurate after a
-  mapping is renamed or deleted. Same rules as in Tags seen: capped and treated as
+  mix is renamed or deleted. Same rules as in Tags seen: capped and treated as
   untrusted text.
 - **`tag_id`** links to `tags`. It is NULL, along with `slug` and
   `correlation_id`, for an `unsupported_version` row where the payload couldn't
@@ -1185,7 +1219,7 @@ CREATE INDEX boops_tag      ON boops (tag_id, received_at);
   Setting it to `0` keeps them forever.
   Nothing else references `boops`, so a purge can't orphan anything.
 - **References after deletion.** Devices and sources are soft-deleted, so those
-  foreign keys stay valid. Deleting a mapping sets `mapping_id` and `entry_id`
+  foreign keys stay valid. Deleting a mix sets `mix_id` and `entry_id`
   to NULL on its boops, and the stored `slug` still says what was booped.
 
 ## Retention
@@ -1203,7 +1237,7 @@ sections for each table say only how long its data is kept.
 | `tags` | never removed | | |
 | soft-deleted rows | never removed | | |
 | failed-login counters | never purged; reset on success, and restart after a quiet period | | |
-| grants, `mappings`, `mapping_devices` | hard-deleted at the moment they are removed; a mapping takes its entries and progress with it | | |
+| grants, `mixes`, `mix_devices` | hard-deleted at the moment they are removed; a mix takes its entries and progress with it | | |
 
 `0` means keep forever for every retention setting except
 `playback.idle_timeout_days`, which is an expiry, not a retention period, and
@@ -1216,7 +1250,7 @@ recorded on the user (`users.created_by`), so purging invites loses no
 provenance.
 
 **Soft-deleted rows are never purged.** This covers users, identities, devices,
-sources and mapping entries (until their mapping is deleted). Other rows depend
+sources and mix entries (until their mix is deleted). Other rows depend
 on them: boop history points at devices, entries and sources, actor columns
 point at users, and deleted usernames and device ids stay reserved by the rows
 that hold them.
@@ -1638,6 +1672,10 @@ Soft delete, done by the app in one transaction:
 3. Soft-delete their unused invites.
 4. Leave their grants in place; the permission check denies deleted users, so
    they are inert.
+5. Hand their mixes to the server owner, bumping each mix's `updated_*`, so
+   the mixes keep playing and stay editable by someone.
+
+Disabling a user leaves their mixes with them.
 
 The owner cannot be deleted (CHECK constraint).
 

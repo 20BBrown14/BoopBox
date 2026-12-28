@@ -1,9 +1,22 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { App } from "../../../App";
+import type { Permission } from "../../../features/auth/can";
 import { meFixture, meHandler, userFixture } from "../../handlers/me";
 import { renderWithProviders } from "../../render";
 import { server } from "../../server";
+
+const EVERY_GLOBAL: Permission[] = [
+  "users.manage",
+  "devices.manage",
+  "sources.manage",
+  "mixes.edit",
+  "ota.manage",
+  "server_settings.manage",
+  "device.view",
+  "device.control",
+  "device.manage",
+];
 
 async function navLabels() {
   const nav = await screen.findByRole("navigation", { name: "Main" });
@@ -39,6 +52,12 @@ describe("nav", () => {
     expect(await navLabels()).toEqual(["Devices", "Mixes", "Users", "Account"]);
   });
 
+  test("Tags is the server owner's, whatever a user holds", async () => {
+    server.use(meHandler(userFixture({ global: [...EVERY_GLOBAL] })));
+    renderWithProviders(<App />, { route: "/devices" });
+    expect(await navLabels()).not.toContain("Tags");
+  });
+
   test("a device grant doesn't show a global item", async () => {
     server.use(
       meHandler(userFixture({ devices: { "boop-1": ["users.manage"] } })),
@@ -62,6 +81,17 @@ describe("guarded pages", () => {
       await screen.findByRole("heading", { level: 1, name: "No permission" }),
     ).toBeInTheDocument();
   });
+
+  test.each(["/tags", "/tags/7"])(
+    "%s is the server owner's, whatever a user holds",
+    async (route) => {
+      server.use(meHandler(userFixture({ global: [...EVERY_GLOBAL] })));
+      renderWithProviders(<App />, { route });
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "No permission" }),
+      ).toBeInTheDocument();
+    },
+  );
 
   test("with the permission the page renders", async () => {
     server.use(meHandler(userFixture({ global: ["server_settings.manage"] })));

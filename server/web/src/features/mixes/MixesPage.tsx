@@ -34,6 +34,7 @@ import { useCan } from "../auth/can";
 import { AddMixModal } from "./AddMixModal";
 import { type Mix, type MixSort, useMixes } from "./api";
 import { HealthBadges } from "./HealthBadges";
+import { MixRowCopy } from "./MixCopyButton";
 import { MixPanel } from "./MixPanel";
 import { boxesText, playbackText } from "./mixText";
 import { openMixFrom, openMixState } from "./openMix";
@@ -260,6 +261,11 @@ export function MixesPage() {
           rowKey={(mix) => mix.id}
           rowHref={(mix) => `/mixes/${mix.id}`}
           onRowClick={(mix) => openMix(mix.id)}
+          rowActions={
+            canEdit
+              ? (mix) => <MixRowCopy mix={mix} onCopied={openCopy} />
+              : undefined
+          }
           columns={columns(t, show)}
           empty={<Text c="dimmed">{emptyText}</Text>}
           sort={{ field: list.sort, order: list.order }}

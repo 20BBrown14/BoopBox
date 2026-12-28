@@ -81,7 +81,7 @@ bring up the bundled broker with the profile below.
 ### Web UI
 
 The UI is a React app in `server/web/`. It covers logging in, users and invites,
-permissions, devices, media sources, mappings, tags and server settings.
+permissions, devices, media sources, mixes, tags and server settings.
 History screens come later.
 
 **How it's served.** The server serves the built UI at `/` from the directory
@@ -278,8 +278,8 @@ npm run format
 5. On **Users**, add people and send each an invite link. They pick a username
    and password when they open it. Grant permissions on the user's panel; the
    owner can do everything.
-6. Add a media source and mappings on **Sources** and **Mappings** (see
-   "Media sources and mappings").
+6. Add a media source and mixes on **Sources** and **Mixes** (see
+   "Media sources and mixes").
 
 ## Testing audio
 
@@ -345,24 +345,32 @@ Configuration is split by nature of the data:
   UI's Server settings page, which needs the `server_settings.manage`
   permission. Any of them can be pinned from `.env` instead (see "Setting
   overrides"); a pinned setting is read-only in the UI.
-- **Users, devices, media sources and mappings** — managed in the UI, stored in
+- **Users, devices, media sources and mixes** — managed in the UI, stored in
   the database.
 
-### Media sources and mappings
+### Media sources and mixes
 
-Sources and mappings are managed in the UI and take effect on the next boop,
+Sources and mixes are managed in the UI and take effect on the next boop,
 with no restart.
 
 1. On **Sources**, add a Jellyfin source: a name, the server's URL, an API key,
    and the id of the Jellyfin user BoopBox browses as. BoopBox then indexes
    the server's libraries in the background; the source's drawer shows how far
    it has got.
-2. On **Mappings**, add a mapping. Leave the slug blank to make one from the
+2. On **Mixes**, add a mix. Leave the slug blank to make one from the
    name, or give the slug a tag already carries. In its drawer, add entries
    with the item picker, choose the playback and boxes, and save.
-3. Put the slug on a tag. **Write to tag** in the mapping's drawer sends it to
+3. Put the slug on a tag. **Write to tag** in the mix's drawer sends it to
    a box, and the next tag booped there is written with it. A tag that a box
-   has already read shows on **Tags**; "Set up" makes a mapping with its slug.
+   has already read shows on **Tags**, for the owner; "Set up" makes a mix
+   with its slug.
+
+Each mix belongs to the user who made it and is private until they turn on
+**Public**. Everyone sees their own mixes under **Mine** and other people's
+public ones under **Shared**, and can copy a shared mix with **Copy** to get
+their own version on its own tag. Making and changing mixes needs the "Make
+mixes" permission. The owner sees every mix under **All** and can hand a mix
+to someone else.
 
 A source's credential can also be set from the command line, for example when
 scripting. The command prompts for it, or reads it from stdin, and stores it

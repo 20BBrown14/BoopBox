@@ -6,6 +6,7 @@ import { AccountPage } from "./features/account/AccountPage";
 import { ChangePasswordPage } from "./features/auth/ChangePasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
+import { RequireOwner } from "./features/auth/RequireOwner";
 import { RequirePermission } from "./features/auth/RequirePermission";
 import { DeviceLinkRedirect } from "./features/devices/openDevice";
 import { DevicesPage } from "./features/devices/DevicesPage";
@@ -43,17 +44,17 @@ export function App() {
           <Route
             path="tags"
             element={
-              <RequirePermission permission="mixes.edit">
+              <RequireOwner>
                 <TagsPage />
-              </RequirePermission>
+              </RequireOwner>
             }
           />
           <Route
             path="tags/:id"
             element={
-              <RequirePermission permission="mixes.edit">
+              <RequireOwner>
                 <TagLinkRedirect />
-              </RequirePermission>
+              </RequireOwner>
             }
           />
           <Route

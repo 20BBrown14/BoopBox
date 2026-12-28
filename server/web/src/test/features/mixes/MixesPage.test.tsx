@@ -357,6 +357,48 @@ test("without mixes.edit a user sees Shared by default and can't add", async () 
   await waitFor(() => expect(listedIds()).toEqual([3]));
 });
 
+test("a row duplicates your own mix and opens the copy", async () => {
+  const store = ownedStore();
+  serveMixes(store);
+  const { user } = renderMixes();
+  await card("Owner public");
+
+  await user.click(
+    screen.getByRole("button", { name: "Duplicate Owner private" }),
+  );
+
+  expect(
+    await screen.findByText("Duplicated. Write it to a tag to play it."),
+  ).toBeInTheDocument();
+  expect(store.copies).toEqual([1]);
+  expect(
+    await screen.findByRole("region", { name: "Owner private copy" }),
+  ).toBeInTheDocument();
+});
+
+test("a shared row says Copy", async () => {
+  const store = ownedStore();
+  serveMixes(store);
+  const { user } = renderMixes("/mixes?show=shared");
+  await card("Kid public");
+
+  await user.click(screen.getByRole("button", { name: "Copy Kid public" }));
+
+  expect(
+    await screen.findByText("Copied. Write it to a tag to play it."),
+  ).toBeInTheDocument();
+  expect(store.copies).toEqual([3]);
+});
+
+test("rows have no copy action without mixes.edit", async () => {
+  serveMixes(ownedStore(KID.id));
+  server.use(meHandler(userFixture({ global: [] })));
+  renderMixes();
+
+  await card("Sam public");
+  expect(screen.queryByRole("button", { name: /^Copy / })).toBeNull();
+});
+
 test.each([
   ["mine", "No mixes yet. Add one to choose what a tag plays."],
   ["shared", "No one has shared a mix yet."],

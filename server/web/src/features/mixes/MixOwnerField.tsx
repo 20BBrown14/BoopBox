@@ -1,20 +1,19 @@
-import { Button, Group, Select, Text } from "@mantine/core";
+import { Button, Group, Select, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorText } from "../../api/errorText";
-import { Section } from "../../components/Section";
 import { useUsers } from "../users/api";
 import { type MixDetail, useSetMixOwner } from "./api";
 
 const ALL_USERS_LIMIT = 200;
 
 /**
- * The server owner's: outside the draft, like Write to tag. It bumps the
- * mix's `updated_at`, so it waits for unsaved changes to be saved. Users load
- * when the select first opens.
+ * The server owner's, in Details: outside the draft, like Write to tag. It
+ * bumps the mix's `updated_at`, so it waits for unsaved changes to be saved.
+ * Users load when the select first opens.
  */
-export function MixOwnerSection({
+export function MixOwnerField({
   mix,
   dirty,
   onChanged,
@@ -60,7 +59,7 @@ export function MixOwnerSection({
   };
 
   return (
-    <Section title={t("owner.title")} order={3}>
+    <Stack gap={4}>
       <Group align="flex-end" gap="xs" wrap="nowrap">
         <Select
           label={t("owner.label")}
@@ -88,6 +87,6 @@ export function MixOwnerSection({
           {t("owner.saveFirst")}
         </Text>
       )}
-    </Section>
+    </Stack>
   );
 }

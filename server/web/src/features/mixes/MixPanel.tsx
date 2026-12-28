@@ -121,10 +121,12 @@ function LoadedMixPanel({
       opened={opened}
       onClose={onClose}
       title={mix.data?.name ?? t("detail.title")}
-      badges={mix.data && <HealthBadges mix={mix.data} />}
-      actions={
+      badges={
         mix.data && (
-          <MixCopyButton mix={mix.data} dirty={dirty} onCopied={onCopied} />
+          <>
+            <MixCopyButton mix={mix.data} dirty={dirty} onCopied={onCopied} />
+            <HealthBadges mix={mix.data} />
+          </>
         )
       }
     >

@@ -1,23 +1,22 @@
-# 44 — Tags behind `tags.view`
+# 44 — Tags for the server owner only
 
 Step 8 · Depends on: 40 · Size: S
 
 ## Goal
 
-The Tags screen is an admin view. See
+The Tags screen is the server owner's only, with no permission to grant. See
 [mixes_design.md](../mixes_design.md#tags).
 
 ## Changes
 
-- `tags.view` in `Permission`, the nav item and the route. Until then the UI
-  still gates Tags on `mixes.edit`, so only the server owner can use it.
-- "Set up" needs `mixes.edit`; "Open mix" opens the drawer read-only when the
-  user can't edit it.
-- "See tags" label and description in the `permissions` namespace, and the
-  ownership description for "Make mixes": "Create mixes, and edit, copy and
-  delete your own."
+- Server: no `tags.view`; both tag routes are 403 for anyone but the server
+  owner.
+- UI: an `ownerOnly` nav item and a `RequireOwner` route guard for `/tags` and
+  `/tags/:id`.
+- "Make mixes" gets the ownership description: "Create mixes, and edit, copy
+  and delete your own."
 
 ## Tests
 
-Nav and route by permission, Set up hidden without `mixes.edit`, Open mix on
-another user's mix.
+The tag routes refuse a user holding every permission. The nav and the routes
+hide Tags from a user holding every permission.

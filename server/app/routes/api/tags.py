@@ -1,20 +1,27 @@
-"""Tag routes, for setting up mixes from tags boxes have read. Both need
-`tags.view`. A tag names its mix whoever owns it. Device ids come without
-names; the UI names the boxes the user can see."""
+"""Tag routes, for setting up mixes from tags boxes have read. Both are the
+server owner's only, so a tag can name any mix. Device ids come without names;
+the UI names the boxes."""
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from app.auth import require_permission
+from app.auth import require_user
 from app.db import tags
 from app.db.sorting import Sort
 from app.db.tags import TagRow
+from app.db.users import AuthUser
 from app.errors import ApiError, ErrorCode
 from app.mixes import normalize_slug, slug_problem
 from app.routes.api.pagination import Page, PageParams, page_params
 from app.routes.api.sorting import sort_params
 
-_require_view = require_permission("tags.view")
+
+async def _require_view(user: AuthUser = Depends(require_user)) -> AuthUser:  # noqa: B008
+    if not user.is_owner:
+        raise ApiError(ErrorCode.forbidden)
+    return user
+
+
 _sort = sort_params("TagSort", ["id", "first_seen_at", "last_seen_at", "last_slug"])
 
 router = APIRouter()

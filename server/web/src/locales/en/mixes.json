@@ -112,7 +112,6 @@
     "hidden_other": "Also plays on {{count}} boxes you can't see."
   },
   "owner": {
-    "title": "Owner",
     "label": "Owner",
     "change": "Change owner",
     "changed": "Owner changed.",
@@ -123,7 +122,8 @@
     "duplicate": "Duplicate",
     "copied": "Copied. Write it to a tag to play it.",
     "duplicated": "Duplicated. Write it to a tag to play it.",
-    "saveFirst": "Save your changes first."
+    "saveFirst": "Save your changes first.",
+    "rowLabel": "{{action}} {{name}}"
   },
   "entries": {
     "title": "Entries",

@@ -23,6 +23,8 @@ export interface NavItem {
   icon: Icon;
   /** Hidden from users who lack it. */
   permission?: Permission;
+  /** Shown to the server owner only. */
+  ownerOnly?: true;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -36,7 +38,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: "/tags",
     label: "nav.tags",
     icon: IconNfc,
-    permission: "mixes.edit",
+    ownerOnly: true,
   },
   {
     path: "/sources",

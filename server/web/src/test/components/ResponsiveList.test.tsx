@@ -146,6 +146,39 @@ test.each([true, false])(
   },
 );
 
+test.each([true, false])(
+  "row actions sit outside the row link (wide: %s)",
+  async (wide) => {
+    screenSize(wide);
+    const onRowClick = vi.fn();
+    const onAction = vi.fn<(person: Person) => void>();
+    const { user } = renderList({
+      rowHref: (p) => `/people/${p.id}`,
+      onRowClick,
+      rowActions: (p) => (
+        <button
+          type="button"
+          onClick={() => {
+            onAction(p);
+          }}
+        >
+          Act on {p.name}
+        </button>
+      ),
+    });
+    const button = screen.getByRole("button", { name: "Act on Kid" });
+
+    expect(button.closest("a")).toBeNull();
+    await user.click(button);
+    expect(onAction).toHaveBeenCalledExactlyOnceWith(PEOPLE[1]);
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: /Kid/ })).toHaveAttribute(
+      "href",
+      "/people/2",
+    );
+  },
+);
+
 test.each([true, false])("no rows shows the empty state (wide: %s)", (wide) => {
   screenSize(wide);
   renderList({ rows: [] });

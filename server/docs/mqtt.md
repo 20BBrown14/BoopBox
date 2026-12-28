@@ -93,7 +93,7 @@ The box should stream `url`.
 | `url` | string | Signed, time-limited stream URL. Built from the server's `public_base_url`; the `sig` token expires. |
 | `title`,`album`,`artist` | string \| null | Optional metadata; the box may ignore them. |
 | `duration` | int \| null | Whole seconds, when known. |
-| `pos` | int \| null | The item's position in its pass, for `all` and `all_repeat` mappings. Null otherwise. |
+| `pos` | int \| null | The item's position in its pass, for `all` and `all_repeat` mixes. Null otherwise. |
 | `deferred` | bool | `true` for the next item of a pass, sent in answer to `finished`. |
 
 The `url` carries an HMAC-signed token bound to the device, source, and item,
@@ -117,7 +117,7 @@ A boop could not be answered.
   "v": 1,
   "boop": { "id": "a1b2c3", "slug": "boop/zelda" },
   "code": "unknown_tag",
-  "message": "no mapping for the booped tag"
+  "message": "no mix for the booped tag"
 }
 ```
 
@@ -388,7 +388,7 @@ Carried in the `error` message `code` field.
 
 | Code | Meaning |
 |------|---------|
-| `unknown_tag` | The booped `slug` has no mapping. |
+| `unknown_tag` | The booped `slug` has no mix. |
 | `item_unavailable` | The resolved item could not be opened upstream. |
 | `source_unavailable` | The media source is unreachable. |
 | `unsupported_version` | The boop's protocol version is missing or unsupported. |

@@ -52,6 +52,11 @@ interface ResponsiveListProps<Row, S extends string> {
    * Modified and middle clicks still follow it, so a row opens in a new tab.
    */
   onRowClick?: (row: Row) => void;
+  /**
+   * Buttons for a row, kept out of the row link: a last column in the table,
+   * the foot of the card on small screens.
+   */
+  rowActions?: (row: Row) => ReactNode;
   empty: ReactNode;
   /** With `defaultSort` and `onSortChange`, makes the `sort` columns sortable. */
   sort?: ListSort<S>;
@@ -189,6 +194,7 @@ export function ResponsiveList<Row, S extends string = string>({
   columns,
   rowHref,
   onRowClick,
+  rowActions,
   empty,
   sort,
   defaultSort,
@@ -243,6 +249,7 @@ export function ResponsiveList<Row, S extends string = string>({
                 </Table.Th>
               );
             })}
+            {rowActions && <Table.Th />}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -263,6 +270,13 @@ export function ResponsiveList<Row, S extends string = string>({
                   )}
                 </Table.Td>
               ))}
+              {rowActions && (
+                <Table.Td className={classes.actions}>
+                  <Group gap={4} justify="flex-end" wrap="nowrap">
+                    {rowActions(row)}
+                  </Group>
+                </Table.Td>
+              )}
             </Table.Tr>
           ))}
         </Table.Tbody>
@@ -294,6 +308,22 @@ export function ResponsiveList<Row, S extends string = string>({
             </Stack>
           </>
         );
+        if (rowHref && rowActions) {
+          return (
+            <Card key={rowKey(row)} withBorder={true}>
+              <Link
+                to={rowHref(row)}
+                onClick={rowClick(row)}
+                className={classes.cardLink}
+              >
+                {body}
+              </Link>
+              <Group gap={4} justify="flex-end" mt="xs">
+                {rowActions(row)}
+              </Group>
+            </Card>
+          );
+        }
         return rowHref ? (
           <Card
             key={rowKey(row)}
