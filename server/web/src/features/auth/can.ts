@@ -6,11 +6,12 @@ export type Permission =
   | "users.manage"
   | "devices.manage"
   | "sources.manage"
-  | "mappings.edit"
+  | "mixes.edit"
   | "ota.manage"
   | "server_settings.manage"
   | "device.view"
-  | "device.control";
+  | "device.control"
+  | "device.manage";
 
 /**
  * Mirrors the server's check: owner, then a global grant, then a grant on the

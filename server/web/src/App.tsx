@@ -6,11 +6,18 @@ import { AccountPage } from "./features/account/AccountPage";
 import { ChangePasswordPage } from "./features/auth/ChangePasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
+import { RequireOwner } from "./features/auth/RequireOwner";
 import { RequirePermission } from "./features/auth/RequirePermission";
 import { DeviceLinkRedirect } from "./features/devices/openDevice";
 import { DevicesPage } from "./features/devices/DevicesPage";
 import { InvitePage } from "./features/invite/InvitePage";
+import { MixesPage } from "./features/mixes/MixesPage";
+import { MixLinkRedirect } from "./features/mixes/openMix";
+import { TagLinkRedirect } from "./features/tags/openTag";
+import { TagsPage } from "./features/tags/TagsPage";
 import { ServerSettingsPage } from "./features/serverSettings/ServerSettingsPage";
+import { SourceLinkRedirect } from "./features/sources/openSource";
+import { SourcesPage } from "./features/sources/SourcesPage";
 import { UserLinkRedirect } from "./features/users/openUser";
 import { UsersPage } from "./features/users/UsersPage";
 
@@ -32,6 +39,40 @@ export function App() {
           />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/:id" element={<DeviceLinkRedirect />} />
+          <Route path="mixes" element={<MixesPage />} />
+          <Route path="mixes/:id" element={<MixLinkRedirect />} />
+          <Route
+            path="tags"
+            element={
+              <RequireOwner>
+                <TagsPage />
+              </RequireOwner>
+            }
+          />
+          <Route
+            path="tags/:id"
+            element={
+              <RequireOwner>
+                <TagLinkRedirect />
+              </RequireOwner>
+            }
+          />
+          <Route
+            path="sources"
+            element={
+              <RequirePermission permission="sources.manage">
+                <SourcesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="sources/:id"
+            element={
+              <RequirePermission permission="sources.manage">
+                <SourceLinkRedirect />
+              </RequirePermission>
+            }
+          />
           <Route
             path="users"
             element={

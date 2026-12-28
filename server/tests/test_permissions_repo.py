@@ -66,12 +66,12 @@ async def test_adds_removes_and_keeps_in_one_call(services, db_path):
 
     await _replace(
         services,
-        {"users.manage", "mappings.edit"},
+        {"users.manage", "mixes.edit"},
         {"kitchen": {"device.view"}, "bedroom": {"device.control"}},
     )
 
     assert _global_rows(db_path) == [
-        ("mappings.edit", NOW, ADMIN),
+        ("mixes.edit", NOW, ADMIN),
         ("users.manage", T, 1),
     ]
     assert _device_rows(db_path) == [

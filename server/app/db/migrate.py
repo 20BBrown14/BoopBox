@@ -8,16 +8,24 @@ from collections.abc import Callable
 from sqlalchemy import Connection, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.db.tables import metadata, schema_info
+from app.db.tables import metadata, schema_info, source_items, source_seeds
 from app.db.timestamps import timestamp
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MIN_SQLITE_VERSION = (3, 37, 0)
 
+
+def _add_source_cache(conn: Connection) -> None:
+    # Built from tables.py, so a later change to these tables needs its own
+    # step rather than an edit here.
+    source_items.create(conn)
+    source_seeds.create(conn)
+
+
 # MIGRATIONS[n] upgrades a database from version n - 1 to n.
-MIGRATIONS: dict[int, Callable[[Connection], None]] = {}
+MIGRATIONS: dict[int, Callable[[Connection], None]] = {2: _add_source_cache}
 
 
 class SchemaError(RuntimeError):

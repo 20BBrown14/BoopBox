@@ -1,0 +1,9 @@
+{
+  "Items": [
+    {"Name": "Icky Sticky Bubble Gum", "Id": "4983af7c5398c69062c5b5d93c02c6d7", "Type": "Audio", "IsFolder": false, "Artists": ["Martin and Rose Music"], "AlbumArtist": "Martin and Rose Music", "Album": "Icky Sticky Bubble Gum", "AlbumId": "e7c3895ebe73785a7b73490a51920dd8", "RunTimeTicks": 992880000},
+    {"Name": "Old MacDonald Had a Farm", "Id": "9f091fb21107d38a573afa8b30602156", "Type": "Audio", "IsFolder": false, "Artists": ["Super Simple Songs"], "AlbumArtist": "Super Simple Songs", "Album": "Old MacDonald Had a Farm & More Kids Songs", "AlbumId": "e7c3895ebe73785a7b73490a51920dd8", "RunTimeTicks": 1921920000},
+    {"Name": "The Wheels on the Bus", "Id": "ad99abeac9668ec429901cca8df982a2", "Type": "Audio", "IsFolder": false, "Artists": ["Nursery Rhymes Band"], "AlbumArtist": "Nursery Rhymes Band", "Album": "Nursery Rhymes Classics", "AlbumId": "e7c3895ebe73785a7b73490a51920dd8", "RunTimeTicks": 1080240000}
+  ],
+  "TotalRecordCount": 19,
+  "StartIndex": 2
+}

@@ -1,13 +1,19 @@
 import base64
+import json
 import os
 import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth.passwords import _hasher
 from app.config import get_env
 from app.errors import ErrorCode
 from app.main import create_app
+from app.models import DeviceStatus
+from app.mqtt import MqttNotConnected
+from app.mqtt.status import StatusStore
+from app.protocol import PROTOCOL_VERSION
 from app.security import hash_secret
 from app.startup import start
 from app.types.source import SourceError
@@ -42,10 +48,32 @@ def env(tmp_path, monkeypatch):
     get_env.cache_clear()
 
 
+class RecordingSeeder:
+    """Stands in for `SourceSeeder` in API tests, so routes never start real
+    background jobs. `calls` lists (method, source_id)."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int]] = []
+
+    async def request(self, source_id: int) -> None:
+        self.calls.append(("request", source_id))
+
+    async def enabled(self, source_id: int) -> None:
+        self.calls.append(("enabled", source_id))
+
+    async def pause(self, source_id: int) -> None:
+        self.calls.append(("pause", source_id))
+
+    async def forget(self, source_id: int) -> None:
+        self.calls.append(("forget", source_id))
+
+
 @pytest.fixture
 def client(env):
     with TestClient(create_app()) as c:
         c.db_path = env.db_path
+        c.seeder = RecordingSeeder()
+        c.app.state.seeder = c.seeder
         yield c
 
 
@@ -134,46 +162,108 @@ def add_source(
     )
 
 
-def add_mapping(
+def add_mix(
     db_path: str,
-    mapping_id: int,
+    mix_id: int,
     slug: str,
     *,
     all_devices: bool = True,
     play_order: str = "random",
     devices: tuple[str, ...] = (),
+    name: str | None = None,
+    updated_at: str = T,
+    owner_id: int = 1,
+    public: bool = False,
 ) -> None:
+    """User 1 is the server owner the app creates at startup."""
     run_sql(
         db_path,
-        "INSERT INTO mappings (id, slug, name, all_devices, play_order, created_at, "
-        "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (mapping_id, slug, slug, int(all_devices), play_order, T, T),
+        "INSERT INTO mixes (id, slug, name, owner_id, public, all_devices, "
+        "play_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            mix_id,
+            slug,
+            name or slug,
+            owner_id,
+            int(public),
+            int(all_devices),
+            play_order,
+            T,
+            updated_at,
+        ),
     )
     for device_id in devices:
         run_sql(
             db_path,
-            "INSERT INTO mapping_devices (mapping_id, device_id, created_at) "
-            "VALUES (?, ?, ?)",
-            (mapping_id, device_id, T),
+            "INSERT INTO mix_devices (mix_id, device_id, created_at) VALUES (?, ?, ?)",
+            (mix_id, device_id, T),
         )
 
 
 def add_entry(
     db_path: str,
     entry_id: int,
-    mapping_id: int,
+    mix_id: int,
     source_id: int,
     item: str,
     *,
     kind: str = "item",
     position: int = 0,
     status: str = "unknown",
+    title: str | None = None,
+    created_at: str = T,
+    deleted: bool = False,
 ) -> None:
     run_sql(
         db_path,
-        "INSERT INTO mapping_entries (id, mapping_id, source_id, item, kind, position, "
-        "status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (entry_id, mapping_id, source_id, item, kind, position, status, T, T),
+        "INSERT INTO mix_entries (id, mix_id, source_id, item, kind, position, "
+        "title, status, created_at, updated_at, deleted_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            entry_id,
+            mix_id,
+            source_id,
+            item,
+            kind,
+            position,
+            title,
+            status,
+            created_at,
+            created_at,
+            T if deleted else None,
+        ),
+    )
+
+
+def add_tag(
+    db_path: str,
+    tag_id: int,
+    uid: str,
+    last_slug: str,
+    *,
+    first_slug: str | None = None,
+    device_id: str = "box",
+    first_device_id: str | None = None,
+    first_seen_at: str = T,
+    last_seen_at: str = T,
+) -> None:
+    """The devices must exist. `first_slug` and `first_device_id` default to
+    the last ones."""
+    run_sql(
+        db_path,
+        "INSERT INTO tags (id, uid, first_seen_at, first_seen_device_id, "
+        "first_slug, last_seen_at, last_seen_device_id, last_slug) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            tag_id,
+            uid,
+            first_seen_at,
+            first_device_id or device_id,
+            last_slug if first_slug is None else first_slug,
+            last_seen_at,
+            device_id,
+            last_slug,
+        ),
     )
 
 
@@ -277,6 +367,39 @@ def owner_headers(client) -> dict[str, str]:
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
+MEMBER_ID, MEMBER = 2, "member"
+MEMBER_PASSWORD = "member-password-123"
+
+
+def member_headers(client, *permissions: str) -> dict[str, str]:
+    """A token for a non-owner user holding just these global permissions."""
+    add_user(client.db_path, MEMBER_ID, "Member")
+    add_identity(
+        client.db_path, MEMBER_ID, MEMBER, secret_hash=_hasher.hash(MEMBER_PASSWORD)
+    )
+    for permission in permissions:
+        run_sql(
+            client.db_path,
+            "INSERT INTO user_permissions (user_id, permission_id, granted_at) "
+            "VALUES (?, ?, ?)",
+            (MEMBER_ID, permission, T),
+        )
+    r = login(client, MEMBER, MEMBER_PASSWORD)
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def grant_device(
+    db_path: str, user_id: int, device_id: str, permission: str = "device.view"
+) -> None:
+    run_sql(
+        db_path,
+        "INSERT INTO user_device_permissions (user_id, device_id, permission_id, "
+        "granted_at) VALUES (?, ?, ?, ?)",
+        (user_id, device_id, permission, T),
+    )
+
+
 class StubSources:
     """Stands in for SourceRegistry with fixed instances keyed by id."""
 
@@ -293,3 +416,27 @@ class StubSources:
 
     async def aclose(self) -> None:
         pass
+
+
+class StubMqtt:
+    """Stands in for `MqttService` in API tests. `sent` lists (device id, wire
+    payload) and `cleared` the ids whose status was cleared."""
+
+    def __init__(self) -> None:
+        self.statuses = StatusStore()
+        self.connected = True
+        self.sent: list[tuple[str, dict]] = []
+        self.cleared: list[str] = []
+
+    def report(self, device_id: str, **fields) -> None:
+        status = DeviceStatus(v=PROTOCOL_VERSION, **fields)
+        self.statuses.report(device_id, status, T)
+
+    async def send_device_cmd(self, device_id: str, cmd) -> None:
+        if not self.connected:
+            raise MqttNotConnected("mqtt client not connected")
+        self.sent.append((device_id, json.loads(cmd.model_dump_json())))
+
+    async def clear_status(self, device_id: str) -> None:
+        self.statuses.forget(device_id)
+        self.cleared.append(device_id)

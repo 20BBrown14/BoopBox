@@ -1,4 +1,5 @@
-"""Pydantic v2 payload models for the MQTT contract: boop, play, error, cmd.
+"""Pydantic v2 payload models for the MQTT contract: boop, play, error, cmd,
+finished, status.
 
 Every model carries `v`. Inbound `Boop` reads `v` from the wire (no default so
 the server version-checks it). Outbound models (`Play`, `Error`, `Cmd`) default
@@ -7,10 +8,12 @@ site doing so.
 """
 
 from enum import StrEnum
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
 from app.errors import ErrorCode
+from app.mixes import SLUG_MAX
 from app.protocol import PROTOCOL_VERSION
 
 
@@ -44,7 +47,8 @@ class Play(BaseModel):
 
     `boop` is present only when a boop caused this play; a future
     server-initiated play omits it. Metadata fields are optional (the box may
-    ignore them);
+    ignore them). `pos` is set when the play is part of a pass the box reports
+    back on. A `deferred` play queues behind the current one.
     """
 
     v: int = PROTOCOL_VERSION
@@ -54,6 +58,8 @@ class Play(BaseModel):
     duration: int | None = None  # whole seconds
     album: str | None = None
     artist: str | None = None
+    pos: int | None = None
+    deferred: bool = False
 
 
 class Error(BaseModel):
@@ -73,6 +79,12 @@ class Error(BaseModel):
 class CmdName(StrEnum):
     get_version = "get_version"
     flash = "flash"
+    write_tag = "write_tag"
+    resume = "resume"
+    pause = "pause"
+    stop = "stop"
+    volume_up = "volume_up"
+    volume_down = "volume_down"
 
 
 class Cmd(BaseModel):
@@ -102,6 +114,44 @@ class FlashCmd(BaseModel):
     cmd: CmdName = CmdName.flash
     url: str
     md5: str
+
+
+class WriteTagCmd(BaseModel):
+    """`write_tag` published to `boopbox/<id>/cmd` (per-device only).
+
+    The box writes `slug` onto the next tag tapped on it. Protocol v1 has no
+    reply, so the server never learns whether it worked.
+    """
+
+    v: int = PROTOCOL_VERSION
+    cmd: CmdName = CmdName.write_tag
+    slug: str
+
+
+class Finished(BaseModel):
+    """Inbound on `boopbox/<id>/finished`: the item at `pos` of the pass that
+    `boop` started is about to end. `pos` echoes the play's own."""
+
+    v: int
+    boop: BoopRef
+    pos: int | None = None
+
+
+class DeviceStatus(BaseModel):
+    """Inbound, retained, on `boopbox/<id>/status`. The last will carries only
+    `v` and `online: false`, so everything else is optional."""
+
+    v: int
+    online: bool
+    player: Literal["idle", "playing", "paused"] | None = None
+    volume: float | None = Field(default=None, ge=0, le=1)
+    muted: bool | None = None
+    slug: str | None = Field(default=None, max_length=SLUG_MAX)
+    pos: int | None = Field(default=None, ge=0)
+    battery: int | None = Field(default=None, ge=0, le=100)
+    rssi: int | None = None
+    uptime: int | None = Field(default=None, ge=0)
+    commands: list[Annotated[str, Field(max_length=32)]] | None = None
 
 
 class VersionReply(BaseModel):

@@ -15,7 +15,7 @@ class BoopRecord:
     slug: str | None = None
     correlation_id: str | None = None
     box_at: str | None = None
-    mapping_id: int | None = None
+    mix_id: int | None = None
     entry_id: int | None = None
     source_id: int | None = None
     item: str | None = None
@@ -54,7 +54,7 @@ async def record(conn: AsyncConnection, rec: BoopRecord, now: str) -> None:
             box_at=rec.box_at,
             correlation_id=rec.correlation_id,
             outcome=rec.outcome,
-            mapping_id=rec.mapping_id,
+            mix_id=rec.mix_id,
             entry_id=rec.entry_id,
             source_id=rec.source_id,
             item=rec.item,

@@ -254,3 +254,76 @@ test.each(["0", "-1", "abc", "1.5"])("?page=%s is page 1", async (page) => {
   await card("Alice");
   expect(queries.map((query) => query.get("offset"))).toEqual(["0"]);
 });
+
+/** The listed users' ids, in order. */
+function listedIds() {
+  return screen
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href") ?? "")
+    .filter((href) => href.startsWith("/users/"))
+    .map((href) => Number(href.slice("/users/".length)));
+}
+
+const [ALICE, KID, PENDING, GONE] = [1, 2, 3, 4];
+
+test("the default order is by id and the request says so", async () => {
+  const queries = serveUsers(mixedStore());
+  renderUsers();
+
+  await card("Gone");
+  expect(listedIds()).toEqual([ALICE, KID, PENDING, GONE]);
+  expect(queries[0].get("sort")).toBe("id");
+  expect(queries[0].get("order")).toBe("asc");
+  expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveValue(
+    "Default order",
+  );
+});
+
+test("sorting goes in the URL, asks the server and goes back to page 1", async () => {
+  const queries = serveUsers(manyUsers(USERS_PAGE_SIZE + 1));
+  const { user } = renderUsers("/users?page=2");
+  await screen.findByRole("link", { name: /User 51/ });
+
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Name" }));
+  await user.click(screen.getByRole("button", { name: "Ascending" }));
+
+  await screen.findByRole("button", { name: "Descending" });
+  expect(location()).toHaveTextContent(
+    /^\/users\?sort=display_name&order=desc$/,
+  );
+  expect(await screen.findByRole("link", { name: /User 51/ })).toBeVisible();
+  expect(listedIds()[0]).toBe(51);
+  const last = queries.at(-1);
+  expect(last?.get("sort")).toBe("display_name");
+  expect(last?.get("order")).toBe("desc");
+  expect(last?.get("offset")).toBe("0");
+});
+
+test("last login starts newest first", async () => {
+  const store = mixedStore();
+  store.users[1].last_login_at = "2026-03-01T00:00:00.000Z";
+  const queries = serveUsers(store);
+  const { user } = renderUsers();
+  await card("Gone");
+
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Last login" }));
+
+  await waitFor(() => expect(listedIds()[0]).toBe(KID));
+  expect(listedIds()).toEqual([KID, GONE, ALICE, PENDING]);
+  expect(location()).toHaveTextContent(
+    /^\/users\?sort=last_login_at&order=desc$/,
+  );
+  expect(queries.at(-1)?.get("order")).toBe("desc");
+});
+
+test("?sort and ?order in the URL are sent", async () => {
+  const queries = serveUsers(mixedStore());
+  renderUsers("/users?sort=display_name&order=desc");
+
+  await card("Alice");
+  expect(listedIds()).toEqual([PENDING, KID, GONE, ALICE]);
+  expect(queries[0].get("sort")).toBe("display_name");
+  expect(queries[0].get("order")).toBe("desc");
+});

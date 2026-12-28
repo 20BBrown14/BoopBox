@@ -49,8 +49,13 @@ function sameGrants(a: Grants, b: Grants): boolean {
 
 const VIEW = "device.view";
 const CONTROL = "device.control";
+const MANAGE = "device.manage";
+/** On a device, these need View there or everywhere. */
+const NEEDS_VIEW = [CONTROL, MANAGE];
+/** In the catalog but not used by anything yet. */
+const HIDDEN = new Set([MANAGE]);
 
-/** Control on a device needs View there or everywhere. */
+/** Drops per-box grants that lost the View they need. */
 function withoutOrphanedControl(grants: Grants): Grants {
   if (grants.global.includes(VIEW)) return grants;
   return {
@@ -58,11 +63,16 @@ function withoutOrphanedControl(grants: Grants): Grants {
     devices: Object.fromEntries(
       Object.entries(grants.devices).map(([device, ids]) => [
         device,
-        ids.includes(VIEW) ? ids : ids.filter((id) => id !== CONTROL),
+        ids.includes(VIEW) ? ids : ids.filter((id) => !NEEDS_VIEW.includes(id)),
       ]),
     ),
   };
 }
+
+const CELL_LABELS = {
+  [VIEW]: "section.viewOn",
+  [CONTROL]: "section.controlOn",
+} as const;
 
 function DeviceGrants({
   devices,
@@ -78,31 +88,28 @@ function DeviceGrants({
   const { t } = useTranslation("permissions");
   const headingId = useId();
   const viewEverywhere = grants.global.includes(VIEW);
-  const controlEverywhere = grants.global.includes(CONTROL);
   const idsFor = (device: string) => grants.devices[device] ?? [];
 
   const toggle = (device: string, permission: string, on: boolean) => {
     let ids = idsFor(device).filter((id) => id !== permission);
     if (on) ids.push(permission);
-    if (!on && permission === VIEW) ids = ids.filter((id) => id !== CONTROL);
+    if (!on && permission === VIEW && !viewEverywhere) {
+      ids = ids.filter((id) => !NEEDS_VIEW.includes(id));
+    }
     onChange({ ...grants, devices: { ...grants.devices, [device]: ids } });
   };
 
   const cell = (
     device: GrantableDevice,
-    permission: string,
-    covered: boolean,
-    allowed: boolean,
+    permission: keyof typeof CELL_LABELS,
   ) => {
     const name = device.friendly_name ?? device.id;
+    const covered = grants.global.includes(permission);
+    const allowed =
+      permission === VIEW || viewEverywhere || idsFor(device.id).includes(VIEW);
     return (
       <Checkbox
-        aria-label={t(
-          permission === VIEW ? "section.viewOn" : "section.controlOn",
-          {
-            box: name,
-          },
-        )}
+        aria-label={t(CELL_LABELS[permission], { box: name })}
         label={covered ? t("section.allBoxes") : undefined}
         checked={covered || idsFor(device.id).includes(permission)}
         disabled={readOnly || covered || !allowed}
@@ -139,18 +146,12 @@ function DeviceGrants({
     {
       id: "view",
       header: t("section.view"),
-      render: (device) => cell(device, VIEW, viewEverywhere, true),
+      render: (device) => cell(device, VIEW),
     },
     {
       id: "control",
       header: t("section.control"),
-      render: (device) =>
-        cell(
-          device,
-          CONTROL,
-          controlEverywhere,
-          viewEverywhere || idsFor(device.id).includes(VIEW),
-        ),
+      render: (device) => cell(device, CONTROL),
     },
   ];
 
@@ -195,7 +196,7 @@ function GrantsEditor({
   const unchanged = sameGrants(grants, saved);
 
   const globalCapable = catalog.permissions.filter(
-    (permission) => permission.scope !== "device",
+    (permission) => permission.scope !== "device" && !HIDDEN.has(permission.id),
   );
 
   // mutateAsync: a successful save remounts this editor, and mutate's

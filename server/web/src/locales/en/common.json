@@ -6,8 +6,23 @@
   "resizePanel": "Resize panel",
   "loading": "Loading",
   "retry": "Try again",
+  "discardChanges": {
+    "title": "Discard changes?",
+    "message": "Your changes haven't been saved.",
+    "confirm": "Discard",
+    "keep": "Keep editing"
+  },
+  "sort": {
+    "by": "Sort by",
+    "default": "Default order",
+    "ascending": "Ascending",
+    "descending": "Descending"
+  },
   "nav": {
     "devices": "Devices",
+    "mixes": "Mixes",
+    "tags": "Tags",
+    "sources": "Sources",
     "users": "Users",
     "serverSettings": "Server settings",
     "account": "Account"

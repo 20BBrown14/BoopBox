@@ -9,11 +9,13 @@ from pydantic import BaseModel, Field
 from app.auth import require_permission
 from app.auth.invites import hash_code, new_code
 from app.db import invites, users
+from app.db.sorting import Sort
 from app.db.timestamps import timestamp
 from app.db.users import AuthUser
 from app.errors import ApiError, ErrorCode
 from app.routes.api.me import LoginOut
 from app.routes.api.pagination import Page, PageParams, page_params
+from app.routes.api.sorting import sort_params
 from app.validation import (
     clean,
     email_problem,
@@ -27,6 +29,7 @@ DISPLAY_NAME_MIN, DISPLAY_NAME_MAX = 1, 64
 # One callable for the router and the handlers, so FastAPI runs the check once
 # per request and hands the handlers the same user.
 _require_manage = require_permission("users.manage")
+_sort = sort_params("UserSort", ["id", "display_name", "last_login_at"])
 
 router = APIRouter(dependencies=[Depends(_require_manage)])
 
@@ -125,11 +128,12 @@ async def _existing(conn, user_id: int, now: str) -> users.UserDetail:
 async def list_users(
     request: Request,
     page: PageParams = Depends(page_params),  # noqa: B008
+    sort: Sort = Depends(_sort),  # noqa: B008
 ) -> UserPage:
     async with request.app.state.db.read() as conn:
         total = await users.count_users(conn)
         rows = await users.list_users(
-            conn, timestamp(), limit=page.limit, offset=page.offset
+            conn, timestamp(), limit=page.limit, offset=page.offset, sort=sort
         )
     return UserPage(
         items=[UserOut(**_user_fields(row)) for row in rows],

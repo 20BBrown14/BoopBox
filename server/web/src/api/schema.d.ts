@@ -132,6 +132,26 @@ export interface paths {
         patch: operations["update_device_api_devices__device_id__patch"];
         trace?: never;
     };
+    "/api/devices/{device_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Command
+         * @description 202 means only that it was sent; the box's next status shows the effect.
+         */
+        post: operations["send_command_api_devices__device_id__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{device_id}/device-token": {
         parameters: {
             query?: never;
@@ -227,6 +247,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mixes
+         * @description `show` is `mine`, `shared` (other users' public mixes) or `all`, which
+         *     is the server owner's only. `needs_attention` keeps mixes with nothing to
+         *     play, or with missing or unusable entries. `search` matches the name or
+         *     the slug.
+         */
+        get: operations["list_mixes_api_mixes_get"];
+        put?: never;
+        /**
+         * Create Mix
+         * @description A new mix is the caller's, private, applies to every box and has no
+         *     entries. A given slug that's taken is a conflict; a proposed one gets a
+         *     random suffix instead.
+         */
+        post: operations["create_mix_api_mixes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mixes/{mix_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mix */
+        get: operations["get_mix_api_mixes__mix_id__get"];
+        /**
+         * Save Mix
+         * @description Replaces the whole mix. A body equal to the current state changes
+         *     nothing, `updated_at` included.
+         */
+        put: operations["save_mix_api_mixes__mix_id__put"];
+        post?: never;
+        /**
+         * Delete Mix
+         * @description A hard delete: the slug stops resolving at once and is free again.
+         *     Refused while the mix's box list has boxes the caller can't see, since
+         *     those boxes would stop playing the tag.
+         */
+        delete: operations["delete_mix_api_mixes__mix_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mixes/{mix_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Mix
+         * @description Looks every live entry up on its source. Sources are called outside
+         *     any transaction, so a slow one doesn't hold the database.
+         */
+        post: operations["check_mix_api_mixes__mix_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mixes/{mix_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Mix
+         * @description A new private mix of the caller's with the original's settings, live
+         *     entries and the listed boxes the caller can see. A copy of the caller's own
+         *     mix, a duplicate, is named "{name} copy"; any other keeps its name. The
+         *     slug is proposed from the new name.
+         */
+        post: operations["copy_mix_api_mixes__mix_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mixes/{mix_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Owner
+         * @description Server owner only. The new owner is any live user who isn't disabled;
+         *     the box list and `public` stay as they are.
+         */
+        put: operations["set_owner_api_mixes__mix_id__owner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mixes/{mix_id}/write-tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Tag
+         * @description Sends the box `write_tag` with the slug. 202 means only that it was
+         *     sent; the box doesn't report back. Any mix the caller can see may be
+         *     written.
+         */
+        post: operations["write_tag_api_mixes__mix_id__write_tag_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ota/update": {
         parameters: {
             query?: never;
@@ -298,6 +462,175 @@ export interface paths {
          * @description Back to the default. Deletes the stored value.
          */
         delete: operations["reset_server_setting_api_server_settings__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/source-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Source Types */
+        get: operations["list_source_types_api_source_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sources */
+        get: operations["list_sources_api_sources_get"];
+        put?: never;
+        /** Create Source */
+        post: operations["create_source_api_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Source */
+        get: operations["get_source_api_sources__source_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Source */
+        delete: operations["delete_source_api_sources__source_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Source */
+        patch: operations["update_source_api_sources__source_id__patch"];
+        trace?: never;
+    };
+    "/api/sources/{source_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Source
+         * @description Works on a disabled source too. Upstream detail stays in the log.
+         */
+        post: operations["check_source_api_sources__source_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Source
+         * @description Roots without `parent` or `search`; one of them otherwise. Roots come
+         *     back in one page and ignore `limit` and `offset`.
+         */
+        get: operations["browse_source_api_sources__source_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Secret */
+        put: operations["replace_secret_api_sources__source_id__secret_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reseed Source
+         * @description Re-index: starts the seed over. The item cache is kept.
+         */
+        post: operations["reseed_source_api_sources__source_id__seed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tags
+         * @description `has_mix=false` includes tags whose slug isn't a BoopBox slug.
+         */
+        get: operations["list_tags_api_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tag */
+        get: operations["get_tag_api_tags__tag_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -494,6 +827,48 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BrowseNodeOut */
+        BrowseNodeOut: {
+            /** Browsable */
+            browsable: boolean;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: ("item" | "collection") | null;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "library" | "folder" | "artist" | "album" | "playlist" | "collection" | "track";
+        };
+        /** BrowsePageOut */
+        BrowsePageOut: {
+            /** Items */
+            items: components["schemas"]["BrowseNodeOut"][];
+            /** Next Offset */
+            next_offset: number | null;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** CheckOut */
+        CheckOut: {
+            code: components["schemas"]["ErrorCode"] | null;
+            /** Ok */
+            ok: boolean;
+        };
+        /** CommandIn */
+        CommandIn: {
+            /** Args */
+            args?: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
         /** DeviceCreate */
         DeviceCreate: {
             /** Friendly Name */
@@ -531,6 +906,7 @@ export interface components {
             ota_secret_set: boolean;
             /** Revoked */
             revoked: boolean;
+            status: components["schemas"]["DeviceStatusOut"] | null;
             /** Updated At */
             updated_at: string;
         };
@@ -545,6 +921,36 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * DeviceSort
+         * @enum {string}
+         */
+        DeviceSort: "id" | "name" | "last_seen_at";
+        /** DeviceStatusOut */
+        DeviceStatusOut: {
+            /** Battery */
+            battery: number | null;
+            /** Commands */
+            commands: string[];
+            /** Muted */
+            muted: boolean | null;
+            /** Online */
+            online: boolean;
+            /** Player */
+            player: ("idle" | "playing" | "paused") | null;
+            /** Pos */
+            pos: number | null;
+            /** Reported At */
+            reported_at: string;
+            /** Rssi */
+            rssi: number | null;
+            /** Slug */
+            slug: string | null;
+            /** Uptime */
+            uptime: number | null;
+            /** Volume */
+            volume: number | null;
+        };
         /** DeviceUpdate */
         DeviceUpdate: {
             /** Friendly Name */
@@ -554,6 +960,54 @@ export interface components {
             /** Revoked */
             revoked?: boolean;
         };
+        /** EntryOut */
+        EntryOut: {
+            /** Id */
+            id: number;
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "item" | "collection";
+            /** Source Id */
+            source_id: number;
+            /** Source Name */
+            source_name: string | null;
+            /** Source Usable */
+            source_usable: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unknown" | "ok" | "missing";
+            /** Status Checked At */
+            status_checked_at: string | null;
+            /** Title */
+            title: string | null;
+        };
+        /** EntrySave */
+        EntrySave: {
+            /** Id */
+            id?: number | null;
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "item" | "collection";
+            /** Source Id */
+            source_id?: number | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * ErrorCode
+         * @enum {string}
+         */
+        ErrorCode: "unknown_tag" | "item_unavailable" | "source_unavailable" | "unsupported_version" | "unauthorized" | "forbidden" | "invalid_request" | "not_found" | "conflict" | "mqtt_unavailable" | "device_offline" | "command_unsupported" | "mix_in_use";
         /** GrantableDeviceOut */
         GrantableDeviceOut: {
             /** Friendly Name */
@@ -627,10 +1081,148 @@ export interface components {
             must_change_password: boolean;
             permissions: components["schemas"]["PermissionsOut"];
         };
+        /** MixCreate */
+        MixCreate: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug?: string | null;
+        };
+        /** MixDetail */
+        MixDetail: {
+            /** All Devices */
+            all_devices: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Created At */
+            created_at: string;
+            /** Device Count */
+            device_count: number;
+            /** Device Ids */
+            device_ids: string[];
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** Entry Count */
+            entry_count: number;
+            /** Hidden Device Count */
+            hidden_device_count: number;
+            /** Id */
+            id: number;
+            /** Missing Count */
+            missing_count: number;
+            /** Name */
+            name: string;
+            owner: components["schemas"]["MixOwner"];
+            /**
+             * Play Order
+             * @enum {string}
+             */
+            play_order: "sequential" | "random";
+            /**
+             * Play Type
+             * @enum {string}
+             */
+            play_type: "one" | "all" | "all_repeat";
+            /** Public */
+            public: boolean;
+            /** Slug */
+            slug: string;
+            /** Unusable Count */
+            unusable_count: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** MixOut */
+        MixOut: {
+            /** All Devices */
+            all_devices: boolean;
+            /** Device Count */
+            device_count: number;
+            /** Entry Count */
+            entry_count: number;
+            /** Id */
+            id: number;
+            /** Missing Count */
+            missing_count: number;
+            /** Name */
+            name: string;
+            owner: components["schemas"]["MixOwner"];
+            /**
+             * Play Order
+             * @enum {string}
+             */
+            play_order: "sequential" | "random";
+            /**
+             * Play Type
+             * @enum {string}
+             */
+            play_type: "one" | "all" | "all_repeat";
+            /** Public */
+            public: boolean;
+            /** Slug */
+            slug: string;
+            /** Unusable Count */
+            unusable_count: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** MixOwner */
+        MixOwner: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+        };
+        /** MixPage */
+        MixPage: {
+            /** Items */
+            items: components["schemas"]["MixOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** MixSave */
+        MixSave: {
+            /** All Devices */
+            all_devices: boolean;
+            /** Device Ids */
+            device_ids: string[];
+            /** Entries */
+            entries: components["schemas"]["EntrySave"][];
+            /** Expected Updated At */
+            expected_updated_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Play Order
+             * @enum {string}
+             */
+            play_order: "sequential" | "random";
+            /**
+             * Play Type
+             * @enum {string}
+             */
+            play_type: "one" | "all" | "all_repeat";
+            /** Public */
+            public: boolean;
+        };
+        /**
+         * MixSort
+         * @enum {string}
+         */
+        MixSort: "id" | "name" | "slug" | "updated_at" | "owner";
         /** OtaUpdateRequest */
         OtaUpdateRequest: {
             /** Device Id */
             device_id?: string | null;
+        };
+        /** OwnerIn */
+        OwnerIn: {
+            /** User Id */
+            user_id: number;
         };
         /** PasswordChangeRequest */
         PasswordChangeRequest: {
@@ -665,15 +1257,48 @@ export interface components {
             /** Global */
             global: string[];
         };
+        /** SecretIn */
+        SecretIn: {
+            /** Secret */
+            secret: string;
+        };
         /** SecretOut */
         SecretOut: {
             /** Secret */
             secret: string;
         };
+        /** SeedOut */
+        SeedOut: {
+            error: components["schemas"]["ErrorCode"] | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Items Done */
+            items_done: number;
+            /** Items Total */
+            items_total: number | null;
+            /** Retry At */
+            retry_at: string | null;
+            /** Started At */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed";
+        };
         /** SessionOut */
         SessionOut: {
             /** Must Change Password */
             must_change_password: boolean;
+        };
+        /** SettingFieldOut */
+        SettingFieldOut: {
+            /** Key */
+            key: string;
+            /** Max Length */
+            max_length: number;
+            /** Required */
+            required: boolean;
         };
         /** SettingInfoOut */
         SettingInfoOut: {
@@ -715,6 +1340,139 @@ export interface components {
             /** Value */
             value: unknown;
         };
+        /**
+         * SortOrder
+         * @enum {string}
+         */
+        SortOrder: "asc" | "desc";
+        /** SourceCreate */
+        SourceCreate: {
+            /** Base Url */
+            base_url: string;
+            /** Name */
+            name: string;
+            /** Secret */
+            secret?: string | null;
+            /** Settings */
+            settings?: {
+                [key: string]: string;
+            };
+            /** Type */
+            type: string;
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Base Url */
+            base_url: string;
+            /** Created At */
+            created_at: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Entry Count */
+            entry_count: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Secret Set */
+            secret_set: boolean;
+            seed: components["schemas"]["SeedOut"] | null;
+            /** Settings */
+            settings: {
+                [key: string]: string;
+            };
+            /** Type */
+            type: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** SourcePage */
+        SourcePage: {
+            /** Items */
+            items: components["schemas"]["SourceOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SourceSort
+         * @enum {string}
+         */
+        SourceSort: "id" | "name";
+        /** SourceTypeOut */
+        SourceTypeOut: {
+            /** Name */
+            name: string;
+            /** Secret Required */
+            secret_required: boolean;
+            /** Settings */
+            settings: components["schemas"]["SettingFieldOut"][];
+        };
+        /** SourceUpdate */
+        SourceUpdate: {
+            /** Base Url */
+            base_url?: string;
+            /** Enabled */
+            enabled?: boolean;
+            /** Name */
+            name?: string;
+            /** Secret */
+            secret?: string;
+            /** Settings */
+            settings?: {
+                [key: string]: string;
+            };
+        };
+        /** TagMix */
+        TagMix: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** TagOut */
+        TagOut: {
+            /** First Seen At */
+            first_seen_at: string;
+            /** First Seen Device Id */
+            first_seen_device_id: string;
+            /** First Slug */
+            first_slug: string;
+            /** Id */
+            id: number;
+            /** Last Seen At */
+            last_seen_at: string;
+            /** Last Seen Device Id */
+            last_seen_device_id: string;
+            /** Last Slug */
+            last_slug: string;
+            mix: components["schemas"]["TagMix"] | null;
+            /** Rewritten */
+            rewritten: boolean;
+            /** Slug Valid */
+            slug_valid: boolean;
+            /** Uid */
+            uid: string;
+        };
+        /** TagPage */
+        TagPage: {
+            /** Items */
+            items: components["schemas"]["TagOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * TagSort
+         * @enum {string}
+         */
+        TagSort: "id" | "first_seen_at" | "last_seen_at" | "last_slug";
         /** TokenRequest */
         TokenRequest: {
             /** Password */
@@ -799,6 +1557,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * UserSort
+         * @enum {string}
+         */
+        UserSort: "id" | "display_name" | "last_login_at";
         /** UserUpdate */
         UserUpdate: {
             /** Disabled */
@@ -820,6 +1583,11 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WriteTagIn */
+        WriteTagIn: {
+            /** Device Id */
+            device_id: string;
         };
     };
     responses: never;
@@ -972,6 +1740,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: components["schemas"]["DeviceSort"];
+                order?: components["schemas"]["SortOrder"];
             };
             header?: never;
             path?: never;
@@ -1114,6 +1884,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_command_api_devices__device_id__commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -1275,6 +2080,303 @@ export interface operations {
             };
         };
     };
+    list_mixes_api_mixes_get: {
+        parameters: {
+            query?: {
+                show?: "mine" | "shared" | "all";
+                search?: string | null;
+                needs_attention?: boolean;
+                limit?: number;
+                offset?: number;
+                sort?: components["schemas"]["MixSort"];
+                order?: components["schemas"]["SortOrder"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mix_api_mixes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MixCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mix_api_mixes__mix_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_mix_api_mixes__mix_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MixSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mix_api_mixes__mix_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_mix_api_mixes__mix_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_mix_api_mixes__mix_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_owner_api_mixes__mix_id__owner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_tag_api_mixes__mix_id__write_tag_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mix_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteTagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ota_update_api_ota_update_post: {
         parameters: {
             query?: never;
@@ -1416,11 +2518,392 @@ export interface operations {
             };
         };
     };
+    list_source_types_api_source_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceTypeOut"][];
+                };
+            };
+        };
+    };
+    list_sources_api_sources_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                sort?: components["schemas"]["SourceSort"];
+                order?: components["schemas"]["SortOrder"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_source_api_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_source_api_sources__source_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_source_api_sources__source_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_source_api_sources__source_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_source_api_sources__source_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_source_api_sources__source_id__items_get: {
+        parameters: {
+            query?: {
+                parent?: string | null;
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowsePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_secret_api_sources__source_id__secret_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reseed_source_api_sources__source_id__seed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tags_api_tags_get: {
+        parameters: {
+            query?: {
+                has_mix?: boolean | null;
+                limit?: number;
+                offset?: number;
+                sort?: components["schemas"]["TagSort"];
+                order?: components["schemas"]["SortOrder"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tag_api_tags__tag_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_users_api_users_get: {
         parameters: {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: components["schemas"]["UserSort"];
+                order?: components["schemas"]["SortOrder"];
             };
             header?: never;
             path?: never;

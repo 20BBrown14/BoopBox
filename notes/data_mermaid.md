@@ -18,19 +18,20 @@ erDiagram
     devices ||--o{ user_device_permissions : "scopes"
     permissions ||--o{ user_device_permissions : "granted as"
 
-    mappings ||--o{ mapping_entries : "plays"
-    media_sources ||--o{ mapping_entries : "serves"
-    mappings ||--o{ mapping_devices : "limited to"
-    devices ||--o{ mapping_devices : "listed in"
-    mappings ||--o{ playback_progress : "tracks"
+    users ||--o{ mixes : "owns"
+    mixes ||--o{ mix_entries : "plays"
+    media_sources ||--o{ mix_entries : "serves"
+    mixes ||--o{ mix_devices : "limited to"
+    devices ||--o{ mix_devices : "listed in"
+    mixes ||--o{ playback_progress : "tracks"
     devices ||--o{ playback_progress : "tracks"
 
     devices ||--o{ tags : "first saw"
     devices ||--o{ tags : "last saw"
     devices ||--o{ boops : "sent"
     tags |o--o{ boops : "read in"
-    mappings |o--o{ boops : "resolved to"
-    mapping_entries |o--o{ boops : "chosen in"
+    mixes |o--o{ boops : "resolved to"
+    mix_entries |o--o{ boops : "chosen in"
     media_sources |o--o{ boops : "played from"
 
     users |o--o{ backups : "requested"
@@ -163,10 +164,12 @@ erDiagram
         INTEGER deleted_by FK
     }
 
-    mappings {
+    mixes {
         INTEGER id PK
         TEXT slug UK "lowercase, immutable"
         TEXT name "friendly, not unique"
+        INTEGER owner_id FK
+        INTEGER public "1 means others can see and copy it"
         INTEGER all_devices "1 means every box"
         TEXT play_order "sequential, random"
         TEXT play_type "one, all, all_repeat"
@@ -176,16 +179,16 @@ erDiagram
         INTEGER updated_by FK
     }
 
-    mapping_devices {
-        INTEGER mapping_id PK, FK
+    mix_devices {
+        INTEGER mix_id PK, FK
         TEXT device_id PK, FK
         TEXT created_at
         INTEGER created_by FK
     }
 
-    mapping_entries {
+    mix_entries {
         INTEGER id PK
-        INTEGER mapping_id FK
+        INTEGER mix_id FK
         INTEGER source_id FK
         TEXT item "opaque id on the source"
         TEXT kind "item, collection"
@@ -202,7 +205,7 @@ erDiagram
     }
 
     playback_progress {
-        INTEGER mapping_id PK, FK
+        INTEGER mix_id PK, FK
         TEXT device_id PK, FK
         TEXT queue "JSON list of source and item"
         INTEGER position
@@ -230,8 +233,8 @@ erDiagram
         TEXT box_at "box clock, informational"
         TEXT correlation_id
         TEXT outcome "played, unknown_tag, out_of_scope, ..."
-        INTEGER mapping_id FK "SET NULL on mapping delete"
-        INTEGER entry_id FK "SET NULL on mapping delete"
+        INTEGER mix_id FK "SET NULL on mix delete"
+        INTEGER entry_id FK "SET NULL on mix delete"
         INTEGER source_id FK
         TEXT item
     }

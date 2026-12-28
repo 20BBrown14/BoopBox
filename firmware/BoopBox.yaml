@@ -2,7 +2,7 @@
 # MAX98357A I2S amp. Wiring: hardware/boopbox-proto (KiCad).
 
 substitutions:
-  firmware_version: 0.4.1
+  firmware_version: 0.5.0
 
   name: boopbox
   friendly_name: BoopBox
@@ -105,9 +105,15 @@ web_server:
     - id: grp_device
       name: "Device"
       sorting_weight: 90
+    - id: grp_diag
+      name: "Diagnostics"
+      sorting_weight: 95
 
 # No credentials baked in: provisioned via Improv (serial) or the captive-portal AP.
 wifi:
+  # The ESP32 default (LIGHT) sleeps the radio between beacons, which stalls
+  # audio streams. Costs idle battery.
+  power_save_mode: none
   ap:
     ssid: BoopBox Setup
     password: SnoopBox
@@ -118,6 +124,9 @@ wifi:
       dns1: 192.168.4.1
 captive_portal:
 improv_serial:
+
+debug:
+  update_interval: 5s
 
 time:
   - platform: sntp
@@ -137,9 +146,20 @@ mqtt:
   discovery: false
   topic_prefix: null
   idf_send_async: true
+  # Marks the box offline when it drops off (will) or reboots cleanly
+  # (shutdown), retained like the status it replaces.
+  will_message:
+    topic: boopbox/${device_id}/status
+    payload: '{"v":1,"online":false}'
+    retain: true
+  shutdown_message:
+    topic: boopbox/${device_id}/status
+    payload: '{"v":1,"online":false}'
+    retain: true
   on_connect:
-    # Report firmware/chip on every (re)connect: the server's OTA policy keys
-    # off this unsolicited version report and the reply to get_version.
+    # Report firmware/chip and the status on every (re)connect: the server's
+    # OTA policy keys off this unsolicited version report and the reply to
+    # get_version, and the retained status replaces the last will.
     # on_connect fires before the client counts as connected, so an immediate
     # publish is silently dropped. The delay lets the cmd subscription land
     # before the server's flash reply.
@@ -150,10 +170,13 @@ mqtt:
           timeout: 10s
       - delay: 1s
       - script.execute: publish_version
+      - script.execute: publish_status
   on_json_message:
     # play — server → boopbox/<id>/play. The answer to a boop: stream `url`
     # through the media pipeline so the transport buttons can pause/resume it.
-    # title/album/artist/duration are optional metadata the box may ignore.
+    # title/album/artist are optional metadata the box ignores. A `deferred`
+    # play queues behind the current one, and only for the boop that started
+    # what's playing. Any other play clears the queue.
     - topic: boopbox/${device_id}/play
       then:
         - lambda: |-
@@ -162,13 +185,35 @@ mqtt:
               return;
             }
             std::string url = x["url"].as<std::string>();
-            const char *slug = x.containsKey("boop") && x["boop"].containsKey("slug")
-                                 ? x["boop"]["slug"].as<const char *>() : "?";
-            ESP_LOGI("boopbox", "play slug='%s' url=%s", slug, url.c_str());
-            id(boop_player)
-                ->make_call()
-                .set_media_url(url)
-                .perform();
+            std::string boop_id = x["boop"]["id"] | "";
+            std::string slug = x["boop"]["slug"] | "";
+            int pos = x["pos"].is<int>() ? x["pos"].as<int>() : -1;
+            int duration = x["duration"].is<int>() ? x["duration"].as<int>() : 0;
+            bool deferred = x["deferred"] | false;
+            if (deferred) {
+              if (id(pass_boop_id).empty() || boop_id != id(pass_boop_id)) {
+                ESP_LOGW("boopbox", "deferred play for boop %s, playing '%s'; dropping",
+                         boop_id.c_str(), id(pass_boop_id).c_str());
+                return;
+              }
+              id(q_urls).push_back(url);
+              id(q_pos).push_back(pos);
+              id(q_durations).push_back(duration);
+              ESP_LOGI("boopbox", "queued pos=%d (%u queued) url=%s", pos,
+                       (unsigned) id(q_urls).size(), url.c_str());
+              if (id(boop_player).state == media_player::MEDIA_PLAYER_STATE_IDLE) {
+                id(play_next)->execute();
+              }
+              return;
+            }
+            id(q_urls).clear();
+            id(q_pos).clear();
+            id(q_durations).clear();
+            id(pass_boop_id) = boop_id;
+            id(pass_slug) = slug;
+            ESP_LOGI("boopbox", "play slug='%s' pos=%d url=%s", slug.c_str(), pos,
+                     url.c_str());
+            id(start_item)->execute(url, pos, duration);
 
     # error — server → boopbox/<id>/error. A boop could not be answered. Branch
     # on `code`; `message` is generic display text. `boop` may be null for
@@ -182,16 +227,6 @@ mqtt:
                                  ? x["boop"]["slug"].as<const char *>() : "?";
             ESP_LOGW("boopbox", "boop error slug='%s' code=%s", slug, code.c_str());
             id(boop_status).publish_state("error: " + code + " (" + slug + ")");
-
-
-    # error — server → boopbox/<id>/error. A boop could not be answered. Branch
-    # on `code`, not `message` (per the contract).
-    - topic: boopbox/${device_id}/error
-      then:
-        - lambda: |-
-            const char *code = x.containsKey("code")
-                                 ? x["code"].as<const char *>() : "?";
-            ESP_LOGW("boopbox", "boop error code=%s", code);
         - script.execute:
             id: act_set
             state: ""
@@ -199,15 +234,36 @@ mqtt:
 
     # cmd — server → boopbox/<id>/cmd. get_version re-reports; flash pulls the
     # bin over authenticated HTTP. The device-id topic is the only one that may
-    # flash.
+    # flash. The controls act like the box's own buttons, and the next status
+    # shows the effect.
     - topic: boopbox/${device_id}/cmd
       then:
         - lambda: |-
             if (!x.containsKey("cmd")) return;
             std::string cmd = x["cmd"].as<std::string>();
             ESP_LOGI("boopbox", "cmd=%s", cmd.c_str());
+            auto state = id(boop_player).state;
             if (cmd == "get_version") {
               id(publish_version)->execute();
+            } else if (cmd == "resume") {
+              if (state == media_player::MEDIA_PLAYER_STATE_PAUSED) {
+                id(boop_player)->make_call()
+                    .set_command(media_player::MEDIA_PLAYER_COMMAND_PLAY).perform();
+              }
+            } else if (cmd == "pause") {
+              if (state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+                id(boop_player)->make_call()
+                    .set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+              }
+            } else if (cmd == "stop") {
+              id(stop_button)->press();
+            } else if (cmd == "volume_up" || cmd == "volume_down") {
+              id(boop_player)->make_call()
+                  .set_command(cmd == "volume_up"
+                                   ? media_player::MEDIA_PLAYER_COMMAND_VOLUME_UP
+                                   : media_player::MEDIA_PLAYER_COMMAND_VOLUME_DOWN)
+                  .perform();
+              id(show_volume)->execute();
             } else if (cmd == "flash") {
               std::string url = x["url"] | "";
               std::string md5 = x["md5"] | "";
@@ -299,6 +355,43 @@ interval:
     then:
       - script.execute: ring_tick
 
+  # Status: within a second of a change to what the server shows (which also
+  # throttles a held volume button), and a full report every minute for
+  # battery, signal and uptime.
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(mqtt_client).is_connected()) return;
+          if ((int) id(boop_player).state != id(st_state) ||
+              id(boop_player).volume != id(st_volume) ||
+              id(pass_slug) != id(st_slug) || id(cur_pos) != id(st_pos)) {
+            id(publish_status)->execute();
+          }
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            mqtt.connected:
+          then:
+            - script.execute: publish_status
+
+  # Reports the current item 3s before its end so the next deferred play is
+  # queued in time. Counts only while playing, so pauses don't count, but a
+  # stalled stream still does and reports early.
+  - interval: 250ms
+    then:
+      - lambda: |-
+          static uint32_t last = millis();
+          uint32_t now = millis();
+          uint32_t elapsed = now - last;
+          last = now;
+          if (id(cur_pos) < 0 || id(cur_reported) || id(cur_duration) <= 0) return;
+          if (id(boop_player).state != media_player::MEDIA_PLAYER_STATE_PLAYING) return;
+          id(cur_played_ms) += elapsed;
+          if (id(cur_played_ms) + 3000 >= (uint32_t) id(cur_duration) * 1000) {
+            id(publish_finished)->execute();
+          }
+
   # Server reachability for the ring's "missing HTTP server" blink. Skipped
   # while the box is busy: it is evidently talking to the server then, and a
   # request to a dead host blocks the main loop until it times out.
@@ -345,7 +438,59 @@ sensor:
         sorting_group_id: grp_device
         sorting_weight: 2
 
+  # Diagnostics for audio stutter: signal, memory, and main-loop stalls.
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 10s
+    web_server:
+      sorting_group_id: grp_diag
+      sorting_weight: 10
+  - platform: debug
+    free:
+      name: "Heap Free"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 20
+    min_free:
+      name: "Heap Min Free"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 21
+    block:
+      name: "Heap Max Block"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 22
+    psram:
+      name: "PSRAM Free"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 23
+    loop_time:
+      name: "Loop Time"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 30
+    cpu_frequency:
+      name: "CPU Frequency"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 31
+
 text_sensor:
+  # Which mesh point the box is on, and why it last restarted.
+  - platform: wifi_info
+    bssid:
+      name: "WiFi BSSID"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 11
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      web_server:
+        sorting_group_id: grp_diag
+        sorting_weight: 40
   - platform: template
     name: "Last NFC UID"
     id: last_nfc_uid
@@ -640,6 +785,7 @@ button:
       sorting_weight: 20
     icon: mdi:play
     on_press:
+      - script.execute: drop_pass
       - media_player.play_media:
           id: boop_player
           # Media pipeline so the Play/Pause/Stop buttons act on it.
@@ -677,6 +823,7 @@ button:
       sorting_weight: 32
     icon: mdi:stop
     on_press:
+      - script.execute: drop_pass
       - media_player.stop:
           id: boop_player
 
@@ -899,6 +1046,49 @@ globals:
   - id: write_finished
     type: bool
     initial_value: 'false'
+  # The pass a boop started: deferred plays for any other boop are dropped.
+  # Empty after stop or a new boop.
+  - id: pass_boop_id
+    type: std::string
+  - id: pass_slug
+    type: std::string
+  # Deferred plays waiting their turn, in parallel vectors.
+  - id: q_urls
+    type: std::vector<std::string>
+  - id: q_pos
+    type: std::vector<int>
+  - id: q_durations
+    type: std::vector<int>
+  # The item playing. cur_pos is -1 when it isn't part of a pass.
+  - id: cur_pos
+    type: int
+    initial_value: '-1'
+  - id: cur_duration
+    type: int
+    initial_value: '0'
+  - id: cur_played_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: cur_reported
+    type: bool
+    initial_value: 'false'
+  # Set before a stop so on_idle doesn't treat it as the item ending.
+  - id: stop_requested
+    type: bool
+    initial_value: 'false'
+  # What the last status report was built from, so the 1s check publishes only
+  # on a change. -2 never matches, so the first check always publishes.
+  - id: st_state
+    type: int
+    initial_value: '-2'
+  - id: st_volume
+    type: float
+    initial_value: '-1'
+  - id: st_slug
+    type: std::string
+  - id: st_pos
+    type: int
+    initial_value: '-2'
 
 script:
   # run_ota_flash — HTTP Basic: username = device id, password = OTA secret.
@@ -1129,14 +1319,16 @@ script:
           id: act_set
           state: !lambda 'return id(act_state);'
 
-  # boop_begin — a boop supersedes whatever is playing or paused. The stop is
-  # awaited so its on_idle runs before the spinner starts; otherwise on_idle
-  # would cancel the new spinner. restart mode so rapid re-taps don't stack.
+  # boop_begin — a boop supersedes whatever is playing or paused, and drops the
+  # pass so its late deferred plays are ignored. The stop is awaited so its
+  # on_idle runs before the spinner starts; otherwise on_idle would cancel the
+  # new spinner. restart mode so rapid re-taps don't stack.
   - id: boop_begin
     mode: restart
     then:
       - script.stop: ring_preview
       - lambda: 'id(ring_force) = "";'
+      - script.execute: drop_pass
       - if:
           condition:
             not:
@@ -1298,6 +1490,61 @@ script:
             ESP_LOGW("boopbox", "version publish failed");
           }
 
+  # status — box → boopbox/<id>/status, retained. The last will and the
+  # shutdown message replace it with {"v":1,"online":false}. `commands` lists
+  # the cmds the server may send from the UI.
+  - id: publish_status
+    then:
+      - lambda: |-
+          auto state = id(boop_player).state;
+          float volume = id(boop_player).volume;
+          std::string slug = id(pass_slug);
+          int pos = id(cur_pos);
+          bool active = state == media_player::MEDIA_PLAYER_STATE_PLAYING ||
+                        state == media_player::MEDIA_PLAYER_STATE_PAUSED;
+          const char *player =
+              !active ? "idle"
+              : state == media_player::MEDIA_PLAYER_STATE_PAUSED ? "paused"
+                                                                 : "playing";
+          bool has_battery = id(battery_level).has_state() &&
+                             !std::isnan(id(battery_level).state);
+          int battery = has_battery ? (int) roundf(id(battery_level).state) : 0;
+          int rssi = wifi::global_wifi_component->wifi_rssi();
+          uint32_t uptime = millis() / 1000;
+          bool ok = id(mqtt_client).publish_json(
+            "boopbox/${device_id}/status",
+            [=](JsonObject root) {
+              root["v"] = 1;
+              root["online"] = true;
+              root["player"] = player;
+              root["volume"] = roundf(volume * 100.0f) / 100.0f;
+              root["muted"] = volume <= 0.001f;
+              if (active && !slug.empty()) root["slug"] = slug;
+              else root["slug"] = nullptr;
+              if (active && pos >= 0) root["pos"] = pos;
+              else root["pos"] = nullptr;
+              if (has_battery) root["battery"] = battery;
+              else root["battery"] = nullptr;
+              root["rssi"] = rssi;
+              root["uptime"] = uptime;
+              JsonArray commands = root["commands"].to<JsonArray>();
+              commands.add("resume");
+              commands.add("pause");
+              commands.add("stop");
+              commands.add("volume_up");
+              commands.add("volume_down");
+            },
+            0, true);
+          if (!ok) {
+            ESP_LOGW("boopbox", "status publish failed");
+            return;
+          }
+          id(st_state) = (int) state;
+          id(st_volume) = volume;
+          id(st_slug) = slug;
+          id(st_pos) = pos;
+          ESP_LOGD("boopbox", "status reported: %s", player);
+
   # boop — box → boopbox/<id>/boop. One per tap; the server answers with a
   # single play or error. `slug` is the tag's NDEF payload; `uid` and `ts` are
   # informational.
@@ -1331,6 +1578,106 @@ script:
           ESP_LOGI("boopbox", "Published boop id=%s slug='%s'",
                    id_str.c_str(), slug.c_str());
           id(boop_status).publish_state("sent " + slug);
+
+  # ---- Passes: all / all_repeat ----
+  # start_item — play one item and reset its finished report.
+  - id: start_item
+    parameters:
+      url: string
+      pos: int
+      duration: int
+    then:
+      - lambda: |-
+          id(stop_requested) = false;
+          id(cur_pos) = pos;
+          id(cur_duration) = duration;
+          id(cur_played_ms) = 0;
+          id(cur_reported) = false;
+          id(boop_player)->make_call().set_media_url(url).perform();
+
+  - id: play_next
+    then:
+      - lambda: |-
+          if (id(q_urls).empty()) return;
+          std::string url = id(q_urls).front();
+          int pos = id(q_pos).front();
+          int duration = id(q_durations).front();
+          id(q_urls).erase(id(q_urls).begin());
+          id(q_pos).erase(id(q_pos).begin());
+          id(q_durations).erase(id(q_durations).begin());
+          ESP_LOGI("boopbox", "playing queued pos=%d", pos);
+          id(start_item)->execute(url, pos, duration);
+
+  # finished — box → boopbox/<id>/finished. Once per item that has a pos: 3s
+  # before its end, or when it ends if that comes first.
+  - id: publish_finished
+    then:
+      - lambda: |-
+          if (id(cur_pos) < 0 || id(cur_reported)) return;
+          id(cur_reported) = true;
+          std::string boop_id = id(pass_boop_id);
+          std::string slug = id(pass_slug);
+          int pos = id(cur_pos);
+          bool ok = id(mqtt_client).publish_json(
+            "boopbox/${device_id}/finished",
+            [=](JsonObject root) {
+              root["v"] = 1;
+              JsonObject boop = root["boop"].to<JsonObject>();
+              boop["id"] = boop_id;
+              boop["slug"] = slug;
+              root["pos"] = pos;
+            });
+          if (ok) {
+            ESP_LOGI("boopbox", "finished pos=%d after %ums", pos,
+                     (unsigned) id(cur_played_ms));
+          } else {
+            ESP_LOGW("boopbox", "finished publish failed for pos=%d", pos);
+          }
+
+  # item_ended — from on_idle. A stop ends everything. Otherwise the next
+  # queued item starts, or the ring holds for a late deferred play.
+  - id: item_ended
+    then:
+      - lambda: |-
+          if (id(stop_requested)) {
+            id(stop_requested) = false;
+            id(cur_pos) = -1;
+            id(act_set)->execute("");
+            return;
+          }
+          id(publish_finished)->execute();
+          id(cur_pos) = -1;
+          if (!id(q_urls).empty()) {
+            id(play_next)->execute();
+          } else {
+            id(idle_hold)->execute();
+          }
+
+  - id: idle_hold
+    mode: restart
+    then:
+      - delay: 3s
+      - if:
+          condition:
+            lambda: |-
+              return id(act_state) == "playing" &&
+                     id(boop_player).state == media_player::MEDIA_PLAYER_STATE_IDLE;
+          then:
+            - script.execute:
+                id: act_set
+                state: ""
+
+  # drop_pass — before a stop or anything that replaces the pass.
+  - id: drop_pass
+    then:
+      - lambda: |-
+          id(stop_requested) = true;
+          id(cur_pos) = -1;
+          id(pass_boop_id) = "";
+          id(pass_slug) = "";
+          id(q_urls).clear();
+          id(q_pos).clear();
+          id(q_durations).clear();
 
 i2s_audio:
   - id: i2s_out
@@ -1378,9 +1725,7 @@ media_player:
           id: act_set
           state: "playing"
     on_idle:
-      - script.execute:
-          id: act_set
-          state: ""
+      - script.execute: item_ended
     on_pause:
       - script.execute:
           id: act_set

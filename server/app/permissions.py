@@ -14,11 +14,12 @@ CATALOG: dict[str, tuple[str, str]] = {
         "global",
         "add, edit, delete and enable or disable media sources",
     ),
-    "mappings.edit": ("global", "create, edit and delete slug mappings"),
+    "mixes.edit": ("global", "create mixes, and edit, copy and delete your own"),
     "ota.manage": ("global", "manage firmware and OTA"),
     "server_settings.manage": ("global", "edit server settings"),
     "device.view": ("both", "see a box"),
     "device.control": ("both", "send commands to a box"),
+    "device.manage": ("both", "update and administer a box"),
 }
 
 

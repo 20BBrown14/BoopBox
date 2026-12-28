@@ -31,7 +31,7 @@ beforeEach(() => {
     }),
   ]);
   permissions = createPermissionsStore({
-    2: { global: ["mappings.edit"], devices: { kitchen: ["device.view"] } },
+    2: { global: ["mixes.edit"], devices: { kitchen: ["device.view"] } },
   });
   puts = [];
   server.use(
@@ -68,7 +68,7 @@ const box = (
 test("shows a checkbox per global-capable permission, ticked from the server", async () => {
   const { section } = await openUser("Kid");
 
-  expect(await box(section, "Edit tag mappings")).toBeChecked();
+  expect(await box(section, "Make mixes")).toBeChecked();
   expect(await box(section, "Manage users")).not.toBeChecked();
   expect(await box(section, "See boxes")).not.toBeChecked();
   const perBox = within(section.getByRole("group", { name: "Per box" }));
@@ -96,7 +96,7 @@ test("saving sends the whole set, device grants included", async () => {
   const { user, section } = await openUser("Kid");
 
   await user.click(await box(section, "Manage users"));
-  await user.click(await box(section, "Edit tag mappings"));
+  await user.click(await box(section, "Make mixes"));
   await user.click(section.getByRole("button", { name: "Save permissions" }));
 
   expect(await screen.findByText("Permissions saved.")).toBeInTheDocument();
@@ -115,11 +115,11 @@ test("Reset restores the server's set", async () => {
   const { user, section } = await openUser("Kid");
 
   await user.click(await box(section, "Manage users"));
-  await user.click(await box(section, "Edit tag mappings"));
+  await user.click(await box(section, "Make mixes"));
   await user.click(section.getByRole("button", { name: "Reset" }));
 
   expect(await box(section, "Manage users")).not.toBeChecked();
-  expect(await box(section, "Edit tag mappings")).toBeChecked();
+  expect(await box(section, "Make mixes")).toBeChecked();
   expect(
     section.getByRole("button", { name: "Save permissions" }),
   ).toBeDisabled();
@@ -203,6 +203,16 @@ describe("per-box grants", () => {
     expect(await box(section, "View hall")).not.toBeChecked();
   });
 
+  test("Administer isn't offered yet, per box or everywhere", async () => {
+    const { section } = await openUser("Kid");
+    const perBox = within(
+      await section.findByRole("group", { name: "Per box" }),
+    );
+
+    expect(section.queryByRole("checkbox", { name: /Administer/ })).toBeNull();
+    expect(perBox.getAllByRole("checkbox")).toHaveLength(4);
+  });
+
   test("Control needs View, and removing View clears it", async () => {
     const { user, section } = await openUser("Kid");
 
@@ -259,7 +269,7 @@ describe("per-box grants", () => {
     expect(await screen.findByText("Permissions saved.")).toBeInTheDocument();
     expect(puts).toEqual([
       {
-        global: ["device.view", "mappings.edit"],
+        global: ["device.view", "mixes.edit"],
         devices: { hall: ["device.control"], kitchen: ["device.view"] },
       },
     ]);

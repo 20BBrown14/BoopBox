@@ -17,10 +17,10 @@
       "description": "Add, edit, delete, enable and disable media sources."
     }
   },
-  "mappings": {
+  "mixes": {
     "edit": {
-      "label": "Edit tag mappings",
-      "description": "Create, edit and delete what each tag plays."
+      "label": "Make mixes",
+      "description": "Create mixes, and edit, copy and delete your own."
     }
   },
   "ota": {
@@ -43,6 +43,10 @@
     "control": {
       "label": "Control boxes",
       "description": "Send commands to every box."
+    },
+    "manage": {
+      "label": "Administer boxes",
+      "description": "Update and administer every box."
     }
   },
   "section": {

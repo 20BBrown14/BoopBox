@@ -1,0 +1,20 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.row {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+
+.row + .row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.what {
+  flex: 1 1 12rem;
+  min-width: 0;
+}

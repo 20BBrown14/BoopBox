@@ -1,40 +1,40 @@
-"""Slug -> one concrete (source, item) to play, per the mapping's settings.
+"""Slug -> one concrete (source, item) to play, per the mix's settings.
 
-`all` and `all_repeat` currently play like `one`: how a box advances through a
-queue is still undecided, so no playback_progress is kept yet.
+`random` + `one` picks fresh on every boop. Every other pair keeps its play
+order in playback_progress: `sequential` + `one` moves one item per boop, and
+`all` / `all_repeat` move when the box reports an item finishing.
 """
 
 import logging
 import random
-from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 
-from app.db import mappings
+from app.db import mixes, progress
 from app.db.engine import Database
-from app.db.mappings import Entry
+from app.db.mixes import Entry, Mix
+from app.db.progress import Progress, Slot
+from app.db.timestamps import timestamp
 from app.errors import ErrorCode
+from app.mixes import SLUG_MAX, normalize_slug
 from app.types.source import SourceError
 
 log = logging.getLogger(__name__)
 
-SLUG_MAX = 128
 QUEUE_CAP = 1000
 # Bounds the upstream calls one boop can make when items keep failing.
 MAX_ATTEMPTS = 5
 
 
-def normalize_slug(raw: str) -> str:
-    return raw.strip().lower()
-
-
 @dataclass
 class Resolution:
     outcome: str
-    mapping_id: int | None = None
+    mix_id: int | None = None
     entry_id: int | None = None
     source_id: int | None = None
     item: str | None = None
     duration: int | None = None
+    pos: int | None = None
     entry_status: dict[int, str] = field(default_factory=dict)
 
 
@@ -64,31 +64,19 @@ class _Attempt:
         self.res.entry_status[entry.id] = "ok"
         return members
 
-    async def candidates(
-        self, group: list[Entry], play_order: str
-    ) -> AsyncIterator[tuple[Entry, str]]:
-        if play_order == "sequential":
-            for entry in group:
-                if entry.kind == "item":
-                    yield entry, entry.item
-                else:
-                    for member in (await self.expand(entry))[:QUEUE_CAP]:
-                        yield entry, member
-            return
-        pool: list[tuple[Entry, str]] = []
+    async def queue(self, group: list[Entry], play_order: str) -> list[Slot]:
+        pool: list[Slot] = []
         for entry in group:
             if entry.kind == "item":
-                pool.append((entry, entry.item))
+                pool.append(Slot(entry.id, entry.item))
             else:
-                pool.extend((entry, m) for m in await self.expand(entry))
+                pool.extend(Slot(entry.id, m) for m in await self.expand(entry))
         if len(pool) > QUEUE_CAP:
-            log.warning(
-                "mapping %d: pool truncated to %d", self.res.mapping_id, QUEUE_CAP
-            )
+            log.warning("mix %d: queue truncated to %d", self.res.mix_id, QUEUE_CAP)
             pool = pool[:QUEUE_CAP]
-        self.rng.shuffle(pool)
-        for candidate in pool:
-            yield candidate
+        if play_order == "random":
+            self.rng.shuffle(pool)
+        return pool
 
     async def play(self, entry: Entry, item: str) -> bool:
         self.tries += 1
@@ -107,43 +95,188 @@ class _Attempt:
         self.res.duration = duration
         return True
 
+    async def play_from(
+        self,
+        queue: tuple[Slot, ...] | list[Slot],
+        start: int,
+        entries: dict[int, Entry],
+        *,
+        wrap: bool,
+    ) -> int | None:
+        """The index that played, trying later items when one fails."""
+        order = list(range(start, len(queue)))
+        if wrap:
+            order += range(min(start, len(queue)))
+        for index in order:
+            entry = entries.get(queue[index].entry_id)
+            if entry is None:
+                continue
+            if await self.play(entry, queue[index].item):
+                return index
+            if self.tries >= MAX_ATTEMPTS:
+                break
+        return None
 
-async def resolve(
-    db: Database, sources, device_id: str, slug: str, *, rng: random.Random
-) -> Resolution:
+    async def fresh(
+        self, usable: list[Entry], play_order: str
+    ) -> tuple[list[Slot], int] | None:
+        """A new queue and the index that played. Entries marked missing are
+        only tried when nothing else plays."""
+        entries = {e.id: e for e in usable}
+        healthy = [e for e in usable if e.status != "missing"]
+        missing = [e for e in usable if e.status == "missing"]
+        for group in (healthy, missing):
+            if not group:
+                continue
+            queue = await self.queue(group, play_order)
+            index = await self.play_from(queue, 0, entries, wrap=False)
+            if index is not None:
+                return queue, index
+            if self.tries >= MAX_ATTEMPTS:
+                break
+        return None
+
+    def done(self) -> Resolution:
+        if self.res.outcome != "played":
+            self.res.outcome = (
+                "item_unavailable" if self.item_failed else "source_unavailable"
+            )
+        return self.res
+
+
+async def _lookup(
+    db: Database, device_id: str, slug: str
+) -> tuple[Mix, list[Entry]] | Resolution:
     key = normalize_slug(slug)
     if not key or len(key) > SLUG_MAX:
         return Resolution("unknown_tag")
     async with db.read() as conn:
-        mapping = await mappings.find_by_slug(conn, key)
-        if mapping is None:
+        mix = await mixes.find_by_slug(conn, key)
+        if mix is None:
             return Resolution("unknown_tag")
-        if not mapping.all_devices and not await mappings.device_listed(
-            conn, mapping.id, device_id
+        if not mix.all_devices and not await mixes.device_listed(
+            conn, mix.id, device_id
         ):
-            return Resolution("out_of_scope", mapping_id=mapping.id)
-        entries = await mappings.live_entries(conn, mapping.id)
+            return Resolution("out_of_scope", mix_id=mix.id)
+        entries = await mixes.live_entries(conn, mix.id)
+    return mix, entries
 
-    res = Resolution("item_unavailable", mapping_id=mapping.id)
+
+def _idle_since(idle_days: int) -> str:
+    return timestamp(datetime.now(UTC) - timedelta(days=idle_days))
+
+
+async def _store(
+    db: Database,
+    mix: Mix,
+    device_id: str,
+    placed: tuple[tuple[Slot, ...] | list[Slot], int] | None,
+    res: Resolution,
+) -> None:
+    async with db.write() as conn:
+        if placed is None:
+            await progress.drop(conn, mix.id, device_id)
+            return
+        queue, index = placed
+        if mix.play_type == "one":
+            position = (index + 1) % len(queue)
+        else:
+            position = res.pos = index
+        await progress.put(
+            conn, mix.id, device_id, Progress(tuple(queue), position), timestamp()
+        )
+
+
+async def resolve(
+    db: Database,
+    sources,
+    device_id: str,
+    slug: str,
+    *,
+    rng: random.Random,
+    idle_days: int,
+) -> Resolution:
+    """For a boop. A pass in progress resumes at its current item."""
+    found = await _lookup(db, device_id, slug)
+    if isinstance(found, Resolution):
+        return found
+    mix, entries = found
+    res = Resolution("item_unavailable", mix_id=mix.id)
     usable = [e for e in entries if e.source_usable]
-    if entries and not usable:
-        res.outcome = "source_unavailable"
     if not usable:
+        if entries:
+            res.outcome = "source_unavailable"
         return res
 
     attempt = _Attempt(sources, rng, res)
-    healthy = [e for e in usable if e.status != "missing"]
-    missing = [e for e in usable if e.status == "missing"]
-    for group in (healthy, missing):
-        if not group:
-            continue
-        async for entry, item in attempt.candidates(group, mapping.play_order):
-            if await attempt.play(entry, item):
-                return res
-            if attempt.tries >= MAX_ATTEMPTS:
-                break
-        if attempt.tries >= MAX_ATTEMPTS:
-            break
+    if mix.play_order == "random" and mix.play_type == "one":
+        await attempt.fresh(usable, mix.play_order)
+        return attempt.done()
 
-    res.outcome = "item_unavailable" if attempt.item_failed else "source_unavailable"
-    return res
+    async with db.read() as conn:
+        saved = await progress.get(
+            conn, mix.id, device_id, idle_since=_idle_since(idle_days)
+        )
+    placed = None
+    if saved is not None:
+        index = await attempt.play_from(
+            saved.queue,
+            saved.position,
+            {e.id: e for e in usable},
+            wrap=mix.play_type != "all",
+        )
+        if index is not None:
+            placed = (saved.queue, index)
+    if placed is None and attempt.tries < MAX_ATTEMPTS:
+        placed = await attempt.fresh(usable, mix.play_order)
+    await _store(db, mix, device_id, placed, res)
+    return attempt.done()
+
+
+async def advance(
+    db: Database,
+    sources,
+    device_id: str,
+    slug: str,
+    pos: int,
+    *,
+    rng: random.Random,
+    idle_days: int,
+    give_up: bool = False,
+) -> Resolution | None:
+    """For a box reporting item `pos` finished: the next item of its pass.
+    None when the report doesn't match the pass, or `give_up` ended it."""
+    found = await _lookup(db, device_id, slug)
+    if isinstance(found, Resolution) or found[0].play_type == "one":
+        return None
+    mix, entries = found
+    async with db.read() as conn:
+        saved = await progress.get(
+            conn, mix.id, device_id, idle_since=_idle_since(idle_days)
+        )
+    if saved is None or saved.position != pos:
+        log.info(
+            "mix %d: %s finished %d, not the current item; ignoring",
+            mix.id,
+            device_id,
+            pos,
+        )
+        return None
+    res = Resolution("item_unavailable", mix_id=mix.id)
+    if give_up:
+        log.warning("mix %d: %s keeps failing; pass ended", mix.id, device_id)
+        await _store(db, mix, device_id, None, res)
+        return None
+
+    usable = [e for e in entries if e.source_usable]
+    attempt = _Attempt(sources, rng, res)
+    placed = None
+    index = await attempt.play_from(
+        saved.queue, pos + 1, {e.id: e for e in usable}, wrap=False
+    )
+    if index is not None:
+        placed = (saved.queue, index)
+    elif mix.play_type == "all_repeat" and usable and attempt.tries < MAX_ATTEMPTS:
+        placed = await attempt.fresh(usable, mix.play_order)
+    await _store(db, mix, device_id, placed, res)
+    return attempt.done()

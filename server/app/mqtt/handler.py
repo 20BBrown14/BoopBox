@@ -1,4 +1,4 @@
-"""The boop -> one response flow.
+"""The boop -> one response flow, and parsing the box's other reports.
 
 `handle_boop` returns exactly one `Play` or `Error`, plus the boop history
 record to write. Publishing and writing live in the service around it.
@@ -18,8 +18,17 @@ from app.db.boops import BoopRecord
 from app.db.engine import Database
 from app.db.timestamps import timestamp
 from app.errors import ErrorCode, mqtt_error
-from app.models import Boop, BoopRef, Error, Play, VersionReply
-from app.playback import SLUG_MAX, resolve
+from app.mixes import SLUG_MAX
+from app.models import (
+    Boop,
+    BoopRef,
+    DeviceStatus,
+    Error,
+    Finished,
+    Play,
+    VersionReply,
+)
+from app.playback import Resolution, resolve
 from app.protocol import is_supported
 from app.stream_token import mint
 from app.types.token import StreamClaims
@@ -124,7 +133,14 @@ async def handle_boop(
 
     ref = BoopRef(id=boop.id, slug=boop.slug)
     now = time.time()
-    res = await resolve(db, sources, device_id, boop.slug, rng=rng)
+    res = await resolve(
+        db,
+        sources,
+        device_id,
+        boop.slug,
+        rng=rng,
+        idle_days=settings["playback.idle_timeout_days"],
+    )
     record = BoopRecord(
         device_id=device_id,
         outcome=res.outcome,
@@ -132,7 +148,7 @@ async def handle_boop(
         slug=boop.slug.strip()[:SLUG_MAX],
         correlation_id=boop.id,
         box_at=box_time(boop.ts, now),
-        mapping_id=res.mapping_id,
+        mix_id=res.mix_id,
         entry_id=res.entry_id,
         source_id=res.source_id,
         item=res.item,
@@ -142,6 +158,20 @@ async def handle_boop(
             mqtt_error(_REPLY_CODE[res.outcome], ref), record, res.entry_status
         )
 
+    return BoopResult(
+        play_for(device_id, res, ref, settings, now), record, res.entry_status
+    )
+
+
+def play_for(
+    device_id: str,
+    res: Resolution,
+    ref: BoopRef,
+    settings: dict,
+    now: float,
+    *,
+    deferred: bool = False,
+) -> Play:
     token = mint(
         StreamClaims(device=device_id, source=str(res.source_id), item=res.item, exp=0),
         res.duration,
@@ -150,9 +180,49 @@ async def handle_boop(
         pause_budget=settings["streaming.pause_budget_seconds"],
     )
     url = f"{settings['public_base_url']}/stream?sig={quote(token, safe='')}"
-    return BoopResult(
-        Play(boop=ref, url=url, duration=res.duration), record, res.entry_status
+    return Play(
+        boop=ref, url=url, duration=res.duration, pos=res.pos, deferred=deferred
     )
+
+
+def parse_finished(device_id: str, raw: bytes) -> Finished | None:
+    """A `/finished` report that names a pass, or None if it should be dropped."""
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        logger.warning("finished from %s: undecodable payload, dropping", device_id)
+        return None
+    if not _supported_version(payload):
+        logger.warning(
+            "finished from %s: unsupported or missing v, dropping", device_id
+        )
+        return None
+    try:
+        report = Finished.model_validate(payload)
+    except ValidationError:
+        logger.warning("finished from %s: invalid structure, dropping", device_id)
+        return None
+    if report.pos is None or not report.boop.slug:
+        logger.debug("finished from %s: not part of a pass", device_id)
+        return None
+    return report
+
+
+def parse_status(device_id: str, raw: bytes) -> DeviceStatus | None:
+    """A `/status` report, or None if it should be dropped."""
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        logger.warning("status from %s: undecodable payload, dropping", device_id)
+        return None
+    if not _supported_version(payload):
+        logger.warning("status from %s: unsupported or missing v, dropping", device_id)
+        return None
+    try:
+        return DeviceStatus.model_validate(payload)
+    except ValidationError:
+        logger.warning("status from %s: invalid structure, dropping", device_id)
+        return None
 
 
 def parse_version_reply(device_id: str, raw: bytes) -> VersionReply | None:

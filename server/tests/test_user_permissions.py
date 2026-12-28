@@ -140,12 +140,12 @@ def test_replace_is_readable_back(client):
         client,
         headers,
         KID,
-        ["mappings.edit", "device.view"],
+        ["mixes.edit", "device.view"],
         {"bedroom": ["device.control"]},
     )
     expected = {
         "is_owner": False,
-        "global": ["device.view", "mappings.edit"],
+        "global": ["device.view", "mixes.edit"],
         "devices": {"bedroom": ["device.control"]},
     }
     assert r.status_code == 200
@@ -156,7 +156,7 @@ def test_replace_is_readable_back(client):
 
 
 def test_granted_by_is_the_caller(client):
-    _put(client, _admin(client), KID, ["mappings.edit"], {"kitchen": ["device.view"]})
+    _put(client, _admin(client), KID, ["mixes.edit"], {"kitchen": ["device.view"]})
 
     assert query(
         client.db_path,
@@ -183,11 +183,11 @@ def test_takes_effect_on_the_next_request(client):
 
 
 def test_the_owner_cant_be_changed(client):
-    _rejected(_put(client, _admin(client), 1, ["mappings.edit"]), None)
+    _rejected(_put(client, _admin(client), 1, ["mixes.edit"]), None)
 
 
 def test_you_cant_change_your_own(client):
-    _rejected(_put(client, _admin(client), ADMIN, ["mappings.edit"]), None)
+    _rejected(_put(client, _admin(client), ADMIN, ["mixes.edit"]), None)
 
 
 def test_unknown_permission_in_global(client):
@@ -220,30 +220,38 @@ def test_deleted_device(client):
     _rejected(r, "devices.attic")
 
 
-def test_control_without_view(client):
-    r = _put(client, _admin(client), KID, devices={"kitchen": ["device.control"]})
+@pytest.mark.parametrize("perm_id", ["device.control", "device.manage"])
+def test_needs_view_without_view(client, perm_id):
+    r = _put(client, _admin(client), KID, devices={"kitchen": [perm_id]})
     _rejected(r, "devices.kitchen")
+    assert r.json()["message"] == f"{perm_id} needs device.view on the same device"
 
 
-def test_control_with_view_on_the_device(client):
+@pytest.mark.parametrize("perm_id", ["device.control", "device.manage"])
+def test_needs_view_with_view_on_the_device(client, perm_id):
     r = _put(
         client,
         _admin(client),
         KID,
-        devices={"kitchen": ["device.view", "device.control"]},
+        devices={"kitchen": ["device.view", perm_id]},
     )
     assert r.status_code == 200
 
 
-def test_control_with_view_everywhere(client):
+@pytest.mark.parametrize("perm_id", ["device.control", "device.manage"])
+def test_needs_view_with_view_everywhere(client, perm_id):
     r = _put(
         client,
         _admin(client),
         KID,
         ["device.view"],
-        {"kitchen": ["device.control"]},
+        {"kitchen": [perm_id]},
     )
     assert r.status_code == 200
+
+
+def test_device_manage_is_in_the_catalog():
+    assert CATALOG["device.manage"] == ("both", "update and administer a box")
 
 
 def test_rules_run_in_order(client):
@@ -259,12 +267,12 @@ def test_rules_run_in_order(client):
 
 def test_a_rejected_put_changes_nothing(client):
     headers = _admin(client)
-    _put(client, headers, KID, ["mappings.edit"])
+    _put(client, headers, KID, ["mixes.edit"])
 
     _put(client, headers, KID, ["ota.manage"], {"attic": ["device.view"]})
 
     assert client.get(f"/api/users/{KID}/permissions", headers=headers).json() == {
         "is_owner": False,
-        "global": ["mappings.edit"],
+        "global": ["mixes.edit"],
         "devices": {},
     }

@@ -1,9 +1,21 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import Select, case, exists, func, insert, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    case,
+    exists,
+    func,
+    insert,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.db import mixes
+from app.db.sorting import Sort, apply_sort
 from app.db.tables import auth_history, auth_identities, invites, users
 
 UserStatus = Literal["active", "pending", "disabled"]
@@ -296,17 +308,25 @@ def _summary_fields(row, now: str) -> dict:
     }
 
 
-async def list_users(
-    conn: AsyncConnection, now: str, *, limit: int, offset: int
-) -> list[UserSummary]:
-    """A page of live users by display name. NOCASE only folds ASCII letters."""
+def _sort_columns() -> dict[str, ColumnElement]:
     u = users.c
-    rows = await conn.execute(
-        _summary_select()
-        .order_by(u.display_name.collate("NOCASE"), u.id)
-        .limit(limit)
-        .offset(offset)
-    )
+    return {
+        "display_name": func.lower(u.display_name),
+        "last_login_at": u.last_login_at,
+    }
+
+
+async def list_users(
+    conn: AsyncConnection,
+    now: str,
+    *,
+    limit: int,
+    offset: int,
+    sort: Sort,
+) -> list[UserSummary]:
+    """A page of live users. SQLite's lower() only folds ASCII letters."""
+    stmt = apply_sort(_summary_select(), sort, _sort_columns(), users.c.id)
+    rows = await conn.execute(stmt.limit(limit).offset(offset))
     return [UserSummary(**_summary_fields(row, now)) for row in rows]
 
 
@@ -410,7 +430,8 @@ async def delete_user(
 ) -> None:
     """Soft delete by hand, since ON DELETE CASCADE only fires on a real delete.
     The identity row stays, so a local username remains reserved. Grants stay
-    too; the permission check ignores deleted users."""
+    too; the permission check ignores deleted users. Their mixes go to the
+    server owner."""
     await conn.execute(
         update(users)
         .where(users.c.id == user_id, users.c.deleted_at.is_(None))
@@ -430,6 +451,8 @@ async def delete_user(
         .where(inv.user_id == user_id, inv.used_at.is_(None), inv.deleted_at.is_(None))
         .values(deleted_at=now, deleted_by=actor)
     )
+    owner = await conn.scalar(select(users.c.id).where(users.c.is_owner == 1))
+    await mixes.hand_over(conn, user_id, owner, actor, now)
 
 
 async def set_last_login(conn: AsyncConnection, user_id: int, now: str) -> None:

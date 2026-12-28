@@ -1,0 +1,8 @@
+{
+  "Items": [
+    {"Name": "Baby Shark", "Id": "7f8825980aba93fb61b6b50c7e48c916", "Type": "Audio", "IsFolder": false, "Artists": ["Pinkfong"], "AlbumArtist": "Pinkfong", "Album": "Pinkfong Animal Songs", "AlbumId": "e7c3895ebe73785a7b73490a51920dd8", "RunTimeTicks": 857760000},
+    {"Name": "test_playlist", "Id": "d9565cb187bfbfd926bc1306d12cc7b6", "Type": "Playlist", "IsFolder": true, "RunTimeTicks": 2779680000}
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}

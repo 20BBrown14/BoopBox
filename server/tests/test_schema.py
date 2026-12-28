@@ -54,8 +54,8 @@ async def db(engine, db_path):
         INSERT INTO media_sources (id, type, name, name_key, base_url,
                                    created_at, updated_at)
             VALUES (1, 'jellyfin', 'Home', 'home', 'http://jf', '{T}', '{T}');
-        INSERT INTO mappings (id, slug, name, created_at, updated_at)
-            VALUES (1, 'boop/zelda', 'Zelda', '{T}', '{T}');
+        INSERT INTO mixes (id, slug, name, owner_id, created_at, updated_at)
+            VALUES (1, 'boop/zelda', 'Zelda', 1, '{T}', '{T}');
         """
     )
     try:
@@ -119,13 +119,48 @@ async def test_refuses_newer_database(engine, db_path):
         await prepare_database(engine)
 
 
-async def test_refuses_older_database_without_migration(engine, db_path):
+async def test_refuses_older_database_without_migration(engine, db_path, monkeypatch):
     await prepare_database(engine)
     conn = _open(db_path)
     conn.execute("UPDATE schema_info SET version = ?", (SCHEMA_VERSION - 1,))
     conn.close()
+    monkeypatch.delitem(migrate.MIGRATIONS, SCHEMA_VERSION)
     with pytest.raises(SchemaError, match="no migration"):
         await prepare_database(engine)
+
+
+def _schema_sql(db_path) -> list[tuple[str, str]]:
+    conn = _open(db_path)
+    rows = conn.execute(
+        "SELECT name, sql FROM sqlite_schema "
+        "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY name"
+    ).fetchall()
+    conn.close()
+    return rows
+
+
+async def test_version_1_migrates_to_the_same_schema(tmp_path):
+    fresh_path = str(tmp_path / "fresh.db")
+    fresh = create_db_engine(fresh_path)
+    await prepare_database(fresh)
+    await fresh.dispose()
+
+    old_path = str(tmp_path / "old.db")
+    old = create_db_engine(old_path)
+    await prepare_database(old)
+    conn = _open(old_path)
+    conn.executescript(
+        "DROP TABLE source_seeds; DROP TABLE source_items; "
+        "UPDATE schema_info SET version = 1;"
+    )
+    conn.close()
+    await prepare_database(old)
+    await old.dispose()
+
+    conn = _open(old_path)
+    assert _scalar(conn, "SELECT version FROM schema_info") == SCHEMA_VERSION == 2
+    conn.close()
+    assert _schema_sql(old_path) == _schema_sql(fresh_path)
 
 
 async def test_migration_runs_and_bumps_version(engine, db_path, monkeypatch):
@@ -223,14 +258,16 @@ REJECTED = {
     ),
     "short token hash": "UPDATE devices SET device_token_hash = 'abc'",
     "uppercase slug": (
-        "INSERT INTO mappings (slug, name, created_at, updated_at) "
-        f"VALUES ('Boop/X', 'X', '{T}', '{T}')"
+        "INSERT INTO mixes (slug, name, owner_id, created_at, updated_at) "
+        f"VALUES ('Boop/X', 'X', 1, '{T}', '{T}')"
     ),
     "duplicate slug": (
-        "INSERT INTO mappings (slug, name, created_at, updated_at) "
-        f"VALUES ('boop/zelda', 'X', '{T}', '{T}')"
+        "INSERT INTO mixes (slug, name, owner_id, created_at, updated_at) "
+        f"VALUES ('boop/zelda', 'X', 1, '{T}', '{T}')"
     ),
-    "bad play_type": "UPDATE mappings SET play_type = 'shuffle'",
+    "bad play_type": "UPDATE mixes SET play_type = 'shuffle'",
+    "public not a flag": "UPDATE mixes SET public = 2",
+    "unknown mix owner": "UPDATE mixes SET owner_id = 99",
     "lowercase tag uid": (
         "INSERT INTO tags (uid, first_seen_at, first_seen_device_id, first_slug, "
         "last_seen_at, last_seen_device_id, last_slug) "
@@ -262,7 +299,42 @@ REJECTED = {
         f"created_at, updated_at) VALUES ('jellyfin', 'Other', 'other', 'http://jf', "
         f"'{T}', '{T}')"
     ),
+    "source item for no source": (
+        "INSERT INTO source_items (source_id, item_id, type) VALUES (9, 'a', 'Audio')"
+    ),
+    "source item has_audio not a flag": (
+        "INSERT INTO source_items (source_id, item_id, type, has_audio) "
+        "VALUES (1, 'a', 'BoxSet', 2)"
+    ),
+    "source item without a type": (
+        "INSERT INTO source_items (source_id, item_id) VALUES (1, 'a')"
+    ),
+    "unknown seed state": (
+        "INSERT INTO source_seeds (source_id, state, started_at) "
+        f"VALUES (1, 'paused', '{T}')"
+    ),
+    "seed with a bad retry time": (
+        "INSERT INTO source_seeds (source_id, state, started_at, retry_at) "
+        f"VALUES (1, 'running', '{T}', 'soon')"
+    ),
+    "negative seed progress": (
+        "INSERT INTO source_seeds (source_id, state, started_at, items_done) "
+        f"VALUES (1, 'running', '{T}', -1)"
+    ),
 }
+
+
+async def test_source_cache_rows_go_with_a_hard_deleted_source(db):
+    db.execute(
+        "INSERT INTO source_items (source_id, item_id, type) VALUES (1, 'a', 'x')"
+    )
+    db.execute(
+        f"INSERT INTO source_seeds (source_id, state, started_at) "
+        f"VALUES (1, 'done', '{T}')"
+    )
+    db.execute("DELETE FROM media_sources WHERE id = 1")
+    assert _scalar(db, "SELECT count(*) FROM source_items") == 0
+    assert _scalar(db, "SELECT count(*) FROM source_seeds") == 0
 
 
 @pytest.mark.parametrize("sql", REJECTED.values(), ids=REJECTED.keys())
@@ -308,27 +380,27 @@ async def test_deleted_source_frees_name_and_endpoint(db):
     )
 
 
-async def test_deleting_mapping_cascades_and_keeps_boops(db):
+async def test_deleting_mix_cascades_and_keeps_boops(db):
     db.executescript(
         f"""
-        INSERT INTO mapping_entries (id, mapping_id, source_id, item, position,
+        INSERT INTO mix_entries (id, mix_id, source_id, item, position,
                                      created_at, updated_at)
             VALUES (1, 1, 1, 'item-1', 0, '{T}', '{T}');
-        INSERT INTO mapping_devices (mapping_id, device_id, created_at)
+        INSERT INTO mix_devices (mix_id, device_id, created_at)
             VALUES (1, 'boop-1', '{T}');
-        INSERT INTO playback_progress (mapping_id, device_id, queue, created_at,
+        INSERT INTO playback_progress (mix_id, device_id, queue, created_at,
                                        last_played_at)
             VALUES (1, 'boop-1', '[]', '{T}', '{T}');
-        INSERT INTO boops (id, received_at, device_id, slug, outcome, mapping_id,
+        INSERT INTO boops (id, received_at, device_id, slug, outcome, mix_id,
                            entry_id, source_id, item)
             VALUES (1, '{T}', 'boop-1', 'boop/zelda', 'played', 1, 1, 1, 'item-1');
-        DELETE FROM mappings WHERE id = 1;
+        DELETE FROM mixes WHERE id = 1;
         """
     )
-    for table in ("mapping_entries", "mapping_devices", "playback_progress"):
+    for table in ("mix_entries", "mix_devices", "playback_progress"):
         assert _scalar(db, f"SELECT count(*) FROM {table}") == 0
     assert db.execute(
-        "SELECT mapping_id, entry_id, slug, item FROM boops WHERE id = 1"
+        "SELECT mix_id, entry_id, slug, item FROM boops WHERE id = 1"
     ).fetchone() == (None, None, "boop/zelda", "item-1")
 
 

@@ -13,30 +13,33 @@ import { IconLock, IconPlus } from "@tabler/icons-react";
 import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Navigate,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { errorText } from "../../api/errorText";
-import { type Column, ResponsiveList } from "../../components/ResponsiveList";
+import {
+  type Column,
+  type ListSort,
+  ResponsiveList,
+} from "../../components/ResponsiveList";
 import { Timestamp } from "../../components/Timestamp";
-import { pageFrom, withPage } from "../../lib/pageParam";
+import { useListParams } from "../../lib/listParams";
 import { AddUserModal } from "./AddUserModal";
-import { type User, useUsers } from "./api";
+import { type User, type UserSort, useUsers } from "./api";
 import { openUserFrom, openUserState } from "./openUser";
 import { OwnerBadge, StatusBadge } from "./UserBadges";
 import { UserPanel } from "./UserPanel";
 
 export const USERS_PAGE_SIZE = 50;
 
-function columns(t: TFunction<"users">): Column<User>[] {
+const SORTS: readonly UserSort[] = ["id", "display_name", "last_login_at"];
+const DEFAULT_SORT: ListSort<UserSort> = { field: "id", order: "asc" };
+
+function columns(t: TFunction<"users">): Column<User, UserSort>[] {
   return [
     {
       id: "name",
       header: t("columns.name"),
       primary: true,
+      sort: { field: "display_name" },
       render: (user) => (
         <Group gap="xs" wrap="nowrap" component="span">
           <span>{user.display_name}</span>
@@ -74,6 +77,7 @@ function columns(t: TFunction<"users">): Column<User>[] {
     {
       id: "lastLogin",
       header: t("columns.lastLogin"),
+      sort: { field: "last_login_at", firstOrder: "desc" },
       render: (user) => <Timestamp value={user.last_login_at} />,
     },
   ];
@@ -83,15 +87,16 @@ export function UsersPage() {
   const { t } = useTranslation("users");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
-  const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [adding, { open: openAdd, close: closeAdd }] = useDisclosure(false);
-  const page = pageFrom(params.get("page"));
-  const users = useUsers({
-    limit: USERS_PAGE_SIZE,
-    offset: (page - 1) * USERS_PAGE_SIZE,
+  const list = useListParams({
+    sorts: SORTS,
+    defaultSort: DEFAULT_SORT.field,
+    defaultOrder: DEFAULT_SORT.order,
+    pageSize: USERS_PAGE_SIZE,
   });
+  const users = useUsers(list.query);
 
   const { search } = location;
   const state: unknown = location.state;
@@ -104,11 +109,11 @@ export function UsersPage() {
   );
 
   const data = users.isPlaceholderData ? undefined : users.data;
-  if (data && data.items.length === 0 && data.total > 0 && page > 1) {
+  if (data && data.items.length === 0 && data.total > 0 && list.page > 1) {
     const last = Math.ceil(data.total / data.limit);
     return (
       <Navigate
-        to={{ search: `?${withPage(params, last)}` }}
+        to={{ search: list.pageSearch(last) }}
         replace={true}
         state={state}
       />
@@ -140,13 +145,16 @@ export function UsersPage() {
           onRowClick={(user) => openUser(user.id)}
           columns={columns(t)}
           empty={<Text c="dimmed">{t("empty")}</Text>}
+          sort={{ field: list.sort, order: list.order }}
+          defaultSort={DEFAULT_SORT}
+          onSortChange={({ field, order }) => list.setSort(field, order)}
         />
         {total > limit && (
           <Group justify="center" component="nav" aria-label={t("pages")}>
             <Pagination
               total={Math.ceil(total / limit)}
-              value={page}
-              onChange={(next) => setParams(withPage(params, next), { state })}
+              value={list.page}
+              onChange={list.setPage}
             />
           </Group>
         )}

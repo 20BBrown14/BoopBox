@@ -81,8 +81,8 @@ bring up the bundled broker with the profile below.
 ### Web UI
 
 The UI is a React app in `server/web/`. It covers logging in, users and invites,
-permissions, devices and server settings. Media sources, mappings and history
-screens come later.
+permissions, devices, media sources, mixes, tags and server settings.
+History screens come later.
 
 **How it's served.** The server serves the built UI at `/` from the directory
 named by `BOOPBOX_WEB_DIR`. Paths under `/api`, `/stream`, `/ota`, `/firmware`,
@@ -196,10 +196,21 @@ Two kinds of account:
   `BOOPBOX_MQTT_USERNAME` (the sample uses `boopbox-server`).
 - **Per-device box accounts** — one per box, whose **username is its device id**.
   Each box is confined to its own `boopbox/<id>/#` subtree: it may publish only
-  its `boop`/`version`, read only its `play`/`error`/`cmd`, and may **read** the
-  broadcast `boopbox/all/cmd` but never publish there. The per-device publish
-  restriction is the security priority — without it a leaked box credential could
-  inject commands to other devices or the `cmd`/`flash` channel.
+  its `boop`/`version`/`finished`/`status`, read only its `play`/`error`/`cmd`,
+  and may **read** the broadcast `boopbox/all/cmd` but never publish there. The
+  per-device publish restriction is the security priority — without it a
+  leaked box credential could inject commands to other devices or the
+  `cmd`/`flash` channel.
+
+Mosquitto reads `aclfile` at startup. After changing it, reload the broker from
+`server/` so a running one picks up the new rules:
+
+```bash
+docker compose kill -s HUP mosquitto
+```
+
+A box whose status or last will is refused by the ACLs shows as having no
+status in the UI.
 
 Generate the password file (hashed; keep it out of git):
 
@@ -267,7 +278,8 @@ npm run format
 5. On **Users**, add people and send each an invite link. They pick a username
    and password when they open it. Grant permissions on the user's panel; the
    owner can do everything.
-6. Add a media source and mappings (see "Media sources and mappings").
+6. Add a media source and mixes on **Sources** and **Mixes** (see
+   "Media sources and mixes").
 
 ## Testing audio
 
@@ -333,36 +345,36 @@ Configuration is split by nature of the data:
   UI's Server settings page, which needs the `server_settings.manage`
   permission. Any of them can be pinned from `.env` instead (see "Setting
   overrides"); a pinned setting is read-only in the UI.
-- **Users, devices, media sources and mappings** — rows in the database.
+- **Users, devices, media sources and mixes** — managed in the UI, stored in
+  the database.
 
-### Media sources and mappings
+### Media sources and mixes
 
-There is no UI or API for media sources and mappings yet. Until there is, add
-them to the database directly with `sqlite3`, then store the source's credential
-with the `boopbox` command. The server reads these rows on every boop, so no
-restart is needed.
+Sources and mixes are managed in the UI and take effect on the next boop,
+with no restart.
 
-> **Warning.** Direct SQL skips the app's own checks. Follow the rules below
-> exactly: a source's `name_key` is its name in lowercase, `base_url` has no
-> trailing slash, and a slug is lowercase `a-z 0-9 / _ -`. Stop and back up the
-> database first if you're unsure.
+1. On **Sources**, add a Jellyfin source: a name, the server's URL, an API key,
+   and the id of the Jellyfin user BoopBox browses as. BoopBox then indexes
+   the server's libraries in the background; the source's drawer shows how far
+   it has got.
+2. On **Mixes**, add a mix. Leave the slug blank to make one from the
+   name, or give the slug a tag already carries. In its drawer, add entries
+   with the item picker, choose the playback and boxes, and save.
+3. Put the slug on a tag. **Write to tag** in the mix's drawer sends it to
+   a box, and the next tag booped there is written with it. A tag that a box
+   has already read shows on **Tags**, for the owner; "Set up" makes a mix
+   with its slug.
 
-The database is `BOOPBOX_DB_PATH`; under Docker Compose it's
-`server/app-data/boopbox.db` on the host. Keep the server running or stopped,
-but run `sqlite3` on the same machine (never over a network share).
+Each mix belongs to the user who made it and is private until they turn on
+**Public**. Everyone sees their own mixes under **Mine** and other people's
+public ones under **Shared**, and can copy a shared mix with **Copy** to get
+their own version on its own tag. Making and changing mixes needs the "Make
+mixes" permission. The owner sees every mix under **All** and can hand a mix
+to someone else.
 
-**1. Add a Jellyfin source.** `settings` is a JSON object; Jellyfin reads an
-optional `user_id` from it, for servers whose item lookups need a user context.
-
-```sql
-INSERT INTO media_sources (type, name, name_key, base_url, settings, created_at, updated_at)
-VALUES ('jellyfin', 'Jellyfin', 'jellyfin', 'http://jellyfin:8096', '{}',
-        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-SELECT id FROM media_sources WHERE name_key = 'jellyfin';
-```
-
-**2. Store its API key**, using the id from step 1. The command prompts for the
-key, or reads it from stdin, and stores it encrypted with `BOOPBOX_SECRET_KEY`:
+A source's credential can also be set from the command line, for example when
+scripting. The command prompts for it, or reads it from stdin, and stores it
+encrypted with `BOOPBOX_SECRET_KEY`:
 
 ```bash
 cd server
@@ -370,27 +382,7 @@ boopbox set-source-secret 1                              # bare
 docker compose exec app boopbox set-source-secret 1      # Docker Compose
 ```
 
-`--clear` removes a stored key.
-
-**3. Add a mapping** from a tag's slug (the text written to the tag, e.g.
-`boop/zelda`) to one or more entries. An entry's `item` is the opaque id on the
-source. `kind` is `item` for a single track, or `collection` for a Jellyfin
-collection, playlist or album, which the server flattens to its audio tracks.
-
-```sql
-INSERT INTO mappings (slug, name, created_at, updated_at)
-VALUES ('boop/zelda', 'Zelda', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
-        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-
-INSERT INTO mapping_entries (mapping_id, source_id, item, kind, position, created_at, updated_at)
-VALUES ((SELECT id FROM mappings WHERE slug = 'boop/zelda'), 1,
-        'REPLACE_WITH_JELLYFIN_ITEM_ID', 'collection', 0,
-        strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
-```
-
-A mapping plays on every box by default (`all_devices = 1`). With several
-entries, `play_order` (`random`, the default, or `sequential`) picks which one
-plays; number their `position` from 0.
+`--clear` removes a stored credential.
 
 Jellyfin credentials and URLs stay server-side: they never appear in a `play`
 command or the signed `/stream` URL, and upstream errors are returned to the box
@@ -433,7 +425,7 @@ for where device secrets come from.
 
 #### Testing OTA end to end
 
-The box firmware (`firmware/BoopBox_v0.4.1.yaml`) handles `get_version` and
+The box firmware (`firmware/BoopBox.yaml`) handles `get_version` and
 `flash` on `boopbox/<id>/cmd`, and `get_version` on `boopbox/all/cmd`. On
 `flash` it downloads `${server_base_url}<url>` over HTTP Basic (device id plus
 the OTA secret) and verifies the md5 before rebooting.
@@ -447,7 +439,7 @@ Setup, with `<server>` as the host the box can reach:
    substitutions as needed (`mqtt_broker`, `mqtt_port`, `server_base_url`,
    `firmware_version`). The target must be the OTA-format bin
    (`firmware.ota.bin`), not the factory image.
-   e.g. `esphome -s firmware_version 0.4.2 compile BoopBox_v0.4.1.yaml`, then
+   e.g. `esphome -s firmware_version 0.4.3 compile BoopBox.yaml`, then
    take `.esphome/build/boopbox/build/firmware.ota.bin`.
 3. Put the target at `server/firmware-bins/esp32s3/boopbox-<target>.bin` (bins
    there are gitignored; compose mounts the dir at `/firmware-bins`) and set
@@ -544,6 +536,7 @@ database and edited on the Server settings page.
 | `BOOPBOX_FIRMWARE_DIR` | `firmware-bins` | Directory of built OTA `.bin` files the `/firmware` host serves. See the OTA firmware directory section for layout. Distinct from the repo's `firmware/` ESPHome-source dir. |
 | `BOOPBOX_WEB_DIR` | empty | Directory of the built web UI. Empty runs API-only. The Docker image sets it. |
 | `BOOPBOX_LOG_LEVEL` | `INFO` | Python log level for the server. |
+| `BOOPBOX_PASS_GUARD` | `false` | Ends an `all` or `all_repeat` pass after 3 items in a row finish within 5 seconds of their play. Off, the server only logs a warning. |
 | `BOOPBOX_BROKER_HOST_PORT` | `1884` | Host port for the bundled broker. Read by Docker Compose, not the server. |
 
 **Setting overrides.** Any server setting can be pinned from the environment as

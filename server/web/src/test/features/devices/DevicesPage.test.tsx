@@ -9,6 +9,7 @@ import {
   deviceFixture,
   devicesHandlers,
   type DevicesStore,
+  statusFixture,
 } from "../../handlers/devices";
 import { meHandler, userFixture } from "../../handlers/me";
 import { LocationDisplay } from "../../LocationDisplay";
@@ -97,6 +98,33 @@ test("rows show the name, id, revoked badge, last seen and firmware", async () =
   expect(
     screen.queryByRole("navigation", { name: "Pages" }),
   ).not.toBeInTheDocument();
+});
+
+test("rows show an online dot and what the box is doing", async () => {
+  serveDevices(
+    createDevicesStore([
+      deviceFixture({ status: statusFixture() }),
+      deviceFixture({
+        id: "hall",
+        friendly_name: "Hall",
+        status: statusFixture({ online: false }),
+      }),
+      deviceFixture({ id: "attic", friendly_name: "Attic" }),
+    ]),
+  );
+  renderDevices();
+
+  const kitchen = await card("Kitchen");
+  expect(kitchen.getByRole("img", { name: "Online" })).toBeInTheDocument();
+  expect(kitchen.getByText("Playing")).toBeInTheDocument();
+
+  const hall = await card("Hall");
+  expect(hall.getByRole("img", { name: "Offline" })).toBeInTheDocument();
+  expect(hall.queryByText("Playing")).toBeNull();
+
+  const attic = await card("Attic");
+  expect(attic.queryByRole("img")).toBeNull();
+  expect(attic.queryByText(/^(Playing|Paused|Idle)$/)).toBeNull();
 });
 
 test("an empty list invites a manager to add one", async () => {
@@ -213,6 +241,13 @@ test("the id form allows any typing but blocks a bad id", async () => {
   expect(
     await dialog.findByText("Use at most 32 characters."),
   ).toBeInTheDocument();
+
+  await user.clear(id);
+  await user.type(id, "all");
+  await user.click(dialog.getByRole("button", { name: "Add device" }));
+  expect(
+    await dialog.findByText('"all" is reserved. Choose another id.'),
+  ).toBeInTheDocument();
   expect(posts).toEqual([]);
 });
 
@@ -302,4 +337,57 @@ test("a page past the end is replaced by the last page", async () => {
 
   expect(await screen.findByRole("link", { name: /Box 51/ })).toBeVisible();
   expect(location()).toHaveTextContent("/devices?page=2");
+});
+
+function listedIds() {
+  return screen
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href") ?? "")
+    .filter((href) => href.startsWith("/devices/"))
+    .map((href) => href.slice("/devices/".length));
+}
+
+function sortStore() {
+  return createDevicesStore([
+    deviceFixture({ id: "a-box", friendly_name: "Zebra", last_seen_at: null }),
+    deviceFixture({ id: "b-box", friendly_name: null }),
+    deviceFixture({
+      id: "c-box",
+      friendly_name: "attic",
+      last_seen_at: "2026-03-01T00:00:00.000Z",
+    }),
+  ]);
+}
+
+test("the default order is by id and the request says so", async () => {
+  const queries = serveDevices(sortStore());
+  renderDevices();
+
+  await card("Zebra");
+  expect(listedIds()).toEqual(["a-box", "b-box", "c-box"]);
+  expect(queries[0].get("sort")).toBe("id");
+  expect(queries[0].get("order")).toBe("asc");
+});
+
+test("sorting by name goes in the URL and asks the server", async () => {
+  const queries = serveDevices(sortStore());
+  const { user } = renderDevices();
+  await card("Zebra");
+
+  await user.click(screen.getByRole("combobox", { name: "Sort by" }));
+  await user.click(await screen.findByRole("option", { name: "Name" }));
+
+  await waitFor(() => expect(listedIds()).toEqual(["c-box", "b-box", "a-box"]));
+  expect(location()).toHaveTextContent(/^\/devices\?sort=name$/);
+  expect(queries.at(-1)?.get("sort")).toBe("name");
+});
+
+test("?sort and ?order in the URL are sent", async () => {
+  const queries = serveDevices(sortStore());
+  renderDevices("/devices?sort=last_seen_at&order=desc");
+
+  await card("Zebra");
+  expect(listedIds()).toEqual(["c-box", "b-box", "a-box"]);
+  expect(queries[0].get("sort")).toBe("last_seen_at");
+  expect(queries[0].get("order")).toBe("desc");
 });

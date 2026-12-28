@@ -288,6 +288,46 @@ media_sources = _table(
     autoincrement=True,
 )
 
+
+def _source_fk(**column) -> Column:
+    return Column(
+        "source_id",
+        Integer,
+        ForeignKey("media_sources.id", ondelete="CASCADE"),
+        nullable=False,
+        **column,
+    )
+
+
+# Runtime cache of what a source's items are; see data_design.md.
+source_items = _table(
+    "source_items",
+    _source_fk(primary_key=True),
+    Column(
+        "item_id",
+        Text,
+        CheckConstraint("length(item_id) BETWEEN 1 AND 64"),
+        primary_key=True,
+    ),
+    _text("type", "length(type) BETWEEN 1 AND 64", nullable=False),
+    _text("etag", "length(etag) <= 128"),
+    _int("has_audio", "has_audio IN (0, 1)"),
+    _ts("checked_at", nullable=True),
+)
+
+source_seeds = _table(
+    "source_seeds",
+    _source_fk(primary_key=True),
+    _text("state", "state IN ('running', 'done', 'failed')", nullable=False),
+    _ts("started_at"),
+    _ts("finished_at", nullable=True),
+    _int("items_done", "items_done >= 0", nullable=False, default=0),
+    _int("items_total", "items_total >= 0"),
+    _ts("retry_at", nullable=True),
+    _ts("throttled_since", nullable=True),
+    _text("error", "length(error) <= 32"),
+)
+
 settings = _table(
     "settings",
     Column(
@@ -303,8 +343,8 @@ settings = _table(
     *_updated(),
 )
 
-mappings = _table(
-    "mappings",
+mixes = _table(
+    "mixes",
     _id(),
     _text(
         "slug",
@@ -312,6 +352,8 @@ mappings = _table(
         nullable=False,
     ),
     _text("name", "length(name) BETWEEN 1 AND 100", nullable=False),
+    _user_fk("owner_id", nullable=False),
+    _flag("public", 0),
     _flag("all_devices", 1),
     _text(
         "play_order",
@@ -327,29 +369,31 @@ mappings = _table(
     ),
     *_created(),
     *_updated(),
-    Index("mappings_slug", "slug", unique=True),
+    Index("mixes_slug", "slug", unique=True),
+    Index("mixes_owner", "owner_id"),
+    Index("mixes_public", "public", sqlite_where=text("public = 1")),
     autoincrement=True,
 )
 
-mapping_devices = _table(
-    "mapping_devices",
+mix_devices = _table(
+    "mix_devices",
     Column(
-        "mapping_id",
+        "mix_id",
         Integer,
-        ForeignKey("mappings.id", ondelete="CASCADE"),
+        ForeignKey("mixes.id", ondelete="CASCADE"),
         primary_key=True,
     ),
     Column("device_id", Text, ForeignKey("devices.id"), primary_key=True),
     *_created(),
 )
 
-mapping_entries = _table(
-    "mapping_entries",
+mix_entries = _table(
+    "mix_entries",
     _id(),
     Column(
-        "mapping_id",
+        "mix_id",
         Integer,
-        ForeignKey("mappings.id", ondelete="CASCADE"),
+        ForeignKey("mixes.id", ondelete="CASCADE"),
         nullable=False,
     ),
     Column("source_id", Integer, ForeignKey("media_sources.id"), nullable=False),
@@ -368,24 +412,24 @@ mapping_entries = _table(
     *_updated(),
     *_deleted(),
     Index(
-        "mapping_entries_item",
-        "mapping_id",
+        "mix_entries_item",
+        "mix_id",
         "source_id",
         "item",
         unique=True,
         sqlite_where=text("deleted_at IS NULL"),
     ),
-    Index("mapping_entries_by_source", "source_id"),
-    Index("mapping_entries_status", "status", "mapping_id"),
+    Index("mix_entries_by_source", "source_id"),
+    Index("mix_entries_status", "status", "mix_id"),
     autoincrement=True,
 )
 
 playback_progress = _table(
     "playback_progress",
     Column(
-        "mapping_id",
+        "mix_id",
         Integer,
-        ForeignKey("mappings.id", ondelete="CASCADE"),
+        ForeignKey("mixes.id", ondelete="CASCADE"),
         primary_key=True,
     ),
     Column(
@@ -436,11 +480,11 @@ boops = _table(
         "'source_unavailable', 'unsupported_version')",
         nullable=False,
     ),
-    Column("mapping_id", Integer, ForeignKey("mappings.id", ondelete="SET NULL")),
-    Column("entry_id", Integer, ForeignKey("mapping_entries.id", ondelete="SET NULL")),
+    Column("mix_id", Integer, ForeignKey("mixes.id", ondelete="SET NULL")),
+    Column("entry_id", Integer, ForeignKey("mix_entries.id", ondelete="SET NULL")),
     Column("source_id", Integer, ForeignKey("media_sources.id")),
     _text("item", "length(item) <= 256"),
-    # mapping_id and entry_id aren't required: deleting a mapping clears them.
+    # mix_id and entry_id aren't required: deleting a mix clears them.
     CheckConstraint(
         "outcome <> 'played' OR (source_id IS NOT NULL AND item IS NOT NULL)"
     ),

@@ -24,6 +24,9 @@ test("lists the nav items and marks the current one", async () => {
   ]);
   expect(links).toEqual([
     ["Devices", "/devices"],
+    ["Mixes", "/mixes"],
+    ["Tags", "/tags"],
+    ["Sources", "/sources"],
     ["Users", "/users"],
     ["Server settings", "/server-settings"],
     ["Account", "/account"],
@@ -32,6 +35,9 @@ test("lists the nav items and marks the current one", async () => {
     "data-active",
     "true",
   );
+  for (const link of nav.querySelectorAll("a")) {
+    expect(link.querySelector("svg[aria-hidden=true]")).not.toBeNull();
+  }
   expect(screen.getByRole("link", { name: "Users" })).not.toHaveAttribute(
     "data-active",
   );

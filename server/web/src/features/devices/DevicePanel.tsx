@@ -6,11 +6,13 @@ import { errorText } from "../../api/errorText";
 import { BottomPanel } from "../../components/BottomPanel";
 import { useCan } from "../auth/can";
 import { useDevice } from "./api";
+import { ControlsSection } from "./ControlsSection";
 import { CredentialsSection } from "./CredentialsSection";
 import { DetailsSection } from "./DetailsSection";
 import { DeviceDangerZone } from "./DeviceDangerZone";
 import { EditSection } from "./EditSection";
 import { RevokedBadge } from "./RevokedBadge";
+import { StatusSection } from "./StatusSection";
 
 /**
  * `deviceId` is the device asked for, or null for none. The last one shown
@@ -51,8 +53,9 @@ function LoadedDevicePanel({
   const { t } = useTranslation("devices");
   const { t: tCommon } = useTranslation();
   const { t: tErrors } = useTranslation("errors");
-  const device = useDevice(deviceId);
+  const device = useDevice(deviceId, { poll: requested });
   const manage = useCan()("devices.manage");
+  const control = useCan()("device.control", deviceId);
   const status = device.error instanceof ApiError ? device.error.status : null;
   const missing = status === 404;
   const forbidden = status === 403;
@@ -71,6 +74,10 @@ function LoadedDevicePanel({
     const { id, friendly_name, mqtt_account } = device.data;
     body = (
       <Stack>
+        <StatusSection device={device.data} />
+        {control && !device.data.revoked && (
+          <ControlsSection device={device.data} />
+        )}
         <DetailsSection device={device.data} manage={manage} />
         {manage && (
           <EditSection

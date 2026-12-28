@@ -8,11 +8,13 @@ from app.mqtt.publish import (
     publish_error,
     publish_flash,
     publish_play,
+    publish_write_tag,
     version_topic,
 )
-from app.mqtt.service import MqttService, device_id_from_topic
+from app.mqtt.service import MqttNotConnected, MqttService, device_id_from_topic
 
 __all__ = [
+    "MqttNotConnected",
     "MqttService",
     "device_id_from_topic",
     "BoopResult",
@@ -22,6 +24,7 @@ __all__ = [
     "publish_error",
     "publish_cmd",
     "publish_flash",
+    "publish_write_tag",
     "play_topic",
     "error_topic",
     "cmd_topic",

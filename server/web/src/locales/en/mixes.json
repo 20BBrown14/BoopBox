@@ -1,0 +1,200 @@
+{
+  "title": "Mixes",
+  "columns": {
+    "name": "Name",
+    "entries": "Entries",
+    "boxes": "Boxes",
+    "playback": "Playback",
+    "health": "Health",
+    "owner": "Owner",
+    "updated": "Last changed"
+  },
+  "show": {
+    "label": "Show",
+    "mine": "Mine",
+    "shared": "Shared",
+    "all": "All"
+  },
+  "public": "Public",
+  "boxes": {
+    "all": "All boxes",
+    "none": "No boxes",
+    "some_one": "{{count}} box",
+    "some_other": "{{count}} boxes"
+  },
+  "playOrder": {
+    "random": "Random",
+    "sequential": "Sequential"
+  },
+  "playType": {
+    "one": "One",
+    "all": "All",
+    "all_repeat": "All, repeat"
+  },
+  "playback": "{{order}} · {{type}}",
+  "health": {
+    "empty": "Nothing to play",
+    "missing_one": "{{count}} missing",
+    "missing_other": "{{count}} missing",
+    "unusable_one": "{{count}} on an unavailable source",
+    "unusable_other": "{{count}} on unavailable sources"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Name or slug",
+    "clear": "Clear search"
+  },
+  "needsAttention": {
+    "label": "Needs attention",
+    "hint": "Show only mixes with nothing to play"
+  },
+  "empty": "No mixes yet. Add one to choose what a tag plays.",
+  "emptyMineReadOnly": "You have no mixes.",
+  "emptyShared": "No one has shared a mix yet.",
+  "emptyAll": "No mixes yet.",
+  "noMatches": "No mixes match.",
+  "pages": "Pages",
+  "add": {
+    "open": "Add mix",
+    "title": "Add mix",
+    "submit": "Add mix"
+  },
+  "form": {
+    "name": "Name",
+    "nameHint": "A label for people, shown in lists and in the editor.",
+    "nameLength": "Use 1 to {{max}} characters.",
+    "slug": "Slug",
+    "slugHint": "Leave it blank to make one from the name.",
+    "slugCharacters": "Use only letters a-z, numbers, /, _ and -.",
+    "slugLength": "Use at most {{max}} characters.",
+    "slugTaken": "Another mix already uses that slug."
+  },
+  "detail": {
+    "title": "Mix",
+    "slug": "Slug"
+  },
+  "editor": {
+    "details": "Details",
+    "copySlug": "Copy slug",
+    "slugCopied": "Copied",
+    "playback": "Playback",
+    "playOrder": "Play order",
+    "playType": "Play type",
+    "boxes": "Boxes",
+    "save": "Save",
+    "discard": "Discard",
+    "saved": "Saved.",
+    "conflict": "This mix changed since you opened it.",
+    "reload": "Reload",
+    "gone": "This mix was deleted.",
+    "owner": "Owner",
+    "public": "Public",
+    "publicHint": "Other users can see and copy it.",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "playOrderHint": {
+    "random": "Shuffles the entries.",
+    "sequential": "Plays the entries in order."
+  },
+  "playTypeHint": {
+    "one": "Plays one item per boop.",
+    "all": "Plays every item, then stops.",
+    "all_repeat": "Plays every item, then starts over, endlessly."
+  },
+  "boxScope": {
+    "all": "Every box",
+    "some": "Only these boxes",
+    "someHint": "With no boxes, the tag plays nowhere.",
+    "pick": "Boxes",
+    "revoked": "{{name}} (revoked)",
+    "hidden_one": "Also plays on {{count}} box you can't see.",
+    "hidden_other": "Also plays on {{count}} boxes you can't see."
+  },
+  "owner": {
+    "label": "Owner",
+    "change": "Change owner",
+    "changed": "Owner changed.",
+    "saveFirst": "Save your changes first."
+  },
+  "copy": {
+    "copy": "Copy",
+    "duplicate": "Duplicate",
+    "copied": "Copied. Write it to a tag to play it.",
+    "duplicated": "Duplicated. Write it to a tag to play it.",
+    "saveFirst": "Save your changes first.",
+    "rowLabel": "{{action}} {{name}}"
+  },
+  "entries": {
+    "title": "Entries",
+    "empty": "This tag plays nothing until you add an entry.",
+    "emptyReadOnly": "This mix has no entries.",
+    "deletedSource": "Deleted source",
+    "kind": {
+      "item": "Item",
+      "collection": "Collection"
+    },
+    "health": {
+      "unknown": "Not checked",
+      "ok": "Found",
+      "missing": "Missing",
+      "unusable": "Source unavailable"
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "moveUpLabel": "Move {{title}} up",
+    "moveDownLabel": "Move {{title}} down",
+    "removeLabel": "Remove {{title}}",
+    "replace": "Replace",
+    "replaceLabel": "Replace {{title}}",
+    "add": "Add entries",
+    "check": "Check entries",
+    "saveFirst": "Save your changes first.",
+    "nothingToCheck": "There are no entries to check.",
+    "checked": "Entries checked."
+  },
+  "writeTag": {
+    "label": "Write to tag",
+    "hint": "The next tag booped on that box gets this slug.",
+    "placeholder": "Choose a box",
+    "send": "Send",
+    "sent": "Sent to {{name}}. Boop a tag on it within 30 seconds."
+  },
+  "picker": {
+    "title": "Add entries",
+    "replaceTitle": "Replace {{title}}",
+    "source": "Source",
+    "noSources": "There are no enabled sources.",
+    "search": "Search",
+    "searchPlaceholder": "Search {{source}}",
+    "location": "Location",
+    "results": "Results",
+    "emptyFolder": "Nothing here.",
+    "noMatches": "No matches.",
+    "truncated": "There are more matches than shown. Add more words to narrow the search.",
+    "loadMore": "Load more",
+    "add": "Add",
+    "addLabel": "Add {{title}}",
+    "use": "Use this",
+    "useLabel": "Use {{title}}",
+    "added": "Added"
+  },
+  "nodeType": {
+    "library": "Library",
+    "folder": "Folder",
+    "artist": "Artist",
+    "album": "Album",
+    "playlist": "Playlist",
+    "collection": "Box set",
+    "track": "Track"
+  },
+  "danger": {
+    "title": "Danger zone",
+    "delete": "Delete mix",
+    "confirmDelete": "The slug stops working at once and can be used again.",
+    "target": "{{name}} ({{slug}})",
+    "deleted": "Mix deleted.",
+    "hiddenBoxes": "It also plays on boxes you can't see."
+  }
+}

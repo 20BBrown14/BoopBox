@@ -88,7 +88,7 @@ dead. This is a power-path decision, not a firmware one.
 - Its connector polarity matches the Feather, so no extra protection is needed.
 - It's rated for about 1C (2 A continuous). The amp (about 0.7 A peak) plus a ring at capped brightness fits under that.
 - The Feather charger stops at 4.2V. Don't add a second charger.
-- Optional firmware low-battery shutdown: the MAX17048 fuel gauge is now in `BoopBox_v0.4.1.yaml`. Stopping audio and going to deep sleep below about 3.4V or 5% is gentler on the cell than the protection circuit's hard cutoff.
+- Optional firmware low-battery shutdown: the MAX17048 fuel gauge is now in `BoopBox.yaml`. Stopping audio and going to deep sleep below about 3.4V or 5% is gentler on the cell than the protection circuit's hard cutoff.
 
 **LED ring power: BAT direct + MOSFET switch (decision 2026-11-11):**
 - The ring runs straight off BAT, with no boost converter. On 2026-11-11 it worked well enough for now.
@@ -429,7 +429,7 @@ The target is to hand the first boxes to the kids at Christmas 2026, about 3 wee
 - **v1 (2026-12-02):** update the FreeCAD shell for arcade buttons; run power-baseline tests A–F; confirm the Feather's charge current; generate the 12 h test MP3; switched BAT rail drawn in the schematic (2026-12-03), breadboarded and verified 2026-12-12; firmware 0.4.1 turns the GPIO10 rail enable on early in boot.
 - Touch (side project, not v1; 2026-11-28 build): verify the 2 s amp-stop lockout; repeat battery Run B to confirm denoise; fix Play/Pause losing ~half its touch while playing on battery (reroute its lead away from the amp/speaker, then re-test); Vol Down's margin over the amp-start blip is thin.
 - Rewire Branden's box: amp I2S to RX/TX/MI.
-- PN532 sometimes fails at boot with `SCL is held LOW` (seen after reconnecting the touch coils).
+- PN532 sometimes fails at boot with `SCL is held LOW` (seen after reconnecting the touch coils). Likely cause, found 2026-12: GPIO7 (I2C pull-up power) ended up low after boot, because the on_boot turn_on ran before the gpio output's setup drove the pin low. It's now a gpio switch that sets up before the I2C bus. Confirm the PN532 and the Battery sensor both work after a cold boot.
 - Touch UX: auto-repeat while vol± is held.
 - Power switch for the battery build: EN slider kept for v1; switched BAT rail pending test A (see "Planning for v1").
 - LED ring size (12 vs 16) and placement. If it goes around the NFC tap zone, check read range with the ring mounted.

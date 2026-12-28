@@ -4,6 +4,7 @@ import pytest
 
 from app.auth.passwords import _hasher
 from tests.conftest import (
+    StubMqtt,
     T,
     add_device,
     add_identity,
@@ -26,6 +27,7 @@ DEVICE_FIELDS = {
     "device_token_set",
     "created_at",
     "updated_at",
+    "status",
 }
 
 
@@ -121,6 +123,32 @@ def test_total_counts_visible_devices_not_the_page(client):
     assert (response.json()["limit"], response.json()["offset"]) == (1, 1)
 
 
+def test_list_sorts(client):
+    run_sql(
+        client.db_path, "UPDATE devices SET friendly_name = 'Zebra' WHERE id = 'attic'"
+    )
+    by_name = {"sort": "name", "order": "desc"}
+
+    owner = client.get("/api/devices", params=by_name, headers=owner_headers(client))
+    assert _ids(owner) == ["attic", "kitchen", "bedroom"]
+
+    _grant(client, "device.view", "kitchen")
+    _grant(client, "device.view", "attic")
+    kid = client.get("/api/devices", params=by_name, headers=_kid_headers(client))
+    assert _ids(kid) == ["attic", "kitchen"]
+
+
+@pytest.mark.parametrize(
+    ("query", "field"),
+    [("sort=friendly_name", "sort"), ("order=down", "order")],
+)
+def test_bad_sort_params(client, query, field):
+    r = client.get(f"/api/devices?{query}", headers=owner_headers(client))
+    assert r.status_code == 422
+    assert r.json()["code"] == "invalid_request"
+    assert r.json()["field"] == field
+
+
 def test_responses_carry_flags_not_hashes(client):
     headers = owner_headers(client)
     listed = client.get("/api/devices", headers=headers).json()["items"]
@@ -168,3 +196,73 @@ def test_detail_with_a_per_device_grant(client):
 
     assert response.status_code == 200
     assert response.json()["id"] == "kitchen"
+
+
+FULL_STATUS = {
+    "online": True,
+    "player": "playing",
+    "volume": 0.4,
+    "muted": False,
+    "slug": "boop/zelda",
+    "pos": 2,
+    "battery": 81,
+    "rssi": -63,
+    "uptime": 5321,
+    "commands": ["resume", "pause"],
+}
+
+
+@pytest.fixture
+def mqtt(client):
+    stub = StubMqtt()
+    client.app.state.mqtt = stub
+    return stub
+
+
+def test_status_is_null_until_the_box_reports(client, mqtt):
+    headers = owner_headers(client)
+    listed = client.get("/api/devices", headers=headers).json()["items"]
+    detail = client.get("/api/devices/kitchen", headers=headers).json()
+    assert [item["status"] for item in listed] == [None, None, None]
+    assert detail["status"] is None
+
+
+def test_status_on_list_and_detail(client, mqtt):
+    mqtt.report("kitchen", **FULL_STATUS)
+    headers = owner_headers(client)
+
+    listed = client.get("/api/devices", headers=headers).json()["items"]
+    detail = client.get("/api/devices/kitchen", headers=headers).json()
+
+    expected = {**FULL_STATUS, "reported_at": T}
+    assert {item["id"]: item["status"] for item in listed} == {
+        "attic": None,
+        "bedroom": None,
+        "kitchen": expected,
+    }
+    assert detail["status"] == expected
+
+
+def test_status_after_the_last_will(client, mqtt):
+    mqtt.report("kitchen", **FULL_STATUS)
+    mqtt.report("kitchen", online=False)
+    mqtt.report("bedroom", online=False)
+    headers = owner_headers(client)
+
+    kitchen = client.get("/api/devices/kitchen", headers=headers).json()["status"]
+    bedroom = client.get("/api/devices/bedroom", headers=headers).json()["status"]
+
+    assert kitchen == {**FULL_STATUS, "online": False, "reported_at": T}
+    assert bedroom == {
+        "online": False,
+        "player": None,
+        "volume": None,
+        "muted": None,
+        "slug": None,
+        "pos": None,
+        "battery": None,
+        "rssi": None,
+        "uptime": None,
+        "commands": [],
+        "reported_at": T,
+    }

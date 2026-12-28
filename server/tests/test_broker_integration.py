@@ -53,7 +53,7 @@ SECRET_KEY = "a2V5LWZvci10aGUtYnJva2VyLWludGVncmF0aW9uLXQ"
 OWNER_PASSWORD = "integration-owner-pw"
 
 # Rows for the built-in "fake" source (fixed bytes for item "fake-item"), one
-# item mapping, and both boxes. Inserted once the app has created the schema.
+# item mix, and both boxes. Inserted once the app has created the schema.
 SEED_SQL = f"""
 INSERT INTO devices (id, created_at, updated_at) VALUES
     ('{BOX_ID}', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
@@ -61,10 +61,10 @@ INSERT INTO devices (id, created_at, updated_at) VALUES
 INSERT INTO media_sources (id, type, name, name_key, base_url, created_at, updated_at)
     VALUES (1, 'fake', 'Fake', 'fake', 'http://unused',
             '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z');
-INSERT INTO mappings (id, slug, name, created_at, updated_at)
-    VALUES (1, 'boop/item', 'Item', '2026-01-01T00:00:00.000Z',
+INSERT INTO mixes (id, slug, name, owner_id, created_at, updated_at)
+    VALUES (1, 'boop/item', 'Item', 1, '2026-01-01T00:00:00.000Z',
             '2026-01-01T00:00:00.000Z');
-INSERT INTO mapping_entries (mapping_id, source_id, item, position, created_at,
+INSERT INTO mix_entries (mix_id, source_id, item, position, created_at,
                              updated_at)
     VALUES (1, 1, 'fake-item', 0, '2026-01-01T00:00:00.000Z',
             '2026-01-01T00:00:00.000Z');

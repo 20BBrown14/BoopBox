@@ -1,7 +1,9 @@
 import { http, HttpResponse } from "msw";
 import type { components } from "../../api/schema";
+import { sortRows } from "./sort";
 
 type Device = components["schemas"]["DeviceOut"];
+type DeviceStatus = components["schemas"]["DeviceStatusOut"];
 type DevicePage = components["schemas"]["DevicePage"];
 type DeviceCreate = components["schemas"]["DeviceCreate"];
 type DeviceCreated = components["schemas"]["DeviceCreated"];
@@ -30,6 +32,26 @@ export function deviceFixture(overrides: Partial<Device> = {}): Device {
     device_token_set: true,
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-01T00:00:00.000Z",
+    status: null,
+    ...overrides,
+  };
+}
+
+export function statusFixture(
+  overrides: Partial<DeviceStatus> = {},
+): DeviceStatus {
+  return {
+    online: true,
+    player: "playing",
+    volume: 0.4,
+    muted: false,
+    slug: "boop/zelda",
+    pos: 2,
+    battery: 81,
+    rssi: -63,
+    uptime: 5321,
+    commands: ["resume", "pause", "stop", "volume_up", "volume_down"],
+    reported_at: "2026-01-02T03:04:05.000Z",
     ...overrides,
   };
 }
@@ -39,6 +61,8 @@ export interface DevicesStore {
   /** Ids no longer listed but still taken, as deleted devices' are. */
   deletedIds: string[];
   secretsIssued: number;
+  /** "<id> <name>" per command accepted. */
+  commandsSent: string[];
 }
 
 export function createDevicesStore(devices: Device[] = []): DevicesStore {
@@ -46,6 +70,7 @@ export function createDevicesStore(devices: Device[] = []): DevicesStore {
     devices: devices.map((device) => ({ ...device })),
     deletedIds: [],
     secretsIssued: 0,
+    commandsSent: [],
   };
 }
 
@@ -67,9 +92,10 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
       const query = new URL(request.url).searchParams;
       const limit = Number(query.get("limit") ?? DEFAULT_LIMIT);
       const offset = Number(query.get("offset") ?? 0);
-      const sorted = [...store.devices].sort((a, b) =>
-        a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
-      );
+      const sorted = sortRows(store.devices, query, {
+        name: (device) => (device.friendly_name ?? device.id).toLowerCase(),
+        last_seen_at: (device) => device.last_seen_at,
+      });
       return HttpResponse.json({
         items: sorted.slice(offset, offset + limit),
         total: sorted.length,
@@ -83,7 +109,7 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
       async ({ request }) => {
         const body = await request.json();
         const id = body.id.trim();
-        if (!/^[a-z0-9_-]{1,32}$/.test(id)) {
+        if (!/^[a-z0-9_-]{1,32}$/.test(id) || id === "all") {
           return error(422, "invalid_request", "bad id", "id");
         }
         const taken =
@@ -163,6 +189,23 @@ export function devicesHandlers(store: DevicesStore = createDevicesStore()) {
           );
         },
       ),
+    ),
+
+    http.post<IdParams, { name: string }>(
+      "*/api/devices/:id/commands",
+      async ({ params, request }) => {
+        const device = find(params.id);
+        if (!device) return notFound();
+        const { name } = await request.json();
+        if (!device.status?.online) {
+          return error(409, "device_offline", "the box is offline");
+        }
+        if (!device.status.commands.includes(name)) {
+          return error(409, "command_unsupported", "unsupported");
+        }
+        store.commandsSent.push(`${device.id} ${name}`);
+        return new HttpResponse(null, { status: 202 });
+      },
     ),
   ];
 }

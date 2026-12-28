@@ -69,7 +69,7 @@ def test_error_with_full_boop_block():
     err = Error(
         boop=BoopRef(id="b1", slug="boop/zelda"),
         code=ErrorCode.unknown_tag,
-        message="no mapping for slug 'boop/zelda'",
+        message="no mix for slug 'boop/zelda'",
     )
     dumped = err.model_dump()
     assert dumped["v"] == PROTOCOL_VERSION
