@@ -1097,7 +1097,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "boopbox-proto:Feather_ESP32-S3_Socket"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1119,7 +1119,7 @@
 					)
 				)
 			)
-			(property "Description" "Adafruit ESP32-S3 Feather, 4MB flash / 2MB PSRAM (Adafruit #5477). Pins in physical header order."
+			(property "Description" "Adafruit ESP32-S3 Feather, 4MB flash / 2MB PSRAM (Adafruit #5477). Pins numbered counter-clockwise from RST, matching the KiCad Feather footprints."
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1442,7 +1442,7 @@
 							)
 						)
 					)
-					(number "17"
+					(number "28"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1460,7 +1460,7 @@
 							)
 						)
 					)
-					(number "18"
+					(number "27"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1478,7 +1478,7 @@
 							)
 						)
 					)
-					(number "19"
+					(number "26"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1496,7 +1496,7 @@
 							)
 						)
 					)
-					(number "20"
+					(number "25"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1514,7 +1514,7 @@
 							)
 						)
 					)
-					(number "21"
+					(number "24"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1532,7 +1532,7 @@
 							)
 						)
 					)
-					(number "22"
+					(number "23"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1550,7 +1550,7 @@
 							)
 						)
 					)
-					(number "23"
+					(number "22"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1568,7 +1568,7 @@
 							)
 						)
 					)
-					(number "24"
+					(number "21"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1586,7 +1586,7 @@
 							)
 						)
 					)
-					(number "25"
+					(number "20"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1604,7 +1604,7 @@
 							)
 						)
 					)
-					(number "26"
+					(number "19"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1622,7 +1622,7 @@
 							)
 						)
 					)
-					(number "27"
+					(number "18"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1640,7 +1640,7 @@
 							)
 						)
 					)
-					(number "28"
+					(number "17"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4326,7 +4326,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P2.50mm_P5.00mm"
 			(at 99.06 160.02 0)
 			(hide yes)
 			(show_name no)
@@ -4480,7 +4480,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "boopbox-proto:Feather_ESP32-S3_Socket"
 			(at 101.6 96.52 0)
 			(hide yes)
 			(show_name no)
@@ -4560,40 +4560,40 @@
 		(pin "16"
 			(uuid "31658754-c98a-4989-876d-e471a6eb9f78")
 		)
-		(pin "17"
+		(pin "28"
 			(uuid "e01d6a93-7322-43a6-85b9-17f95314ecb4")
 		)
-		(pin "18"
+		(pin "27"
 			(uuid "758d4ce5-7abb-4ef3-a10a-cf76d5f0c995")
 		)
-		(pin "19"
+		(pin "26"
 			(uuid "092e5c63-337c-4891-9775-137a64d096eb")
 		)
-		(pin "20"
+		(pin "25"
 			(uuid "92bf735c-a03d-4bc9-ac2c-94e39ef89f4e")
 		)
-		(pin "21"
+		(pin "24"
 			(uuid "726267fa-abad-4aaf-a433-c44c0392d7a7")
 		)
-		(pin "22"
+		(pin "23"
 			(uuid "bba7610f-2650-45c3-9749-b209b5668143")
 		)
-		(pin "23"
+		(pin "22"
 			(uuid "e0365d78-a457-42f8-a8ea-95c9391163ae")
 		)
-		(pin "24"
+		(pin "21"
 			(uuid "9ee147d1-6fc2-4428-a4c5-e83a6a1ee8a0")
 		)
-		(pin "25"
+		(pin "20"
 			(uuid "0f1ba767-cf73-41f4-bbf0-c9a2dbb59f9c")
 		)
-		(pin "26"
+		(pin "19"
 			(uuid "3b247054-cc76-4ea6-9d7a-7e8381c1c18e")
 		)
-		(pin "27"
+		(pin "18"
 			(uuid "1b787499-c5e3-4996-9aa9-fe1f4edb4708")
 		)
-		(pin "28"
+		(pin "17"
 			(uuid "580a1573-b3e9-4c6c-9b37-bee89fe376da")
 		)
 		(instances
@@ -4636,7 +4636,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 			(at 54.61 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -5467,7 +5467,7 @@
 	(symbol (lib_id "Jumper:SolderJumper_2_Open") (at 134.62 87.63 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "b124e9dd-99b5-4dbc-8827-89dd4cdf19c1")
 		(property "Reference" "JP1" (at 134.62 85.598 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Value" "SD mute (open)" (at 134.62 90.17 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 134.62 87.63 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "0b7b8759-c9a3-4ef3-984a-e1b23963e83e"))
@@ -5481,7 +5481,7 @@
 	(symbol (lib_id "Connector_Generic:Conn_01x04") (at 241.3 59.69 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "8cad4364-8c9d-4bd3-8a69-491ddd488bfd")
 		(property "Reference" "J1" (at 241.3 54.61 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Value" "NFC" (at 241.3 67.31 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 241.3 59.69 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "379efe3c-fb14-49c5-8d2d-b6a9f717f910"))
@@ -5521,7 +5521,7 @@
 	(symbol (lib_id "Connector_Generic:Conn_01x04") (at 50.8 45.72 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2f88f624-031b-4c3a-887a-4930a2095b6e")
 		(property "Reference" "J3" (at 50.8 40.64 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Value" "BUTTONS" (at 50.8 53.34 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 50.8 45.72 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "9b764ae8-f114-425b-88aa-9c2be325e1ea"))
@@ -5549,7 +5549,7 @@
 	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 50.8 63.5 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "5097c3a8-4953-4223-b0e0-7aaa49e4e0a5")
 		(property "Reference" "J4" (at 50.8 60.96 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Value" "PWR_SW" (at 50.8 68.58 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 50.8 63.5 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "159c38b9-be52-4d19-8530-00a0f0ba92cb"))
@@ -5574,7 +5574,7 @@
 	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 134.62 160.02 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "c9c36387-3c22-49df-bae5-509e46ed0087")
 		(property "Reference" "J2" (at 134.62 154.94 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Value" "RING" (at 134.62 165.1 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 134.62 160.02 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "a05595ca-98a6-47bf-888b-0b3722c20ac6"))
@@ -5607,7 +5607,7 @@
 	(symbol (lib_id "Device:C") (at 66.04 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "68a96e9d-4809-435b-b724-f29b45ab3b1c")
 		(property "Reference" "C3" (at 62.23 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
 		(property "Value" "1uF" (at 62.23 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
-		(property "Footprint" "" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 66.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "93ed2a48-8841-45e0-aa40-30830809b7df"))
@@ -5629,7 +5629,7 @@
 	(symbol (lib_id "Device:R") (at 91.44 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "c711f0b2-d51f-462d-b4e4-c573a490114b")
 		(property "Reference" "R2" (at 87.63 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
 		(property "Value" "100k" (at 87.63 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
-		(property "Footprint" "" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 91.44 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "f9cefb0b-5bbe-40b7-9a07-e7b9dae99dc5"))
@@ -5651,7 +5651,7 @@
 	(symbol (lib_id "Transistor_FET:AO3401A") (at 116.84 35.56 0) (mirror x) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2d063959-de68-4288-8360-4cfbba0a3c09")
 		(property "Reference" "Q1" (at 120.65 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
 		(property "Value" "AO3401A" (at 120.65 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Footprint" "" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23_Handsoldering" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 116.84 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "e8b78a48-b376-4478-aeb7-95972e68a6fd"))
@@ -5694,7 +5694,7 @@
 	(symbol (lib_id "Device:R") (at 142.24 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "5bad5cc6-75cf-40ec-a4fa-5aebc3e395d5")
 		(property "Reference" "R3" (at 138.43 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
 		(property "Value" "10k" (at 138.43 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
-		(property "Footprint" "" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 142.24 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "12925bb2-014c-4688-a9aa-8e1c1e141a42"))
@@ -5708,7 +5708,7 @@
 	(symbol (lib_id "Transistor_FET:2N7000") (at 167.64 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "2ebb5aa5-d4dc-4538-a025-5936610c2a31")
 		(property "Reference" "Q2" (at 171.45 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
 		(property "Value" "2N7000" (at 171.45 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Footprint" "" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 167.64 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "c19078a0-9479-4a04-9465-b8b1a2381768"))
@@ -5733,7 +5733,7 @@
 	(symbol (lib_id "Device:R") (at 193.04 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "17245ede-1747-40eb-9f09-3f76dcc192fc")
 		(property "Reference" "R4" (at 189.23 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
 		(property "Value" "1k" (at 189.23 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
-		(property "Footprint" "" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 193.04 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "5f788e28-51f1-4570-b839-6f5a7cb0b9a9"))
@@ -5747,7 +5747,7 @@
 	(symbol (lib_id "Device:R") (at 215.9 35.56 0) (unit 1) (body_style 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (in_pos_files yes) (dnp no) (uuid "6bc6ed45-d0c7-446c-9ead-7402d794dda5")
 		(property "Reference" "R5" (at 212.09 34.29 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
 		(property "Value" "100k" (at 212.09 36.83 0) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27)) (justify right)))
-		(property "Footprint" "" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(property "Description" "" (at 215.9 35.56 0) (hide yes) (show_name no) (do_not_autoplace no) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "4ea2c173-779c-40b7-b7e9-48749ed72a20"))

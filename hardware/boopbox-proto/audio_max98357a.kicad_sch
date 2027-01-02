@@ -359,7 +359,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "boopbox-proto:MAX98357A_Breakout_Socket"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -1776,7 +1776,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "boopbox-proto:MAX98357A_Breakout_Socket"
 			(at 101.6 88.9 0)
 			(hide yes)
 			(show_name no)
@@ -1953,7 +1953,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P2.50mm_P5.00mm"
 			(at 76.2 114.3 0)
 			(hide yes)
 			(show_name no)

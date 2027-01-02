@@ -117,6 +117,39 @@ Drawn in the schematic (2026-12-03). Breadboarded and verified 2026-12-12 with g
   base ← GPIO10 through 10k, 100k base → GND.
 - Scope BAT at turn-on. If the Feather resets, raise C3.
 
+## PCB footprints
+
+For the hand-soldered carrier board: the Feather and amp plug into 2.54 mm sockets,
+and the NFC reader, ring, buttons and switch connect by cable. Custom footprints
+live in `hardware/boopbox-proto/boopbox-proto.pretty`. Before ordering a board, print
+`hardware/fit-check-1to1.pdf` at 100% scale and lay the real modules on it.
+
+| Part | Footprint |
+|---|---|
+| U1 Feather | `Feather_ESP32-S3_Socket` (custom): 1×16 + 1×12 sockets, M2.5 holes at the USB end, M2 at the antenna end |
+| U3 amp | `MAX98357A_Breakout_Socket` (custom): 1×7 socket, two M2.5 holes. The speaker uses the module's screw terminal; pads 8/9 under it are optional. |
+| J1–J4 | JST-XH vertical, 2.5 mm pitch |
+| Q1 | SOT-23, hand-solder pads |
+| Q2 | TO-92, wide (2.54 mm) pitch |
+| R1–R5 | 1/4 W axial, 10.16 mm pitch |
+| C1, C2 | 10 mm radial, holes at 2.5 and 5 mm pitch |
+| C3 | 5 mm ceramic disc, 5 mm pitch |
+| JP1 | Solder jumper, open |
+
+Cable connectors:
+
+| Connector | Pin 1 | Pin 2 | Pin 3 | Pin 4 |
+|---|---|---|---|---|
+| J1 NFC | GND | 3V | SDA | SCL |
+| J2 ring | SW_BAT | GND | DIN (after R1) | |
+| J3 buttons | GND | Vol + | Vol − | Play/Pause |
+| J4 power switch | EN | GND | | |
+
+- These are XH, not PH, on purpose: the LiPo uses PH, so it can't be plugged into the
+  switch connector by mistake.
+- The symbol's Feather pin numbers match KiCad's stock Feather footprints: 17 is SDA
+  and 28 is BAT.
+
 ## Planned, not built
 
 - **Switching the rail off in firmware** (deep sleep, later). Firmware 0.4.1
